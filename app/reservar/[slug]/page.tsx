@@ -5,6 +5,8 @@ import { useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { localDate, money } from '@/components/agenda-provider';
 import { CalendarDays, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { BrandLogo } from '@/components/brand-logo';
+import { ThemeSwitcher } from '@/components/theme-provider';
 
 type PublicService={id:string;name:string;duration:number;price:number};
 type PublicHour={weekday:number;enabled:boolean;opens_at:string;closes_at:string};
@@ -94,8 +96,8 @@ export default function BookingPage(){
  if(loading)return <main className="grid min-h-screen place-items-center bg-[#F5F7F4] text-sm text-[#718087]">Cargando disponibilidad...</main>;
  if(!publicData)return <main className="grid min-h-screen place-items-center bg-[#F5F7F4] p-6"><div className="panel max-w-md p-8 text-center"><CalendarDays className="mx-auto mb-4 text-[#397D78]" size={28}/><h1 className="text-xl font-semibold">Enlace no disponible</h1><p className="mt-2 text-sm text-[#718087]">{error||'No encontramos este negocio o todavía no tiene disponibilidad configurada.'}</p><Link href="/" className="btn-primary mt-5">Ir al inicio</Link></div></main>;
 
- return <main className="booking-public min-h-screen bg-[#F5F7F4] px-4 py-8 md:py-14"><div className="mx-auto max-w-[520px]">
-  <div className="mb-7 text-center"><div className="brand-mark mx-auto mb-4"><CalendarDays size={20}/></div><div className="text-[19px] font-semibold tracking-tight">{publicData.business.name}</div><p className="mt-1 text-[11px] text-[#8d8b82]">Reserva tu hora de forma sencilla</p></div>
+ return <main className="booking-public relative min-h-screen overflow-hidden bg-[#F5F7F4] px-4 py-8 md:py-14"><div className="booking-stars pointer-events-none absolute inset-0" aria-hidden="true"><span className="shooting-star star-one"/><span className="shooting-star star-two"/><span className="shooting-star star-three"/><span className="shooting-star star-four"/></div><div className="fixed right-3 top-3 z-30 sm:right-5 sm:top-5"><ThemeSwitcher/></div><div className="relative z-10 mx-auto max-w-[520px]">
+  <div className="mb-7 text-center"><BrandLogo compact className="mx-auto mb-4 justify-center" /><div className="text-[19px] font-semibold tracking-tight">{publicData.business.name}</div><p className="mt-1 text-[11px] text-[#8d8b82]">Reserva tu hora de forma sencilla</p></div>
   <section className="panel overflow-hidden">
    <div className="border-b border-[#E2E9E5] px-4 py-5 sm:px-6"><div className="eyebrow">Reservas online</div><h1 className="mt-1 text-[23px] font-semibold tracking-tight">Agenda tu atención</h1><p className="mt-1 text-[11px] text-[#918f86]">Solo mostramos horarios que siguen disponibles.</p></div>
    {done?<div className="px-4 py-10 text-center sm:px-6 sm:py-12"><div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-[#DCEBE6] text-[#68805e]"><CheckCircle2 size={27}/></div><h2 className="text-[20px] font-semibold">Solicitud recibida</h2><p className="mx-auto mt-2 max-w-xs text-[12px] leading-5 text-[#718087]">Tu solicitud quedó registrada y está pendiente de confirmación. La persona encargada del negocio se pondrá en contacto contigo.</p><div className="mt-5 rounded-xl bg-[#DCEBE6] p-4 text-left text-[12px]"><div className="font-semibold">{service?.name}</div><div className="mt-1 text-[#718087]">{date} · {time} · {service?money(service.price):''}</div><div className="mt-3 text-[#24514E]">Recibirás la confirmación directamente del negocio.</div></div></div>
