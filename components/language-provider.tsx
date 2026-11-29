@@ -16,7 +16,7 @@ const translations: Record<string, string> = {
   'Agenda organizada':'Organized calendar','Todo a la vista.':'Everything at a glance.','15 días de prueba':'15-day free trial','Conoce el producto.':'Explore the product.',
   'Volver al inicio':'Back to home','Crea tu espacio de trabajo':'Create your workspace','Qué bueno verte de nuevo':'Welcome back',
   'Comienza tu demo de 15 días':'Start your 15-day trial','Iniciar sesión':'Sign in',
-  'Prueba FlowAgenda gratis por 15 días. Después, $9.990 CLP al mes. Configura tus servicios y horarios online, con apoyo si lo necesitas.':'Try FlowAgenda free for 15 days. Then CLP $9,990/month. Set up your services and hours online, with help if you need it.',
+  'Prueba FM Digital Growth gratis por 15 días. Luego el precio mensual depende del país de tu negocio.':'Try FlowAgenda free for 15 days. Then CLP $7,990/month. Set up your services and hours online, with help if you need it.',
   'Ingresa a tu cuenta para revisar tus reservas y mantener tu negocio en orden.':'Sign in to review your bookings and keep your business organized.',
   'Nombre del negocio':'Business name','Actividad o tipo de negocio':'Business type','Correo electrónico':'Email address','Contraseña':'Password',
   'Un momento...':'One moment...','Comenzar demo por 15 días':'Start 15-day trial','Entrar':'Sign in',
