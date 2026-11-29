@@ -72,3 +72,28 @@ begin
   return new;
 end;
 $function$;
+
+-- Country and subscription price are server-managed, like payment status.
+create or replace function public.agendaflow_protect_subscription_fields()
+returns trigger
+language plpgsql
+set search_path = public
+as $function$
+begin
+  if coalesce(auth.role(), '') <> 'service_role'
+     and current_user not in ('postgres','supabase_admin') then
+    if new.trial_started_at is distinct from old.trial_started_at
+       or new.trial_ends_at is distinct from old.trial_ends_at
+       or new.subscription_status is distinct from old.subscription_status
+       or new.subscription_period_end is distinct from old.subscription_period_end
+       or new.mp_preapproval_id is distinct from old.mp_preapproval_id
+       or new.country_code is distinct from old.country_code
+       or new.currency_code is distinct from old.currency_code
+       or new.subscription_price is distinct from old.subscription_price then
+      raise exception 'Los datos de suscripción, país y moneda solo pueden modificarse desde el servidor autorizado'
+        using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
