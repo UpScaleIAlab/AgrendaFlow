@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { useAgenda, localDate } from '@/components/agenda-provider';
 import type { Appointment, AppointmentStatus } from '@/lib/types';
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Pencil, Plus, X, Trash2, Copy, CalendarCheck2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Pencil, Plus, X, Trash2, Copy, CalendarCheck2, MessageCircle } from 'lucide-react';
 
 const statusLabel:Record<AppointmentStatus,string>={pending:'Pendiente',confirmed:'Confirmada',completed:'Completada',cancelled:'Cancelada'};
 const dateLabel=(d:string,opts:Intl.DateTimeFormatOptions={weekday:'long',day:'numeric',month:'long'})=>new Intl.DateTimeFormat('es-CL',opts).format(new Date(`${d}T12:00:00`));
