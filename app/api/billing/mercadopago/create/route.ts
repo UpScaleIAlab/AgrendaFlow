@@ -31,12 +31,19 @@ export async function POST() {
 
   const { data: business, error: businessError } = await supabase
     .from('businesses')
-    .select('id,subscription_status')
+    .select('id,subscription_status,country_code')
     .eq('owner_id', user.id)
     .maybeSingle();
 
   if (businessError || !business) {
     return NextResponse.json({ error: 'No encontramos tu negocio.' }, { status: 404 });
+  }
+
+  if (business.country_code !== 'CL') {
+    return NextResponse.json(
+      { error: 'Los pagos en línea aún no están habilitados para este país. Tu precio local está definido; contáctanos para coordinar la activación.' },
+      { status: 503 }
+    );
   }
 
   if (business.subscription_status === 'active') {
