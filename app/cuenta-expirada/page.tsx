@@ -3,14 +3,32 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { createClient } from '@/lib/supabase/client';\nimport { COUNTRY_PRICING, type CountryCode, formatSubscriptionPrice } from '@/lib/country-pricing';
+import { createClient } from '@/lib/supabase/client';
+import { COUNTRY_PRICING, type CountryCode, formatSubscriptionPrice } from '@/lib/country-pricing';
 import { CalendarDays, LockKeyhole, CreditCard, LogOut, MessageCircle } from 'lucide-react';
 
 export default function ExpiredAccountPage() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [paymentBusy, setPaymentBusy] = useState(false);\n  const [countryCode, setCountryCode] = useState<CountryCode>('CL');\n  const [countryLoading, setCountryLoading] = useState(true);\n  useEffect(() => {\n    let active = true;\n    const loadCountry = async () => {\n      const supabase = createClient();\n      const { data: { user } } = await supabase.auth.getUser();\n      if (user) {\n        const { data } = await supabase.from('businesses').select('country_code').eq('owner_id', user.id).maybeSingle();\n        if (active && data?.country_code && data.country_code in COUNTRY_PRICING) setCountryCode(data.country_code as CountryCode);\n      }\n      if (active) setCountryLoading(false);\n    };\n    void loadCountry();\n    return () => { active = false; };\n  }, []);\n  const country = COUNTRY_PRICING[countryCode];
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [countryCode, setCountryCode] = useState<CountryCode>('CL');
+  const [countryLoading, setCountryLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    const loadCountry = async () => {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase.from('businesses').select('country_code').eq('owner_id', user.id).maybeSingle();
+        if (active && data?.country_code && data.country_code in COUNTRY_PRICING) setCountryCode(data.country_code as CountryCode);
+      }
+      if (active) setCountryLoading(false);
+    };
+    void loadCountry();
+    return () => { active = false; };
+  }, []);
+  const country = COUNTRY_PRICING[countryCode];
   // Keep the support button visible even if the Preview environment variable is missing.
   const whatsappNumber = (process.env.NEXT_PUBLIC_AGENDAFLOW_WHATSAPP || '56979060279').replace(/[^0-9]/g, '');
   const whatsappMessage = encodeURIComponent('Hola, tengo dudas sobre la activación de mi suscripción a FM Digital Growth.');
