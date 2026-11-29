@@ -143,9 +143,11 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    if(!current)return {ok:false,message:'No encontramos esa reserva.'};
    const next={...current,...patch};
    if(next.status!=='cancelled'){
-    const service=data.services.find(s=>s.id===next.serviceId);
-    if(!service)return {ok:false,message:'Selecciona un servicio activo.'};
-    const start=new Date(`${next.date}T${next.time}:00`).getTime(),end=start+service.duration*60000;
+    const service=next.serviceId?data.services.find(s=>s.id===next.serviceId):undefined;
+    const timeChanged=next.date!==current.date||next.time!==current.time;
+    if(next.serviceId&&!service)return {ok:false,message:'El servicio seleccionado ya no está disponible.'};
+    if(timeChanged&&!service)return {ok:false,message:'Esta reserva conserva un servicio eliminado. Selecciona un servicio activo para cambiar su fecha u hora.'};
+    const start=new Date(`${next.date}T${next.time}:00`).getTime(),end=start+(service?.duration||30)*60000;
     if(!Number.isFinite(start)||start<=Date.now())return {ok:false,message:'La reserva debe quedar en una fecha y hora futura.'};
     const weekday=dayNames[new Date(`${next.date}T12:00:00`).getDay()],day=data.hours.find(h=>h.day.toLowerCase()===weekday);
     const endTime=new Date(end).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
@@ -165,7 +167,7 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    if(customerError||!customer)return {ok:false,message:customerError?.message||'No se pudo guardar el cliente.'};
    const service=data.services.find(s=>s.id===next.serviceId);
    const startsAt=new Date(`${next.date}T${next.time}:00`).toISOString();
-   const {error}=await supabase.from('appointments').update({customer_id:customer.id,service_id:next.serviceId,starts_at:startsAt,ends_at:new Date(new Date(startsAt).getTime()+((service?.duration||30)*60000)).toISOString(),status:next.status,notes:next.notes||null}).eq('id',id).eq('business_id',businessId);
+   const {error}=await supabase.from('appointments').update({customer_id:customer.id,service_id:next.serviceId||null,starts_at:startsAt,ends_at:new Date(new Date(startsAt).getTime()+((service?.duration||30)*60000)).toISOString(),status:next.status,notes:next.notes||null}).eq('id',id).eq('business_id',businessId);
    if(error)return {ok:false,message:error.message};
    setData(d=>({...d,appointments:d.appointments.map(a=>a.id===id?next:a)}));
    return {ok:true};
