@@ -12,7 +12,8 @@ FM Digital Growth, desarrollado por FM Digital, ofrece una agenda profesional pa
 - Validación transaccional para impedir dos reservas simultáneas en la misma franja.
 - Contacto manual por WhatsApp.
 - Registro e inicio de sesión con Supabase Auth.
-- Selección de rubro y país al registrarse (Chile, Perú, México y España).\n- Precio de suscripción local asociado a cada negocio.
+- Selección de rubro y país al registrarse (Chile, Perú, México y España).
+- Precio de suscripción local asociado a cada negocio.
 - Demo interactiva con datos ficticios.
 
 ## Estado de esta entrega
@@ -35,6 +36,15 @@ La demo interactiva usa datos ficticios en el navegador y no modifica cuentas re
    - `0009_rls_tenant_hardening.sql`
    - `0009_trial_period_fifteen_days.sql`
    - `0010_trial_signup_fifteen_days.sql`
+   - `0011_signup_sector_cleanup.sql`
+   - `0012_readable_booking_slugs.sql`
+   - `0013_health_customer_rut.sql`
+   - `0014_weekly_blocked_times.sql`
+   - `0015_appointment_notifications.sql`
+   - `0016_business_booking_logo.sql`
+   - `0017_business_logo_rls_fix.sql`
+   - `0018_public_booking_slug_lookup_fix.sql`
+   - `0019_business_country_pricing.sql`
 5. En Authentication > URL Configuration configura la URL local y la de producción.
 6. Ejecuta `npm install` y `npm run dev`.
 
