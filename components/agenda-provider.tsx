@@ -171,10 +171,16 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    return {ok:true};
   },
   deleteAppointment:async(id)=>{
-   if(businessId&&!id.startsWith('local-')){
-    const {error}=await createClient().from('appointments').delete().eq('id',id).eq('business_id',businessId);
-    if(error)return {ok:false,message:error.message};
+   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+   if(!id||(!id.startsWith('local-')&&!uuidPattern.test(id)))return {ok:false,message:'No se pudo identificar la reserva. Actualiza la agenda e inténtalo nuevamente.'};
+   if(id.startsWith('local-')){
+    setData(d=>({...d,appointments:d.appointments.filter(a=>a.id!==id)}));
+    return {ok:true};
    }
+   if(!businessId||!uuidPattern.test(businessId))return {ok:false,message:'No se pudo identificar tu negocio. Recarga la página e inténtalo nuevamente.'};
+   const {data:deleted,error}=await createClient().from('appointments').delete().eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
+   if(error)return {ok:false,message:error.message};
+   if(!deleted)return {ok:false,message:'La reserva no se eliminó. Comprueba que siga perteneciendo a tu agenda y vuelve a intentarlo.'};
    setData(d=>({...d,appointments:d.appointments.filter(a=>a.id!==id)}));
    return {ok:true};
   },
@@ -195,9 +201,14 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
   },
   deleteService:async(id)=>{
    if(!businessId)return {ok:false,message:'La agenda todavía se está cargando.'};
-   const {error}=await createClient().from('services').delete().eq('id',id).eq('business_id',businessId);
+   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+   if(!id||!uuidPattern.test(id))return {ok:false,message:'No se pudo identificar el servicio. Actualiza la página e inténtalo nuevamente.'};
+   // Los servicios usados por reservas se pausan en lugar de borrarse:
+   // así se conserva el historial y el nombre del servicio asociado.
+   const {data:updated,error}=await createClient().from('services').update({active:false}).eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
    if(error)return {ok:false,message:error.message};
-   setData(d=>({...d,services:d.services.filter(s=>s.id!==id)}));
+   if(!updated)return {ok:false,message:'No se encontró el servicio en este negocio.'};
+   setData(d=>({...d,services:d.services.map(s=>s.id===id?{...s,active:false}:s)}));
    return {ok:true};
   },
   saveHours:async(h)=>{
