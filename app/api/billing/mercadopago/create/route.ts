@@ -31,7 +31,7 @@ export async function POST() {
 
   const { data: business, error: businessError } = await supabase
     .from('businesses')
-    .select('id,subscription_status')
+    .select('id,subscription_status,country_code')
     .eq('owner_id', user.id)
     .maybeSingle();
 
@@ -39,7 +39,7 @@ export async function POST() {
     return NextResponse.json({ error: 'No encontramos tu negocio.' }, { status: 404 });
   }
 
-  if (business.subscription_status === 'active') {
+  if (business.country_code !== 'CL') {\n    return NextResponse.json(\n      { error: 'Los pagos en línea aún no están habilitados para este país. Tu precio local está definido; contáctanos para coordinar la activación.' },\n      { status: 503 }\n    );\n  }\n\n  if (business.subscription_status === 'active') {
     return NextResponse.json({ error: 'Tu suscripción ya está activa.' }, { status: 409 });
   }
 
