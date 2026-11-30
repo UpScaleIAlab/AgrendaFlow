@@ -45,6 +45,8 @@ La demo interactiva usa datos ficticios en el navegador y no modifica cuentas re
    - `0017_business_logo_rls_fix.sql`
    - `0018_public_booking_slug_lookup_fix.sql`
    - `0019_business_country_pricing.sql`
+   - `0020_preserve_deleted_services.sql`
+   - `0021_restore_weekly_public_blocks.sql`
 5. En Authentication > URL Configuration configura la URL local y la de producción.
 6. Ejecuta `npm install` y `npm run dev`.
 
