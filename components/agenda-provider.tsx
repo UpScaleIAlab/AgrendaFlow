@@ -143,9 +143,11 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    if(!current)return {ok:false,message:'No encontramos esa reserva.'};
    const next={...current,...patch};
    if(next.status!=='cancelled'){
-    const service=data.services.find(s=>s.id===next.serviceId);
-    if(!service)return {ok:false,message:'Selecciona un servicio activo.'};
-    const start=new Date(`${next.date}T${next.time}:00`).getTime(),end=start+service.duration*60000;
+    const service=next.serviceId?data.services.find(s=>s.id===next.serviceId):undefined;
+    const timeChanged=next.date!==current.date||next.time!==current.time;
+    if(next.serviceId&&!service)return {ok:false,message:'El servicio seleccionado ya no está disponible.'};
+    if(timeChanged&&!service)return {ok:false,message:'Esta reserva conserva un servicio eliminado. Selecciona un servicio activo para cambiar su fecha u hora.'};
+    const start=new Date(`${next.date}T${next.time}:00`).getTime(),end=start+(service?.duration||30)*60000;
     if(!Number.isFinite(start)||start<=Date.now())return {ok:false,message:'La reserva debe quedar en una fecha y hora futura.'};
     const weekday=dayNames[new Date(`${next.date}T12:00:00`).getDay()],day=data.hours.find(h=>h.day.toLowerCase()===weekday);
     const endTime=new Date(end).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
@@ -165,16 +167,22 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    if(customerError||!customer)return {ok:false,message:customerError?.message||'No se pudo guardar el cliente.'};
    const service=data.services.find(s=>s.id===next.serviceId);
    const startsAt=new Date(`${next.date}T${next.time}:00`).toISOString();
-   const {error}=await supabase.from('appointments').update({customer_id:customer.id,service_id:next.serviceId,starts_at:startsAt,ends_at:new Date(new Date(startsAt).getTime()+((service?.duration||30)*60000)).toISOString(),status:next.status,notes:next.notes||null}).eq('id',id).eq('business_id',businessId);
+   const {error}=await supabase.from('appointments').update({customer_id:customer.id,service_id:next.serviceId||null,starts_at:startsAt,ends_at:new Date(new Date(startsAt).getTime()+((service?.duration||30)*60000)).toISOString(),status:next.status,notes:next.notes||null}).eq('id',id).eq('business_id',businessId);
    if(error)return {ok:false,message:error.message};
    setData(d=>({...d,appointments:d.appointments.map(a=>a.id===id?next:a)}));
    return {ok:true};
   },
   deleteAppointment:async(id)=>{
-   if(businessId&&!id.startsWith('local-')){
-    const {error}=await createClient().from('appointments').delete().eq('id',id).eq('business_id',businessId);
-    if(error)return {ok:false,message:error.message};
+   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+   if(!id||(!id.startsWith('local-')&&!uuidPattern.test(id)))return {ok:false,message:'No se pudo identificar la reserva. Actualiza la agenda e inténtalo nuevamente.'};
+   if(id.startsWith('local-')){
+    setData(d=>({...d,appointments:d.appointments.filter(a=>a.id!==id)}));
+    return {ok:true};
    }
+   if(!businessId||!uuidPattern.test(businessId))return {ok:false,message:'No se pudo identificar tu negocio. Recarga la página e inténtalo nuevamente.'};
+   const {data:deleted,error}=await createClient().from('appointments').delete().eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
+   if(error)return {ok:false,message:error.message};
+   if(!deleted)return {ok:false,message:'La reserva no se eliminó. Comprueba que siga perteneciendo a tu agenda y vuelve a intentarlo.'};
    setData(d=>({...d,appointments:d.appointments.filter(a=>a.id!==id)}));
    return {ok:true};
   },
@@ -195,8 +203,23 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
   },
   deleteService:async(id)=>{
    if(!businessId)return {ok:false,message:'La agenda todavía se está cargando.'};
-   const {error}=await createClient().from('services').delete().eq('id',id).eq('business_id',businessId);
+   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+   if(!id||!uuidPattern.test(id))return {ok:false,message:'No se pudo identificar el servicio. Actualiza la página e inténtalo nuevamente.'};
+   const supabase=createClient();
+   // Si existen reservas históricas, conservamos la fila inactiva para no perder
+   // el nombre del servicio asociado. Si no hay reservas, se elimina físicamente.
+   const {count,error:appointmentsError}=await supabase.from('appointments').select('id',{count:'exact',head:true}).eq('business_id',businessId).eq('service_id',id);
+   if(appointmentsError)return {ok:false,message:appointmentsError.message};
+   if((count||0)>0){
+    const {data:updated,error}=await supabase.from('services').update({active:false}).eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
+    if(error)return {ok:false,message:error.message};
+    if(!updated)return {ok:false,message:'No se encontró el servicio en este negocio.'};
+    setData(d=>({...d,services:d.services.map(s=>s.id===id?{...s,active:false}:s)}));
+    return {ok:true};
+   }
+   const {data:deleted,error}=await supabase.from('services').delete().eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
    if(error)return {ok:false,message:error.message};
+   if(!deleted)return {ok:false,message:'No se encontró el servicio en este negocio.'};
    setData(d=>({...d,services:d.services.filter(s=>s.id!==id)}));
    return {ok:true};
   },
