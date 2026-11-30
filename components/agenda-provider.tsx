@@ -205,12 +205,22 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    if(!businessId)return {ok:false,message:'La agenda todavía se está cargando.'};
    const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
    if(!id||!uuidPattern.test(id))return {ok:false,message:'No se pudo identificar el servicio. Actualiza la página e inténtalo nuevamente.'};
-   // Los servicios usados por reservas se pausan en lugar de borrarse:
-   // así se conserva el historial y el nombre del servicio asociado.
-   const {data:updated,error}=await createClient().from('services').update({active:false}).eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
+   const supabase=createClient();
+   // Si existen reservas históricas, conservamos la fila inactiva para no perder
+   // el nombre del servicio asociado. Si no hay reservas, se elimina físicamente.
+   const {count,error:appointmentsError}=await supabase.from('appointments').select('id',{count:'exact',head:true}).eq('business_id',businessId).eq('service_id',id);
+   if(appointmentsError)return {ok:false,message:appointmentsError.message};
+   if((count||0)>0){
+    const {data:updated,error}=await supabase.from('services').update({active:false}).eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
+    if(error)return {ok:false,message:error.message};
+    if(!updated)return {ok:false,message:'No se encontró el servicio en este negocio.'};
+    setData(d=>({...d,services:d.services.map(s=>s.id===id?{...s,active:false}:s)}));
+    return {ok:true};
+   }
+   const {data:deleted,error}=await supabase.from('services').delete().eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
    if(error)return {ok:false,message:error.message};
-   if(!updated)return {ok:false,message:'No se encontró el servicio en este negocio.'};
-   setData(d=>({...d,services:d.services.map(s=>s.id===id?{...s,active:false}:s)}));
+   if(!deleted)return {ok:false,message:'No se encontró el servicio en este negocio.'};
+   setData(d=>({...d,services:d.services.filter(s=>s.id!==id)}));
    return {ok:true};
   },
   saveHours:async(h)=>{
