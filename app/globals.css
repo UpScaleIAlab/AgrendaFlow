@@ -175,3 +175,49 @@
   background:#284a5b!important;
   color:#fff!important;
 }
+
+/* FM Digital Growth landing page: stronger contrast for the new sections in dark mode. */
+.theme-dark main:not(.booking-public) [class*="bg-[#DCEBE6]"]{
+  background:#24443f!important;
+  color:#dff8ef!important;
+}
+.theme-dark main:not(.booking-public) [class*="bg-[#F5EDDD]"]{
+  background:#493b25!important;
+  color:#ffe7b0!important;
+}
+.theme-dark main:not(.booking-public) [class*="bg-[#F5F7F4]"]{
+  background:#142630!important;
+}
+.theme-dark main:not(.booking-public) [class*="border-[#D7E5DF]"],
+.theme-dark main:not(.booking-public) [class*="border-[#DDE7E2]"]{
+  border-color:#405965!important;
+}
+.theme-dark main:not(.booking-public) [class*="text-[#8B7042]"]{
+  color:#f4d58e!important;
+}
+.theme-dark main:not(.booking-public) .eyebrow{
+  color:#91d6c5!important;
+}
+.theme-dark main:not(.booking-public) .hero-glow:before{
+  background:radial-gradient(ellipse at 78% 45%,rgba(68,160,145,.20),transparent 42%),radial-gradient(ellipse at 8% 10%,rgba(68,160,145,.13),transparent 34%)!important;
+}
+.theme-dark main:not(.booking-public) .hero-copy>div.rounded-2xl{
+  background:#1b303b!important;
+  border-color:#45645f!important;
+}
+.theme-dark main:not(.booking-public) .feature-card,
+.theme-dark main:not(.booking-public) article{
+  background-color:#1b2b36;
+}
+.theme-dark main:not(.booking-public) .status-pending{
+  background:#493b25!important;
+  color:#ffe7b0!important;
+}
+.theme-dark main:not(.booking-public) .status-confirmed{
+  background:#23443f!important;
+  color:#b9efdc!important;
+}
+.theme-dark main:not(.booking-public) .hero-demo-cta:hover{
+  background:#25443f!important;
+  color:#e9fff8!important;
+}
