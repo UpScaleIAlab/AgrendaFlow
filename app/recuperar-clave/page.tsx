@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/brand-logo';
 
 // Dominio oficial conectado a producción en Vercel.
-const RESET_REDIRECT_URL = 'https://fmdigitalgrowth.cl/restablecer-clave';
+const RESET_REDIRECT_URL = 'https://www.fmdigitalgrowth.cl/restablecer-clave';
 
 export default function RecoverPasswordPage() {
   const [email, setEmail] = useState('');
