@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowUpRight, MailCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/brand-logo';
 
-const RESET_REDIRECT_URL = 'https://agrenda-flow.vercel.app/restablecer-clave';
+const RESET_REDIRECT_URL = 'https://fmdigital.cl/restablecer-clave';
 
 export default function RecoverPasswordPage() {
   const [email, setEmail] = useState('');
