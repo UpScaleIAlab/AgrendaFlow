@@ -17,13 +17,29 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     let active = true;
+    const supabase = createClient();
+
+    // Supabase puede entregar el token como PKCE (?code=...) o en el hash
+    // (#access_token=...&type=recovery). Escuchamos PASSWORD_RECOVERY para
+    // cubrir ambos flujos y evitar declarar inválido un enlace válido por
+    // consultar la sesión antes de que el cliente termine de procesarlo.
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === 'PASSWORD_RECOVERY' && session) {
+        setState('ready');
+      }
+    });
 
     async function prepareRecovery() {
-      const supabase = createClient();
       const params = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       const code = params.get('code');
       const tokenHash = params.get('token_hash');
-      const authError = params.get('error_description') || params.get('error');
+      const authError =
+        params.get('error_description') ||
+        params.get('error') ||
+        hashParams.get('error_description') ||
+        hashParams.get('error');
 
       if (authError) {
         if (active) setState('invalid');
@@ -36,16 +52,39 @@ export default function ResetPasswordPage() {
           if (active) setState('invalid');
           return;
         }
-      } else if (tokenHash) {
+        if (active) setState('ready');
+        return;
+      }
+
+      if (tokenHash) {
         const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
         if (error) {
           if (active) setState('invalid');
           return;
         }
+        if (active) setState('ready');
+        return;
       }
 
+      // En el flujo implícito, supabase-js procesa automáticamente los tokens
+      // del hash al crear el cliente. Damos prioridad a la sesión resultante.
       const { data: { session } } = await supabase.auth.getSession();
-      if (active) setState(session ? 'ready' : 'invalid');
+      if (!active) return;
+
+      if (session) {
+        setState('ready');
+        return;
+      }
+
+      // La notificación PASSWORD_RECOVERY puede llegar justo después de
+      // getSession; dejamos que el listener la procese antes de marcar error.
+      window.setTimeout(async () => {
+        if (!active) return;
+        const { data: { session: latestSession } } = await supabase.auth.getSession();
+        if (active && state !== 'ready') {
+          setState(latestSession ? 'ready' : 'invalid');
+        }
+      }, 500);
     }
 
     void prepareRecovery().catch(() => {
@@ -54,6 +93,7 @@ export default function ResetPasswordPage() {
 
     return () => {
       active = false;
+      authListener.subscription.unsubscribe();
     };
   }, []);
 
