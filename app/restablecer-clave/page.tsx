@@ -73,7 +73,9 @@ export default function ResetPasswordPage() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!active) return;
 
-      if (session) {
+      // No aceptamos una sesión normal ya iniciada como prueba de recuperación:
+      // debe venir marcada como recovery o disparar PASSWORD_RECOVERY.
+      if (session && (hashParams.get('type') === 'recovery' || recoveryDetected)) {
         setState('ready');
         return;
       }
@@ -84,7 +86,7 @@ export default function ResetPasswordPage() {
         if (!active) return;
         const { data: { session: latestSession } } = await supabase.auth.getSession();
         if (active && !recoveryDetected) {
-          setState(latestSession ? 'ready' : 'invalid');
+          setState(latestSession && hashParams.get('type') === 'recovery' ? 'ready' : 'invalid');
         }
       }, 500);
     }
