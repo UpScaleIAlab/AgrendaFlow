@@ -18,6 +18,7 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     let active = true;
     const supabase = createClient();
+    let recoveryDetected = false;
 
     // Supabase puede entregar el token como PKCE (?code=...) o en el hash
     // (#access_token=...&type=recovery). Escuchamos PASSWORD_RECOVERY para
@@ -26,6 +27,7 @@ export default function ResetPasswordPage() {
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (event === 'PASSWORD_RECOVERY' && session) {
+        recoveryDetected = true;
         setState('ready');
       }
     });
@@ -81,7 +83,7 @@ export default function ResetPasswordPage() {
       window.setTimeout(async () => {
         if (!active) return;
         const { data: { session: latestSession } } = await supabase.auth.getSession();
-        if (active && state !== 'ready') {
+        if (active && !recoveryDetected) {
           setState(latestSession ? 'ready' : 'invalid');
         }
       }, 500);
