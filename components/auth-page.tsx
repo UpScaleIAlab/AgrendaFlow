@@ -53,8 +53,11 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
 
-        router.push('/dashboard');
-        router.refresh();
+        // El cliente de autenticación con preferencia de persistencia es
+        // independiente del cliente global. Recargar garantiza que el panel
+        // inicialice su cliente con la cookie recién creada.
+        window.location.assign('/dashboard');
+        return;
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos completar la operación. Revisa tus datos.');
