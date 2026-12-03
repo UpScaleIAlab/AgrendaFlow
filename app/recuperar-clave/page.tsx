@@ -6,6 +6,8 @@ import { ArrowLeft, ArrowUpRight, MailCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/brand-logo';
 
+const RESET_REDIRECT_URL = 'https://agrenda-flow.vercel.app/restablecer-clave';
+
 export default function RecoverPasswordPage() {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -20,7 +22,9 @@ export default function RecoverPasswordPage() {
     try {
       const supabase = createClient();
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/restablecer-clave`,
+        // Usamos la URL exacta autorizada en Supabase para evitar que el
+        // enlace de recuperación termine en la portada por un origen distinto.
+        redirectTo: RESET_REDIRECT_URL,
       });
 
       if (error) throw error;
