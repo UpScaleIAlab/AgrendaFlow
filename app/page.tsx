@@ -47,7 +47,7 @@ export default function Home(){
     <article className="group rounded-2xl border border-[#E2E9E5] bg-[#FBFCFA] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#B8D3C9] hover:shadow-sm sm:p-6">
      <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#DCEBE6] text-[#397D78]"><Utensils size={20}/></div>
      <h3 className="mt-4 text-[14px] font-semibold text-[#172B3A]">Comida rápida</h3>
-     <p className="mt-2 text-[12px] leading-6 text-[#718087]">Locales de comida y negocios que organizan pedidos y atención.</p>
+     <p className="mt-2 text-[12px] leading-6 text-[#718087]">Locales de comida que organizan sus horarios de atención y coordinan con sus clientes.</p>
     </article>
     <article className="group rounded-2xl border border-[#E2E9E5] bg-[#FBFCFA] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#B8D3C9] hover:shadow-sm sm:p-6">
      <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#DCEBE6] text-[#397D78]"><Armchair size={20}/></div>
