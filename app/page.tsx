@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowUpRight, CalendarDays, Check, Clock3, MessageCircle, ShieldCheck, UsersRound, ListChecks } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Check, Clock3, MessageCircle, ShieldCheck, UsersRound, ListChecks, Scissors, Monitor, Utensils, Armchair, BriefcaseBusiness, Building2 } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import { WhatsAppHelp } from '@/components/whatsapp-help';
 import { ThemeSwitcher } from '@/components/theme-provider';
