@@ -221,3 +221,71 @@
   background:#25443f!important;
   color:#e9fff8!important;
 }
+
+
+/* Dark theme: consistent, visible and keyboard-accessible button states. */
+.theme-dark .btn-primary,
+.theme-dark .booking-public .btn-primary {
+  background: #397D78 !important;
+  border: 1px solid #78BFB0 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,.22);
+}
+.theme-dark .btn-primary:hover,
+.theme-dark .booking-public .btn-primary:hover {
+  background: #2D6B66 !important;
+  border-color: #A9D9CE !important;
+  color: #FFFFFF !important;
+}
+.theme-dark .btn-primary:active,
+.theme-dark .booking-public .btn-primary:active {
+  background: #245B57 !important;
+}
+.theme-dark .btn-secondary {
+  background: #243843 !important;
+  border: 1px solid #55717D !important;
+  color: #E8F0F2 !important;
+}
+.theme-dark .btn-secondary:hover {
+  background: #304B56 !important;
+  border-color: #82BFB2 !important;
+  color: #FFFFFF !important;
+}
+
+/* Buttons built with utility classes also need dark-mode contrast. */
+.theme-dark button[class*="bg-[#172B3A]"] {
+  background: #397D78 !important;
+  border-color: #78BFB0 !important;
+  color: #FFFFFF !important;
+}
+.theme-dark button[class*="bg-[#172B3A]"]:hover {
+  background: #2D6B66 !important;
+  color: #FFFFFF !important;
+}
+.theme-dark button[class*="bg-[#DCEBE6]"] {
+  background: #24443F !important;
+  border: 1px solid #557A70 !important;
+  color: #DFF8EF !important;
+}
+.theme-dark button[class*="border-[#e8e3d9]"],
+.theme-dark button[class*="border-[#E2E9E5]"] {
+  border-color: #55717D !important;
+  color: #DCE8EC !important;
+}
+.theme-dark button[class*="hover:bg-white"]:hover,
+.theme-dark button[class*="hover:bg-[#eeece5]"]:hover {
+  background: #304B56 !important;
+  color: #FFFFFF !important;
+}
+.theme-dark button:focus-visible,
+.theme-dark a.btn-primary:focus-visible,
+.theme-dark a.btn-secondary:focus-visible {
+  outline: 3px solid #A9D9CE !important;
+  outline-offset: 3px;
+}
+.theme-dark button:disabled,
+.theme-dark button[aria-disabled="true"] {
+  opacity: .48;
+  cursor: not-allowed;
+  filter: saturate(.65);
+}
