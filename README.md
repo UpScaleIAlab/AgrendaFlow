@@ -58,3 +58,4 @@ Esta rama agrega dos migraciones incrementales para Supabase:
 - `0023_preserve_service_history.sql`: conserva servicios usados por reservas como servicios pausados y mantiene la validación de bloqueos semanales desde la base de datos.
 
 No ejecutes estas migraciones a ciegas. Antes, comprueba el historial real de migraciones de Supabase y confirma que existen las tablas y funciones previas requeridas. La aplicación de estas migraciones en Supabase es un paso manual separado de los commits de GitHub.
+- `0024_business_update_requires_active_subscription.sql`: elimina la política permisiva que permitía a un dueño modificar campos del negocio incluso con la prueba/suscripción vencida. La consulta del negocio propio se mantiene para permitir el flujo de cuenta pausada.
