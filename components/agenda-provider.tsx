@@ -9,7 +9,7 @@ const Ctx = createContext<ContextValue | null>(null);
 
 type ServiceRow={id:string;name:string;duration_minutes:number;price_clp:number;active:boolean};
 type HoursRow={weekday:number;enabled:boolean;opens_at:string;closes_at:string};
-type AppointmentRow={id:string;starts_at:string;service_id:string|null;notes:string|null;status:Appointment['status'];customers:{full_name:string;phone:string;rut:string|null}|null};
+type AppointmentRow={id:string;starts_at:string;ends_at:string;service_id:string|null;notes:string|null;status:Appointment['status'];customers:{full_name:string;phone:string;rut:string|null}|null};
 type BlockedRow={id:string;starts_at:string;ends_at:string;reason:string};
 type WeeklyBlockedRow={id:string;weekdays:number[];starts_at:string;ends_at:string;reason:string};
 const dayNames=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -64,7 +64,7 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
     if(appointmentsError)throw new Error(`Error al cargar reservas (${appointmentsError.code||'Supabase'}): ${appointmentsError.message}`);if(blockedError)throw new Error(`Error al cargar bloqueos (${blockedError.code||'Supabase'}): ${blockedError.message}`);if(weeklyError)throw new Error(`Error al cargar bloqueos semanales (${weeklyError.code||'Supabase'}): ${weeklyError.message}`);
     const services:Service[]=((serviceRows||[]) as ServiceRow[]).map((s:ServiceRow)=>({id:s.id,name:s.name,duration:s.duration_minutes,price:s.price_clp,active:s.active}));
     const hours:WorkingDay[]=((hourRows||[]) as HoursRow[]).map((h:HoursRow)=>({day:['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][h.weekday],enabled:h.enabled,open:String(h.opens_at).slice(0,5),close:String(h.closes_at).slice(0,5)}));
-    const appointments:Appointment[]=((appointmentRows||[]) as AppointmentRow[]).map((a:AppointmentRow)=>{const slot=fromIso(a.starts_at);return{id:a.id,date:slot.date,time:slot.time,customer:a.customers?.full_name||'Cliente',phone:a.customers?.phone||'',customerRut:a.customers?.rut||'',serviceId:a.service_id||'',notes:a.notes||'',status:a.status}});
+    const appointments:Appointment[]=((appointmentRows||[]) as AppointmentRow[]).map((a:AppointmentRow)=>{const slot=fromIso(a.starts_at);return{id:a.id,date:slot.date,time:slot.time,durationMinutes:Math.max(5,Math.round((new Date(a.ends_at).getTime()-new Date(a.starts_at).getTime())/60000)),customer:a.customers?.full_name||'Cliente',phone:a.customers?.phone||'',customerRut:a.customers?.rut||'',serviceId:a.service_id||'',notes:a.notes||'',status:a.status}});
     const blocked:BlockedTime[]=((blockedRows||[]) as BlockedRow[]).map((b:BlockedRow)=>{const start=fromIso(b.starts_at),end=fromIso(b.ends_at);return{id:b.id,date:start.date,start:start.time,end:end.time,reason:b.reason}}).concat(((weeklyRows||[]) as WeeklyBlockedRow[]).map((b:WeeklyBlockedRow)=>({id:`weekly-${b.id}`,date:'',start:String(b.starts_at).slice(0,5),end:String(b.ends_at).slice(0,5),reason:b.reason,weekdays:b.weekdays,recurring:true})));
     if(active){
       setData({businessName:business.name,slug:business.slug,phone:business.phone||'',sector:business.sector||'independent',services,hours,appointments,blocked});
@@ -97,7 +97,7 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    const {data:rows,error}=await supabase.from('appointments').select('*,customers(full_name,phone,rut)').eq('business_id',businessId).order('starts_at');
    if(error){console.error('No se pudieron actualizar las reservas',error);return}
    if(!active)return;
-   const appointments:Appointment[]=((rows||[]) as AppointmentRow[]).map((a:AppointmentRow)=>{const d=new Date(a.starts_at);return{id:a.id,date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,time:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,customer:a.customers?.full_name||'Cliente',phone:a.customers?.phone||'',customerRut:a.customers?.rut||'',serviceId:a.service_id||'',notes:a.notes||'',status:a.status}});
+   const appointments:Appointment[]=((rows||[]) as AppointmentRow[]).map((a:AppointmentRow)=>{const d=new Date(a.starts_at);return{id:a.id,date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,time:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,durationMinutes:Math.max(5,Math.round((new Date(a.ends_at).getTime()-new Date(a.starts_at).getTime())/60000)),customer:a.customers?.full_name||'Cliente',phone:a.customers?.phone||'',customerRut:a.customers?.rut||'',serviceId:a.service_id||'',notes:a.notes||'',status:a.status}});
    setData(d=>({...d,appointments}));
   };
   const timer=window.setInterval(()=>void refreshAppointments(),12000);
@@ -135,7 +135,7 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    const {data:created,error}=await supabase.from('appointments').insert({business_id:businessId,customer_id:customer.id,service_id:a.serviceId,starts_at:startsAt,ends_at:endsAt,status:a.status,notes:a.notes||null}).select('*,customers(full_name,phone,rut)').single();
    if(error)return {ok:false,message:error.message.includes('Horario ocupado')?'Ese horario acaba de ser reservado. Elige otro.':error.message};
    const d=fromIso(created.starts_at);
-   setData(prev=>({...prev,appointments:[...prev.appointments,{...a,id:created.id,date:d.date,time:d.time,customer:created.customers?.full_name||a.customer,phone:created.customers?.phone||a.phone,customerRut:created.customers?.rut||a.customerRut||''}]}));
+   setData(prev=>({...prev,appointments:[...prev.appointments,{...a,id:created.id,date:d.date,time:d.time,durationMinutes:service.duration,customer:created.customers?.full_name||a.customer,phone:created.customers?.phone||a.phone,customerRut:created.customers?.rut||a.customerRut||''}]}));
    return {ok:true};
   },
   updateAppointment:async(id,patch)=>{
@@ -143,9 +143,12 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    if(!current)return {ok:false,message:'No encontramos esa reserva.'};
    const next={...current,...patch};
    if(next.status!=='cancelled'){
-    const service=data.services.find(s=>s.id===next.serviceId);
-    if(!service)return {ok:false,message:'Selecciona un servicio activo.'};
-    const start=new Date(`${next.date}T${next.time}:00`).getTime(),end=start+service.duration*60000;
+    const service=next.serviceId?data.services.find(s=>s.id===next.serviceId):undefined;
+    const timeChanged=next.date!==current.date||next.time!==current.time;
+    if(next.serviceId&&!service)return {ok:false,message:'El servicio seleccionado ya no está disponible.'};
+    if(timeChanged&&!service&&!current.durationMinutes)return {ok:false,message:'Selecciona un servicio activo para cambiar la fecha u hora de esta reserva.'};
+    const duration=service?.duration||current.durationMinutes||30;
+    const start=new Date(`${next.date}T${next.time}:00`).getTime(),end=start+duration*60000;
     if(!Number.isFinite(start)||start<=Date.now())return {ok:false,message:'La reserva debe quedar en una fecha y hora futura.'};
     const weekday=dayNames[new Date(`${next.date}T12:00:00`).getDay()],day=data.hours.find(h=>h.day.toLowerCase()===weekday);
     const endTime=new Date(end).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
@@ -163,11 +166,12 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    const supabase=createClient();
    const {data:customer,error:customerError}=await supabase.from('customers').upsert({business_id:businessId,full_name:next.customer.trim(),phone:next.phone.trim(),...(next.customerRut?.trim()?{rut:next.customerRut.trim()}: {})},{onConflict:'business_id,phone'}).select('id').single();
    if(customerError||!customer)return {ok:false,message:customerError?.message||'No se pudo guardar el cliente.'};
-   const service=data.services.find(s=>s.id===next.serviceId);
+   const service=next.serviceId?data.services.find(s=>s.id===next.serviceId):undefined;
+   const duration=service?.duration||current.durationMinutes||30;
    const startsAt=new Date(`${next.date}T${next.time}:00`).toISOString();
-   const {error}=await supabase.from('appointments').update({customer_id:customer.id,service_id:next.serviceId,starts_at:startsAt,ends_at:new Date(new Date(startsAt).getTime()+((service?.duration||30)*60000)).toISOString(),status:next.status,notes:next.notes||null}).eq('id',id).eq('business_id',businessId);
+   const {error}=await supabase.from('appointments').update({customer_id:customer.id,service_id:next.serviceId||null,starts_at:startsAt,ends_at:new Date(new Date(startsAt).getTime()+duration*60000).toISOString(),status:next.status,notes:next.notes||null}).eq('id',id).eq('business_id',businessId);
    if(error)return {ok:false,message:error.message};
-   setData(d=>({...d,appointments:d.appointments.map(a=>a.id===id?next:a)}));
+   setData(d=>({...d,appointments:d.appointments.map(a=>a.id===id?{...next,durationMinutes:duration}:a)}));
    return {ok:true};
   },
   deleteAppointment:async(id)=>{
@@ -195,8 +199,20 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
   },
   deleteService:async(id)=>{
    if(!businessId)return {ok:false,message:'La agenda todavía se está cargando.'};
-   const {error}=await createClient().from('services').delete().eq('id',id).eq('business_id',businessId);
+   const supabase=createClient();
+   // Preserve service details for historical bookings; archive used services.
+   const {count,error:appointmentsError}=await supabase.from('appointments').select('id',{count:'exact',head:true}).eq('business_id',businessId).eq('service_id',id);
+   if(appointmentsError)return {ok:false,message:appointmentsError.message};
+   if((count||0)>0){
+    const {data:updated,error}=await supabase.from('services').update({active:false}).eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
+    if(error)return {ok:false,message:error.message};
+    if(!updated)return {ok:false,message:'No se encontró el servicio en este negocio.'};
+    setData(d=>({...d,services:d.services.map(s=>s.id===id?{...s,active:false}:s)}));
+    return {ok:true};
+   }
+   const {data:deleted,error}=await supabase.from('services').delete().eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
    if(error)return {ok:false,message:error.message};
+   if(!deleted)return {ok:false,message:'No se encontró el servicio en este negocio.'};
    setData(d=>({...d,services:d.services.filter(s=>s.id!==id)}));
    return {ok:true};
   },
