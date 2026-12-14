@@ -157,7 +157,7 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
     if(blocked)return {ok:false,message:`Ese horario está bloqueado${blocked.reason?.trim()?` por: ${blocked.reason.trim()}`:'.'}`};
     const conflict=data.appointments.some(x=>{
      if(x.id===id||x.status==='cancelled')return false;
-     const xs=new Date(`${x.date}T${x.time}:00`).getTime(),xd=data.services.find(s=>s.id===x.serviceId)?.duration||30;
+     const xs=new Date(`${x.date}T${x.time}:00`).getTime(),xd=data.services.find(s=>s.id===x.serviceId)?.duration||x.durationMinutes||30;
      return start<xs+xd*60000&&end>xs;
     });
     if(conflict)return {ok:false,message:'Ese horario ya está ocupado por otra reserva.'};
