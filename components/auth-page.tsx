@@ -36,7 +36,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/auth/verified`,
-            data: { business_name: name, sector },
+            data: { business_name: name, sector, fm_digital_growth_tutorial_pending: true },
           },
         });
 
