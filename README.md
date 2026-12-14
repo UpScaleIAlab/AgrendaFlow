@@ -48,3 +48,13 @@ La demo interactiva usa datos ficticios en el navegador y no modifica cuentas re
 - `/reservar/[slug]` formulario público conectado a Supabase.
 
 No exponer claves `service_role` ni `secret` en el navegador.
+
+
+## Correcciones incorporadas en esta rama de revisión
+
+Esta rama agrega dos migraciones incrementales para Supabase:
+
+- `0022_public_booking_access_and_weekly_blocks.sql`: restablece la comprobación de vigencia de la prueba/suscripción en la consulta pública, devuelve los campos `sector`, `logo_url` y `weekly_busy`, y aplica aislamiento por negocio y control de vigencia a `weekly_blocked_times`.
+- `0023_preserve_service_history.sql`: conserva servicios usados por reservas como servicios pausados y mantiene la validación de bloqueos semanales desde la base de datos.
+
+No ejecutes estas migraciones a ciegas. Antes, comprueba el historial real de migraciones de Supabase y confirma que existen las tablas y funciones previas requeridas. La aplicación de estas migraciones en Supabase es un paso manual separado de los commits de GitHub.
