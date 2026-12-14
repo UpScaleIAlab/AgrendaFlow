@@ -219,7 +219,7 @@ begin
   end if;
 
   v_end := p_starts_at + pg_catalog.make_interval(mins => v_service.duration_minutes);
-  v_weekday := pg_catalog.extract(dow from p_starts_at at time zone v_business.timezone)::smallint;
+  v_weekday := extract(dow from p_starts_at at time zone v_business.timezone)::smallint;
   v_local_start := (p_starts_at at time zone v_business.timezone)::time;
   v_local_end := (v_end at time zone v_business.timezone)::time;
 
