@@ -39,6 +39,10 @@ begin
     raise exception 'Negocio no encontrado';
   end if;
 
+  if new.service_id is null and tg_op = 'INSERT' then
+    raise exception 'Selecciona un servicio para crear la reserva';
+  end if;
+
   if new.service_id is not null then
     select s.duration_minutes, s.active
       into v_duration, v_service_active
