@@ -59,3 +59,4 @@ Esta rama agrega dos migraciones incrementales para Supabase:
 
 No ejecutes estas migraciones a ciegas. Antes, comprueba el historial real de migraciones de Supabase y confirma que existen las tablas y funciones previas requeridas. La aplicación de estas migraciones en Supabase es un paso manual separado de los commits de GitHub.
 - `0024_business_update_requires_active_subscription.sql`: elimina la política permisiva que permitía a un dueño modificar campos del negocio incluso con la prueba/suscripción vencida. La consulta del negocio propio se mantiene para permitir el flujo de cuenta pausada.
+- `0025_harden_public_booking_rpcs.sql`: endurece el `search_path` de las funciones privilegiadas, evita que una reserva pública sobrescriba nombre o RUT de un cliente existente, y elimina el motivo interno de los bloqueos semanales del payload público.
