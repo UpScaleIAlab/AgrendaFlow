@@ -52,11 +52,18 @@ No exponer claves `service_role` ni `secret` en el navegador.
 
 ## Correcciones incorporadas en esta rama de revisión
 
-Esta rama agrega dos migraciones incrementales para Supabase:
+Esta rama agrega migraciones incrementales para Supabase:
 
 - `0022_public_booking_access_and_weekly_blocks.sql`: restablece la comprobación de vigencia de la prueba/suscripción en la consulta pública, devuelve los campos `sector`, `logo_url` y `weekly_busy`, y aplica aislamiento por negocio y control de vigencia a `weekly_blocked_times`.
 - `0023_preserve_service_history.sql`: conserva servicios usados por reservas como servicios pausados y mantiene la validación de bloqueos semanales desde la base de datos.
 
 No ejecutes estas migraciones a ciegas. Antes, comprueba el historial real de migraciones de Supabase y confirma que existen las tablas y funciones previas requeridas. La aplicación de estas migraciones en Supabase es un paso manual separado de los commits de GitHub.
 - `0024_business_update_requires_active_subscription.sql`: elimina la política permisiva que permitía a un dueño modificar campos del negocio incluso con la prueba/suscripción vencida. La consulta del negocio propio se mantiene para permitir el flujo de cuenta pausada.
+- `0025_harden_public_booking_rpcs.sql`: endurece el `search_path` de las funciones privilegiadas, evita que una reserva pública sobrescriba nombre o RUT de un cliente existente y elimina el motivo interno de los bloqueos semanales de la respuesta pública.
+
+## Experiencia de producto recuperada y onboarding
+- Se restaura la portada con los nueve rubros admitidos por el registro.
+- El carrusel inferior presenta nueve ejemplos de solicitudes, con un mensaje específico para cada rubro.
+- La demo interactiva `/demo` permite probar los nueve rubros con servicios, reservas ficticias y mensajes personalizados.
+- Las cuentas nuevas reciben una guía interactiva de seis pasos al ingresar por primera vez al panel. El botón **Tutorial** del encabezado permite repetirla cuando quieran. El estado inicial se guarda en metadatos de usuario de Supabase Auth; no requiere una migración adicional de tablas.
 - `0025_harden_public_booking_rpcs.sql`: endurece el `search_path` de las funciones privilegiadas, evita que una reserva pública sobrescriba nombre o RUT de un cliente existente, y elimina el motivo interno de los bloqueos semanales del payload público.
