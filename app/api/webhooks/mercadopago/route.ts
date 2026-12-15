@@ -115,13 +115,13 @@ export async function POST(request: Request) {
 
       const { data: linkedBusiness, error: lookupError } = await admin
         .from('businesses')
-        .select('mp_preapproval_id')
+        .select('mp_preapproval_id,subscription_status')
         .eq('id', businessId)
         .maybeSingle();
       if (lookupError) throw lookupError;
       // The webhook may arrive before the checkout route stores the subscription ID.
       // Accept a blank link once, but never replace a different existing subscription.
-      if (linkedBusiness && (!linkedBusiness.mp_preapproval_id || linkedBusiness.mp_preapproval_id === subscriptionId)) {
+      if (linkedBusiness && linkedBusiness.subscription_status !== 'internal' && (!linkedBusiness.mp_preapproval_id || linkedBusiness.mp_preapproval_id === subscriptionId)) {
         const { error } = await admin
           .from('businesses')
           .update({
