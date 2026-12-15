@@ -230,7 +230,7 @@ export function PlatformAdminDashboard({ adminEmail }: { adminEmail: string }) {
                         <div className="mt-1 break-all text-[9px] text-[#a0abad]">Propietario: {business.ownerId}</div>
                       </td>
                       <td className="px-3 py-4 text-[#5f7276]">{sectorLabels[business.sector || ''] || business.sector || '—'}</td>
-                      <td className="px-3 py-4"><span className={\`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold \${statusClass(business.subscriptionStatus)}\`}>{statusLabels[business.subscriptionStatus] || business.subscriptionStatus}</span></td>
+                      <td className="px-3 py-4"><span className={'inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold ' + statusClass(business.subscriptionStatus)}>{statusLabels[business.subscriptionStatus] || business.subscriptionStatus}</span></td>
                       <td className="px-3 py-4 text-[10px] leading-5 text-[#5f7276]">
                         {business.subscriptionStatus === 'trial' ? <>Prueba hasta: {dateLabel(business.trialEndsAt)}</> : business.subscriptionStatus === 'active' ? <>Activa hasta: {dateLabel(business.subscriptionPeriodEnd)}</> : business.subscriptionStatus === 'internal' ? 'Sin vencimiento' : 'Sin acceso'}
                         <div className="text-[#9aa5a6]">Alta: {dateLabel(business.createdAt)}</div>
