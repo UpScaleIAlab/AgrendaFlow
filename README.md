@@ -60,10 +60,16 @@ Esta rama agrega migraciones incrementales para Supabase:
 No ejecutes estas migraciones a ciegas. Antes, comprueba el historial real de migraciones de Supabase y confirma que existen las tablas y funciones previas requeridas. La aplicación de estas migraciones en Supabase es un paso manual separado de los commits de GitHub.
 - `0024_business_update_requires_active_subscription.sql`: elimina la política permisiva que permitía a un dueño modificar campos del negocio incluso con la prueba/suscripción vencida. La consulta del negocio propio se mantiene para permitir el flujo de cuenta pausada.
 - `0025_harden_public_booking_rpcs.sql`: endurece el `search_path` de las funciones privilegiadas, evita que una reserva pública sobrescriba nombre o RUT de un cliente existente y elimina el motivo interno de los bloqueos semanales de la respuesta pública.
+- `0026_internal_and_platform_admin_roles.sql`: incorpora cuentas internas permanentes sin vencer el periodo, mantiene el aislamiento por negocio, habilita el panel de administración global mediante una lista de administradores protegida y registra las acciones administrativas.
 
 ## Experiencia de producto recuperada y onboarding
 - Se restaura la portada con los nueve rubros admitidos por el registro.
 - El carrusel inferior presenta nueve ejemplos de solicitudes, con un mensaje específico para cada rubro.
 - La demo interactiva `/demo` permite probar los nueve rubros con servicios, reservas ficticias y mensajes personalizados.
-- Las cuentas nuevas reciben una guía interactiva de seis pasos al ingresar por primera vez al panel. El botón **Tutorial** del encabezado permite repetirla cuando quieran. El estado inicial se guarda en metadatos de usuario de Supabase Auth; no requiere una migración adicional de tablas.
+- La guía interactiva de seis pasos entrega recomendaciones de configuración adaptadas a los nueve rubros en los pasos de servicios y horarios. La versión actualizada se muestra una vez a las cuentas existentes y nuevas; el botón **Tutorial** permite repetirla cuando quieran.
 - `0025_harden_public_booking_rpcs.sql`: endurece el `search_path` de las funciones privilegiadas, evita que una reserva pública sobrescriba nombre o RUT de un cliente existente, y elimina el motivo interno de los bloqueos semanales del payload público.
+
+
+## Administración de plataforma y cuentas internas
+
+La migración 0026 debe ejecutarse manualmente en Supabase después de la 0025. Las instrucciones para provisionar una cuenta interna permanente y asignar el rol de administrador global están en supabase/ADMIN_SETUP.md. El panel administrativo está en /admin; sus endpoints verifican la sesión y consultan la lista de administradores mediante un cliente service_role exclusivamente del lado del servidor. La interfaz administrativa muestra métricas agregadas, no las fichas personales de clientes.
