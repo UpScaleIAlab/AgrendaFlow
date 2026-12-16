@@ -221,3 +221,17 @@
   background:#25443f!important;
   color:#e9fff8!important;
 }
+
+
+/* FM Digital Growth support: WhatsApp and voice calls use separate contact numbers. */
+.contact-float{position:fixed;z-index:60;right:20px;bottom:20px;display:flex;align-items:center;gap:9px}
+.contact-float-button{display:inline-flex;min-height:46px;align-items:center;justify-content:center;gap:8px;border:1px solid #c7e0d6;border-radius:999px;padding:12px 16px;font-size:11px;font-weight:700;box-shadow:0 12px 32px #172b3a20;transition:transform .2s,box-shadow .2s,background .2s}
+.contact-float-button:hover{transform:translateY(-3px);box-shadow:0 16px 36px #172b3a28}
+.contact-float-whatsapp{background:#fff;color:#236c59}
+.contact-float-call{border-color:#172B3A;background:#172B3A;color:#fff}
+.contact-float-call:hover{background:#27495b}
+@media(max-width:640px){.contact-float{right:14px;bottom:14px;gap:6px}.contact-float-button{min-height:44px;padding:12px}.contact-float-button span{display:none}}
+@media(max-width:640px){.contact-float-hide-mobile{display:none}}
+@media(prefers-reduced-motion:reduce){.contact-float-button{transition:none}}
+.theme-dark .contact-float-whatsapp{background:#203b39!important;border-color:#3a625b!important;color:#bfe8d9!important}
+.theme-dark .contact-float-call{background:#284a5b!important;border-color:#547784!important;color:#fff!important}
