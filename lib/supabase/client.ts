@@ -31,19 +31,3 @@ export function createClient() {
       : {},
   });
 }
-
-/**
- * Dedicated login client: applies the selected cookie lifetime at sign-in.
- * The same preference is recorded in a non-sensitive cookie so the Next.js
- * Proxy can preserve the lifetime when Supabase refreshes the access token.
- */
-export function createAuthClient(rememberMe: boolean) {
-  const { url, key } = getSupabaseConfig();
-
-  return createBrowserClient(url, key, {
-    isSingleton: false,
-    cookieOptions: rememberMe
-      ? { maxAge: REMEMBER_MAX_AGE }
-      : {},
-  });
-}
