@@ -76,13 +76,13 @@ async function getMpResource<T>(path: string, token: string): Promise<T> {
 }
 
 async function findBusiness(
-  admin: ReturnType<typeof createClient>,
+  admin: any,
   subscriptionId: string,
   externalReference?: string
 ): Promise<LinkedBusiness | null> {
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(externalReference || '');
 
-  if (isUuid) {
+  if (isUuid && externalReference) {
     const { data, error } = await admin
       .from('businesses')
       .select('id,mp_preapproval_id,mp_last_payment_id,subscription_status,subscription_period_end')
@@ -261,7 +261,7 @@ export async function POST(request: Request) {
   const topic = String(url.searchParams.get('type') || url.searchParams.get('topic') || body.type || '');
   if (!dataId) return NextResponse.json({ received: true });
 
-  const admin = createClient(supabaseUrl, serviceKey, {
+  const admin: any = createClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
