@@ -8,6 +8,13 @@ export const runtime = 'nodejs';
 const MP_API = 'https://api.mercadopago.com';
 const MONTHLY_PRICE_CLP = 7990;
 
+class MercadoPagoApiError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+    this.name = 'MercadoPagoApiError';
+  }
+}
+
 type MercadoPagoPreapproval = {
   id?: string;
   status?: string;
@@ -28,7 +35,7 @@ async function mpRequest<T>(path: string, token: string, init?: RequestInit): Pr
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
     console.error('Mercado Pago API request failed:', response.status, detail.slice(0, 1200));
-    throw new Error(`Mercado Pago respondió con estado ${response.status}.`);
+    throw new MercadoPagoApiError(response.status, `Mercado Pago respondió con estado ${response.status}.`);
   }
 
   return response.json() as Promise<T>;
@@ -126,13 +133,25 @@ export async function POST(request: Request) {
           { status: 409 }
         );
       }
-    } catch {
-      // A stale or deleted preapproval can be replaced. The new subscription
-      // will still be linked to this business through external_reference.
+    } catch (error) {
+      // Only replace a subscription that Mercado Pago explicitly says no longer
+      // exists. Network/auth/server errors must never create a duplicate contract.
+      if (!(error instanceof MercadoPagoApiError) || error.status !== 404) {
+        return NextResponse.json(
+          { error: 'No pudimos verificar tu suscripción anterior en Mercado Pago. No creamos otro cobro para evitar duplicados. Inténtalo nuevamente más tarde.' },
+          { status: 502 }
+        );
+      }
     }
   }
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(/\/$/, '');
+  const requestOrigin = new URL(request.url).origin;
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const siteUrl = (
+    process.env.VERCEL_ENV === 'production' && configuredSiteUrl
+      ? configuredSiteUrl
+      : requestOrigin
+  ).replace(/\/$/, '');
   let created: MercadoPagoPreapproval;
 
   try {
