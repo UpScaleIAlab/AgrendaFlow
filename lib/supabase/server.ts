@@ -5,8 +5,10 @@ export async function createClient() {
   const cookieStore = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const rememberSession = cookieStore.get("fmdg-remember-session")?.value === "1";
   if (!url || !key) throw new Error("Faltan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
   return createServerClient(url, key, {
+    cookieOptions: rememberSession ? { maxAge: 60 * 60 * 24 * 30 } : {},
     cookies: {
       getAll() { return cookieStore.getAll(); },
       setAll(cookiesToSet) {
