@@ -235,3 +235,110 @@
 @media(prefers-reduced-motion:reduce){.contact-float-button{transition:none}}
 .theme-dark .contact-float-whatsapp{background:#203b39!important;border-color:#3a625b!important;color:#bfe8d9!important}
 .theme-dark .contact-float-call{background:#284a5b!important;border-color:#547784!important;color:#fff!important}
+
+
+/* Onboarding tutorial: explicit contrast tokens for light/dark theme surfaces. */
+.theme-dark .onboarding-tutorial {
+  color: #e8f0f2;
+}
+.theme-dark .onboarding-tutorial [class*="text-[#53666A]"],
+.theme-dark .onboarding-tutorial [class*="text-[#52666B]"],
+.theme-dark .onboarding-tutorial [class*="text-[#365C55]"] {
+  color: #c5d4da !important;
+}
+.theme-dark .onboarding-tutorial [class*="text-[#718087]"] {
+  color: #b9c9d0 !important;
+}
+.theme-dark .onboarding-tutorial [class*="text-[#397D78]"] {
+  color: #91d6c5 !important;
+}
+.theme-dark .onboarding-tutorial [class*="text-[#286B58]"],
+.theme-dark .onboarding-tutorial [class*="text-[#24514E]"] {
+  color: #a9e3d4 !important;
+}
+.theme-dark .onboarding-tutorial [class*="text-[#A45F52]"] {
+  color: #f0aaa0 !important;
+}
+.theme-dark .onboarding-tutorial [class*="text-[#986A2D]"] {
+  color: #f2d49a !important;
+}
+.theme-dark .onboarding-tutorial [class*="text-[#45617A]"] {
+  color: #c2d9ef !important;
+}
+.theme-dark .onboarding-tutorial [class*="bg-[#DCEBE6]"],
+.theme-dark .onboarding-tutorial [class*="bg-[#EAF3EF]"],
+.theme-dark .onboarding-tutorial [class*="bg-[#EAF4EF]"] {
+  background: #24443f !important;
+  color: #dff7ef !important;
+}
+.theme-dark .onboarding-tutorial [class*="bg-[#F0F6F3]"],
+.theme-dark .onboarding-tutorial [class*="bg-[#F4FAF7]"],
+.theme-dark .onboarding-tutorial [class*="bg-[#F8FAF8]"],
+.theme-dark .onboarding-tutorial [class*="bg-[#F7FAF8]"] {
+  background: #203640 !important;
+  color: #e2edf0 !important;
+}
+.theme-dark .onboarding-tutorial [class*="bg-[#EEF1EF]"] {
+  background: #293942 !important;
+  color: #c3d0d5 !important;
+}
+.theme-dark .onboarding-tutorial [class*="bg-[#FFF4E5]"] {
+  background: #493b25 !important;
+  color: #ffe8b4 !important;
+}
+.theme-dark .onboarding-tutorial [class*="bg-[#EAF0F7]"] {
+  background: #293f50 !important;
+  color: #d6e7f5 !important;
+}
+.theme-dark .onboarding-tutorial [class*="bg-[#F8ECE9]"] {
+  background: #4a302f !important;
+  color: #f7d0c9 !important;
+}
+.theme-dark .onboarding-tutorial [class*="border-[#DDE7E2]"],
+.theme-dark .onboarding-tutorial [class*="border-[#E8EFEB]"],
+.theme-dark .onboarding-tutorial [class*="border-[#EEF2EF]"],
+.theme-dark .onboarding-tutorial [class*="border-[#CFE2DA]"],
+.theme-dark .onboarding-tutorial [class*="border-[#A9CFC2]"],
+.theme-dark .onboarding-tutorial [class*="border-[#C9D5D0]"] {
+  border-color: #405965 !important;
+}
+.theme-dark .onboarding-tutorial input:not([type="checkbox"]),
+.theme-dark .onboarding-tutorial select,
+.theme-dark .onboarding-tutorial textarea {
+  background: #142630 !important;
+  border-color: #405965 !important;
+  color: #edf4f6 !important;
+}
+.theme-dark .onboarding-tutorial input::placeholder,
+.theme-dark .onboarding-tutorial textarea::placeholder {
+  color: #aebfc7 !important;
+  opacity: 1;
+}
+.theme-dark .onboarding-tutorial input[type="checkbox"] {
+  accent-color: #8fd0c1;
+}
+.theme-dark .onboarding-tutorial nav button[aria-current="step"] {
+  background: #a9d1c7 !important;
+  color: #17323b !important;
+}
+.theme-dark .onboarding-tutorial nav button:not([aria-current="step"]) {
+  color: #e0ebef;
+}
+.theme-dark .onboarding-tutorial .btn-primary {
+  background: #397d78 !important;
+  color: #ffffff !important;
+}
+.theme-dark .onboarding-tutorial .btn-secondary {
+  background: #263b46 !important;
+  border-color: #506772 !important;
+  color: #e8f0f2 !important;
+}
+.theme-dark .onboarding-tutorial button:disabled {
+  opacity: .48;
+}
+.theme-dark .onboarding-tutorial a:focus-visible,
+.theme-dark .onboarding-tutorial button:focus-visible,
+.theme-dark .onboarding-tutorial input:focus-visible {
+  outline: 2px solid #9bd8cb;
+  outline-offset: 2px;
+}
