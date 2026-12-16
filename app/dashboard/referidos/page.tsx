@@ -136,7 +136,7 @@ export default function ReferralsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-5xl">
+      <div className="referral-program mx-auto max-w-5xl">
         <div className="mb-6 sm:mb-8">
           <div className="eyebrow">Crece recomendando</div>
           <h1 className="mt-2 text-[30px] font-semibold tracking-[-.045em] sm:text-[36px]">Invita y gana meses gratis</h1>

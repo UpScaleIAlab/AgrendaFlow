@@ -342,3 +342,33 @@
   outline: 2px solid #9bd8cb;
   outline-offset: 2px;
 }
+
+
+/* Referral program: keep cards, counters and status chips readable in dark mode. */
+.theme-dark .referral-program [class*="bg-[#F7F9F7]"],
+.theme-dark .referral-program [class*="bg-[#F0F4F1]"] {
+  background: #243843 !important;
+  color: #e8f0f2 !important;
+  border-color: #405965 !important;
+}
+.theme-dark .referral-program [class*="bg-[#F5EDDD]"] {
+  background: #493b25 !important;
+}
+.theme-dark .referral-program [class*="text-[#80653D]"] {
+  color: #f1d79c !important;
+}
+.theme-dark .referral-program [class*="bg-[#F8EAE7]"] {
+  background: #4a302f !important;
+}
+.theme-dark .referral-program [class*="text-[#9c5147]"] {
+  color: #f0c0b7 !important;
+}
+.theme-dark .referral-program [class*="text-[#82918F]"] {
+  color: #aab9c1 !important;
+}
+.theme-dark .referral-program [class*="text-[#24514E]"] {
+  color: #b9e5d6 !important;
+}
+.theme-dark .referral-program [class*="border-[#DDE7E2]"] {
+  border-color: #405965 !important;
+}
