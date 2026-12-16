@@ -1,13 +1,23 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2 } from 'lucide-react';
 import { createAuthClient, createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/brand-logo';
 import { WhatsAppHelp } from '@/components/whatsapp-help';
 import { useLanguage } from '@/components/language-provider';
+
+const REMEMBER_SESSION_COOKIE = 'fmdg-remember-session';
+const REMEMBER_SESSION_MAX_AGE = 60 * 60 * 24 * 30;
+
+function saveRememberSessionPreference(remember: boolean) {
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  const expiry = remember ? '; Max-Age=' + REMEMBER_SESSION_MAX_AGE : '; Max-Age=0';
+  const value = remember ? '=1' : '=';
+  document.cookie = REMEMBER_SESSION_COOKIE + value + '; Path=/; SameSite=Lax' + expiry + secure;
+}
 
 export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { t } = useLanguage();
@@ -20,7 +30,40 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [checkingSession, setCheckingSession] = useState(mode === 'login');
   const register = mode === 'register';
+
+  useEffect(() => {
+    if (mode !== 'login') {
+      setCheckingSession(false);
+      return;
+    }
+
+    let active = true;
+
+    const redirectIfAlreadySignedIn = async () => {
+      try {
+        const { data: { user }, error } = await createClient().auth.getUser();
+
+        if (!active) return;
+
+        if (!error && user) {
+          window.location.replace('/dashboard');
+          return;
+        }
+      } catch {
+        // If no valid session is available, show the login form normally.
+      }
+
+      if (active) setCheckingSession(false);
+    };
+
+    void redirectIfAlreadySignedIn();
+
+    return () => {
+      active = false;
+    };
+  }, [mode]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -53,9 +96,9 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
 
-        // El cliente de autenticación con preferencia de persistencia es
-        // independiente del cliente global. Recargar garantiza que el panel
-        // inicialice su cliente con la cookie recién creada.
+        // Save the selected persistence preference before the full navigation.
+        // The Proxy reads this preference when refreshing Supabase auth cookies.
+        saveRememberSessionPreference(rememberMe);
         window.location.assign('/dashboard');
         return;
       }
@@ -64,6 +107,19 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (!register && checkingSession) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-[#F5F7F4] p-5">
+        <div className="panel w-full max-w-sm p-6 text-center">
+          <BrandLogo compact className="mx-auto mb-5"/>
+          <div className="text-sm font-semibold text-[#172B3A]">Comprobando tu sesión...</div>
+          <p className="mt-2 text-xs text-[#718087]">Estamos verificando si ya tienes una sesión activa.</p>
+        </div>
+        <WhatsAppHelp />
+      </main>
+    );
   }
 
   return (
@@ -136,12 +192,12 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
               <label className="block text-[11px] font-semibold text-[#294553]">
                 {t('Correo electrónico')}
-                <input required type="email" autoComplete="email" className="field mt-1.5" value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@negocio.cl" />
+                <input required type="email" name="email" autoComplete="username" autoCapitalize="none" spellCheck={false} className="field mt-1.5" value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@negocio.cl" />
               </label>
 
               <label className="block text-[11px] font-semibold text-[#294553]">
                 {t('Contraseña')}
-                <input required type="password" minLength={6} autoComplete={register ? 'new-password' : 'current-password'} className="field mt-1.5" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" />
+                <input required type="password" name="password" minLength={6} autoComplete={register ? 'new-password' : 'current-password'} className="field mt-1.5" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" />
               </label>
 
               {!register && (
