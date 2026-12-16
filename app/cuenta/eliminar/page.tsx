@@ -92,7 +92,7 @@ export default function DeleteAccountPage() {
           Se eliminarán tu usuario y los datos asociados al negocio: servicios, horarios, clientes, reservas, notificaciones, referidos y archivos como el logo. Esta acción no se puede deshacer.
         </p>
 
-        <div className="mt-5 rounded-xl border border-[#ead5d0] bg-[#fdf5f3] p-4 text-xs leading-5 text-[#8f5148]">
+        <div className="danger-zone mt-5 rounded-xl border border-[#ead5d0] bg-[#fdf5f3] p-4 text-xs leading-5 text-[#8f5148]">
           <div className="flex items-center gap-2 font-semibold"><ShieldCheck size={15}/> Protección antes de eliminar</div>
           <p className="mt-1">Si existe una suscripción de Mercado Pago vinculada, primero intentaremos cancelarla. Si no se puede verificar la cancelación, detendremos la eliminación para evitar que sigan generándose cobros.</p>
         </div>

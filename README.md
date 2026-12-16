@@ -73,3 +73,15 @@ No ejecutes estas migraciones a ciegas. Antes, comprueba el historial real de mi
 ## Cuenta interna de pruebas
 
 La migración 0026 habilita el estado `internal` para mantener un negocio de pruebas sin vencimiento, conservando el aislamiento de sus propios datos. Para asignarlo o verificarlo consulta `supabase/ADMIN_SETUP.md`. La ruta `/admin` redirige al panel habitual: no se necesita un panel global para probar la agenda.
+
+
+## Seguridad, facturación y notificaciones (rama de preparación de salida)
+
+- La migración incremental `0028_billing_account_whatsapp.sql` añade idempotencia para pagos confirmados, preferencias de avisos por WhatsApp y estados de entrega.
+- El checkout usa la API de Suscripciones de Mercado Pago para crear una suscripción pendiente asociada al ID del negocio. El acceso no se habilita al volver del checkout; solo se activa después de que el webhook verifica un pago aprobado.
+- `supabase/SECURITY_RLS_TEST.sql` contiene una prueba de aislamiento entre dos negocios para ejecutar con dos usuarios de prueba.
+- `/dashboard/configuracion` permite definir el número de WhatsApp destino y el consentimiento de avisos.
+- `/cuenta/eliminar` requiere contraseña y confirmación expresa. El servidor cancela la suscripción vinculada, limpia los archivos del bucket de logos y elimina el usuario Auth con sus datos asociados.
+- `supabase/LAUNCH_READINESS.md` contiene los pasos manuales para completar credenciales, webhooks, plantilla de WhatsApp y pruebas de salida.
+
+Las integraciones externas permanecen deshabilitadas hasta completar la configuración de secretos y credenciales en Vercel y los respectivos paneles de Mercado Pago y Meta.

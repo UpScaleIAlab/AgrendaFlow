@@ -88,7 +88,7 @@ export default function DashboardSettingsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl">
+      <div className="account-settings mx-auto max-w-3xl">
         <div className="mb-6 sm:mb-8">
           <div className="eyebrow">Tu espacio de trabajo</div>
           <h1 className="mt-2 text-[30px] font-semibold tracking-[-.045em] sm:text-[36px]">Configuración</h1>

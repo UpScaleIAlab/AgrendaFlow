@@ -372,3 +372,32 @@
 .theme-dark .referral-program [class*="border-[#DDE7E2]"] {
   border-color: #405965 !important;
 }
+
+
+/* Dark-theme contrast for account settings and account deletion. */
+.theme-dark .account-settings [class*="bg-[#F7F9F7]"] {
+  background: #243843 !important;
+  color: #e8f0f2 !important;
+  border-color: #405965 !important;
+}
+.theme-dark .account-settings [class*="text-[#294553]"],
+.theme-dark .account-settings [class*="text-[#172B3A]"] {
+  color: #e8f0f2 !important;
+}
+.theme-dark .account-settings [class*="border-[#DDE7E2]"] {
+  border-color: #405965 !important;
+}
+.theme-dark .account-settings [class*="bg-[#DCEBE6]"] {
+  background: #23443f !important;
+}
+.theme-dark .account-settings [class*="text-[#24514E]"] {
+  color: #b9e5d6 !important;
+}
+.theme-dark .danger-zone {
+  background: #332928 !important;
+  border-color: #68433d !important;
+  color: #f0c0b7 !important;
+}
+.theme-dark .danger-zone [class*="text-[#172B3A]"] {
+  color: #e8f0f2 !important;
+}
