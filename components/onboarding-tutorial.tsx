@@ -9,7 +9,7 @@ import {
 import {
   buildWhatsAppContactHref, CALL_CONTACT_DISPLAY, CALL_CONTACT_HREF, WHATSAPP_CONTACT_DISPLAY,
 } from '@/lib/contact';
-import type { BlockedTime, Service } from '@/lib/types';
+import type { BlockedTime, Service, WorkingDay } from '@/lib/types';
 
 type TutorialSector =
   | 'barber_beauty' | 'beauty' | 'health' | 'professional'
@@ -27,8 +27,12 @@ type Props = {
   businessName: string;
   bookingUrl: string;
   services: Service[];
+  hours: WorkingDay[];
   blockedTimes: BlockedTime[];
   saveService: (service: Service) => Promise<ActionResult>;
+  saveHours: (hours: WorkingDay[]) => Promise<ActionResult>;
+  updateBlocked: (id: string, block: Omit<BlockedTime, 'id'>) => Promise<ActionResult>;
+  removeBlocked: (id: string) => Promise<ActionResult>;
   addBlocked: (block: Omit<BlockedTime, 'id'>) => Promise<ActionResult>;
   addWeeklyBlocked: (block: { weekdays: number[]; start: string; end: string; reason: string }) => Promise<ActionResult>;
 };
@@ -135,7 +139,7 @@ function nextLocalDate() {
 
 export function OnboardingTutorial({
   open, required = false, dataReady, onClose, onFinish, sector, businessName, bookingUrl,
-  services, blockedTimes, saveService, addBlocked, addWeeklyBlocked,
+  services, hours, blockedTimes, saveService, saveHours, updateBlocked, removeBlocked, addBlocked, addWeeklyBlocked,
 }: Props) {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -152,7 +156,14 @@ export function OnboardingTutorial({
   const [serviceError, setServiceError] = useState('');
   const [serviceSaved, setServiceSaved] = useState(false);
 
+  const [hoursDraft, setHoursDraft] = useState<WorkingDay[]>([]);
+  const [hoursSaving, setHoursSaving] = useState(false);
+  const [hoursSaved, setHoursSaved] = useState(false);
+  const [hoursError, setHoursError] = useState('');
+
   const [blockFormOpen, setBlockFormOpen] = useState(false);
+  const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
+  const [blockRemovingId, setBlockRemovingId] = useState<string | null>(null);
   const [repeatWeekly, setRepeatWeekly] = useState(false);
   const [blockDate, setBlockDate] = useState(nextLocalDate);
   const [blockStart, setBlockStart] = useState('13:00');
@@ -162,6 +173,13 @@ export function OnboardingTutorial({
   const [blockSaving, setBlockSaving] = useState(false);
   const [blockError, setBlockError] = useState('');
   const [blockSaved, setBlockSaved] = useState(false);
+
+  useEffect(() => {
+    if (!open || !dataReady) return;
+    setHoursDraft(hours.map(day => ({ ...day })));
+    setHoursSaved(false);
+    setHoursError('');
+  }, [open, dataReady, hours]);
 
   useEffect(() => {
     if (!open) return;
@@ -174,6 +192,7 @@ export function OnboardingTutorial({
     setServiceError('');
     setServiceSaved(false);
     setBlockFormOpen(false);
+    setEditingBlockId(null);
     setRepeatWeekly(false);
     setBlockDate(nextLocalDate());
     setBlockStart('13:00');
@@ -265,6 +284,79 @@ export function OnboardingTutorial({
     }
   };
 
+  const updateHour = (index: number, patch: Partial<WorkingDay>) => {
+    setHoursSaved(false);
+    setHoursError('');
+    setHoursDraft(previous => previous.map((day, dayIndex) =>
+      dayIndex === index ? { ...day, ...patch } : day
+    ));
+  };
+
+  const saveTutorialHours = async () => {
+    setHoursError('');
+    if (!hoursDraft.some(day => day.enabled)) {
+      setHoursError('Activa al menos un día para recibir reservas.');
+      return;
+    }
+    if (hoursDraft.some(day => day.enabled && (!day.open || !day.close || day.open >= day.close))) {
+      setHoursError('En cada día activo, el cierre debe ser posterior a la apertura.');
+      return;
+    }
+
+    setHoursSaving(true);
+    try {
+      const result = await saveHours(hoursDraft);
+      if (!result.ok) {
+        setHoursError(result.message || 'No se pudieron guardar los horarios.');
+        return;
+      }
+      setHoursSaved(true);
+      markStepComplete(2);
+    } catch (error) {
+      setHoursError(error instanceof Error ? error.message : 'No se pudieron guardar los horarios.');
+    } finally {
+      setHoursSaving(false);
+    }
+  };
+
+  const startEditingBlock = (block: BlockedTime) => {
+    setEditingBlockId(block.id);
+    setRepeatWeekly(Boolean(block.recurring));
+    setBlockDate(block.date || nextLocalDate());
+    setBlockStart(block.start);
+    setBlockEnd(block.end);
+    setBlockReason(block.reason || 'No disponible');
+    setBlockWeekdays(block.weekdays?.length ? [...block.weekdays] : [1, 2, 3, 4, 5]);
+    setBlockError('');
+    setBlockSaved(false);
+    setBlockFormOpen(true);
+  };
+
+  const cancelBlockEdit = () => {
+    setEditingBlockId(null);
+    setBlockFormOpen(false);
+    setBlockError('');
+    setBlockDate(nextLocalDate());
+    setBlockStart('13:00');
+    setBlockEnd('14:00');
+    setBlockReason('Colación');
+    setBlockWeekdays([1, 2, 3, 4, 5]);
+    setRepeatWeekly(false);
+  };
+
+  const deleteTutorialBlock = async (id: string) => {
+    setBlockRemovingId(id);
+    setBlockError('');
+    try {
+      const result = await removeBlocked(id);
+      if (!result.ok) setBlockError(result.message || 'No se pudo eliminar el bloqueo.');
+    } catch (error) {
+      setBlockError(error instanceof Error ? error.message : 'No se pudo eliminar el bloqueo.');
+    } finally {
+      setBlockRemovingId(null);
+    }
+  };
+
   const toggleWeekday = (day: number) => {
     setBlockWeekdays(previous => previous.includes(day) ? previous.filter(value => value !== day) : [...previous, day]);
   };
@@ -287,19 +379,29 @@ export function OnboardingTutorial({
     setBlockSaving(true);
     try {
       let result: ActionResult;
-      if (repeatWeekly) {
+      const cleanReason = blockReason.trim() || 'No disponible';
+      if (editingBlockId) {
+        result = await updateBlocked(editingBlockId, {
+          date: repeatWeekly ? '' : blockDate,
+          start: blockStart,
+          end: blockEnd,
+          reason: cleanReason,
+          recurring: repeatWeekly,
+          weekdays: repeatWeekly ? blockWeekdays : undefined,
+        });
+      } else if (repeatWeekly) {
         result = await addWeeklyBlocked({
           weekdays: blockWeekdays,
           start: blockStart,
           end: blockEnd,
-          reason: blockReason.trim() || 'No disponible',
+          reason: cleanReason,
         });
       } else {
         result = await addBlocked({
           date: blockDate,
           start: blockStart,
           end: blockEnd,
-          reason: blockReason.trim() || 'No disponible',
+          reason: cleanReason,
         });
       }
 
@@ -308,6 +410,7 @@ export function OnboardingTutorial({
         return;
       }
       setBlockFormOpen(false);
+      setEditingBlockId(null);
       setBlockSaved(true);
       markStepComplete(2);
     } catch (error) {
@@ -329,6 +432,10 @@ export function OnboardingTutorial({
     if (required && step === 1 && activeServices.length === 0) {
       setServiceFormOpen(true);
       setServiceError('Agrega al menos un servicio para continuar.');
+      return;
+    }
+    if (required && step === 2 && !hoursSaved) {
+      setHoursError('Guarda tus días y horarios para continuar.');
       return;
     }
     markStepComplete(step);
@@ -489,61 +596,113 @@ export function OnboardingTutorial({
 
               {step === 2 && (
                 <>
-                  <div className="flex items-center justify-between gap-2"><span className="text-[12px] font-bold text-[#172B3A]">Disponibilidad y bloqueos</span><Clock3 size={16} className="text-[#397D78]"/></div>
-                  <div className="mt-3 grid grid-cols-7 gap-1.5">
-                    {['L','M','M','J','V','S','D'].map((day,index) => <div key={day + index} className={'rounded-lg py-2.5 text-center text-[10px] font-bold ' + (index < 5 ? 'bg-[#397D78] text-white' : 'bg-[#F5F7F4] text-[#9BAAA4]')}>{day}</div>)}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-bold text-[#172B3A]">Días y horas de atención</span>
+                    <Clock3 size={16} className="text-[#397D78}"/>
                   </div>
-                  <div className="mt-3 rounded-xl bg-[#F5F7F4] p-3"><div className="flex items-center justify-between gap-2 text-[10px] text-[#53666A]"><span>Ejemplo de atención</span><strong className="text-[#172B3A]">09:00 – 18:00</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-[#DCEBE6]"><div className="h-full w-[70%] rounded-full bg-[#397D78]"/></div></div>
-
-                  {!dataReady && <p className="mt-3 text-[10px] text-[#718087]">Cargando tus bloqueos...</p>}
-                  {dataReady && blockedTimes.length > 0 && (
-                    <div className="mt-3 rounded-xl border border-[#DDE7E2] p-3">
-                      <div className="text-[10px] font-bold text-[#294553]">Bloqueos guardados ({blockedTimes.length})</div>
-                      <div className="mt-2 space-y-1.5">
-                        {blockedTimes.slice(0, 3).map(block => {
-                          const days = block.weekdays?.map(day => weekdayOptions.find(option => option.value === Number(day))?.label).filter(Boolean).join(', ');
-                          return <div key={block.id} className="flex items-center justify-between gap-2 text-[9px] text-[#718087]"><span className="min-w-0 truncate">{block.reason || 'No disponible'} · {block.recurring ? 'Cada semana: ' + days : block.date}</span><strong className="shrink-0 text-[#397D78]">{block.start}–{block.end}</strong></div>;
+                  {!dataReady && <p className="mt-3 text-[10px] text-[#718087]">Cargando tus horarios...</p>}
+                  {dataReady && (
+                    <>
+                      <div className="mt-3 space-y-2">
+                        {[...hoursDraft].sort((a,b) => ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'].indexOf(a.day) - ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'].indexOf(b.day)).map((day) => {
+                          const index = hoursDraft.findIndex(item => item.day === day.day);
+                          return (
+                            <div key={day.day} className="rounded-xl border border-[#E8EFEB] bg-[#F8FAF8] p-3">
+                              <div className="flex items-center justify-between gap-3">
+                                <label className="flex min-w-0 items-center gap-2 text-[10px] font-semibold text-[#294553]">
+                                  <input type="checkbox" checked={day.enabled} onChange={event => updateHour(index, { enabled: event.target.checked })} className="h-4 w-4 accent-[#397D78]"/>
+                                  {day.day}
+                                </label>
+                                <span className={'rounded-full px-2 py-1 text-[8px] font-bold ' + (day.enabled ? 'bg-[#EAF3EF] text-[#397D78]' : 'bg-[#EEF1EF] text-[#718087]')}>{day.enabled ? 'Atiende' : 'Cerrado'}</span>
+                              </div>
+                              <div className="mt-2 grid grid-cols-2 gap-2">
+                                <label className="text-[9px] font-medium text-[#718087]">Desde
+                                  <input type="time" disabled={!day.enabled} value={day.open} onChange={event => updateHour(index, { open: event.target.value })} className="field mt-1 disabled:opacity-50"/>
+                                </label>
+                                <label className="text-[9px] font-medium text-[#718087]">Hasta
+                                  <input type="time" disabled={!day.enabled} value={day.close} onChange={event => updateHour(index, { close: event.target.value })} className="field mt-1 disabled:opacity-50"/>
+                                </label>
+                              </div>
+                            </div>
+                          );
                         })}
                       </div>
-                    </div>
+                      {hoursError && <p role="alert" className="mt-2 text-[10px] text-[#A45F52]">{hoursError}</p>}
+                      <button type="button" onClick={() => void saveTutorialHours()} disabled={hoursSaving} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#397D78] px-4 py-3 text-[10px] font-bold text-white disabled:opacity-50">
+                        {hoursSaving ? 'Guardando horarios...' : hoursSaved ? 'Horarios guardados ✓' : 'Guardar horarios'}
+                      </button>
+                    </>
                   )}
 
-                  {dataReady && (blockedTimes.length === 0 || blockFormOpen) && (
-                    <div className="mt-3 rounded-xl border border-[#DDE7E2] bg-[#F8FAF8] p-3">
-                      <div className="text-[10px] font-bold text-[#294553]">Reserva tiempo para otras actividades</div>
-                      <div className="mt-2 grid grid-cols-2 gap-2">
-                        <button type="button" onClick={() => setRepeatWeekly(false)} className={'rounded-lg border px-2 py-2 text-[9px] font-semibold ' + (!repeatWeekly ? 'border-[#397D78] bg-[#EAF3EF] text-[#286B58]' : 'border-[#DDE7E2] bg-white text-[#718087]')}>Una fecha</button>
-                        <button type="button" onClick={() => setRepeatWeekly(true)} className={'rounded-lg border px-2 py-2 text-[9px] font-semibold ' + (repeatWeekly ? 'border-[#397D78] bg-[#EAF3EF] text-[#286B58]' : 'border-[#DDE7E2] bg-white text-[#718087]')}>Cada semana</button>
+                  <div className="mt-5 border-t border-[#E8EFEB] pt-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[12px] font-bold text-[#172B3A]">Bloqueos de horario</div>
+                        <p className="mt-1 text-[9px] text-[#718087]">Reserva pausas, colación o días en que no atenderás.</p>
                       </div>
-                      {repeatWeekly ? (
-                        <div className="mt-3">
-                          <div className="mb-2 text-[9px] font-semibold text-[#52666B]">Repetir los días</div>
-                          <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
-                            {weekdayOptions.map(day => <label key={day.value} className={'flex items-center justify-center rounded-lg border px-1.5 py-2 text-[9px] font-semibold ' + (blockWeekdays.includes(day.value) ? 'border-[#397D78] bg-[#DCEBE6] text-[#286B58]' : 'border-[#DDE7E2] bg-white text-[#718087]')}><input type="checkbox" className="sr-only" checked={blockWeekdays.includes(day.value)} onChange={() => toggleWeekday(day.value)}/>{day.label}</label>)}
-                          </div>
-                        </div>
-                      ) : (
-                        <label className="mt-3 block text-[9px] font-semibold text-[#52666B]">Fecha del bloqueo
-                          <input type="date" min={localToday()} value={blockDate} onChange={event => setBlockDate(event.target.value)} className="field mt-1.5"/>
-                        </label>
-                      )}
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        <label className="block text-[9px] font-semibold text-[#52666B]">Desde<input type="time" value={blockStart} onChange={event => setBlockStart(event.target.value)} className="field mt-1.5"/></label>
-                        <label className="block text-[9px] font-semibold text-[#52666B]">Hasta<input type="time" value={blockEnd} onChange={event => setBlockEnd(event.target.value)} className="field mt-1.5"/></label>
-                      </div>
-                      <label className="mt-3 block text-[9px] font-semibold text-[#52666B]">Motivo
-                        <input value={blockReason} onChange={event => setBlockReason(event.target.value)} className="field mt-1.5" placeholder="Ej. Colación o trámite" maxLength={80}/>
-                      </label>
-                      {blockError && <p role="alert" className="mt-2 text-[10px] text-[#A45F52]">{blockError}</p>}
-                      <div className="mt-3 flex flex-wrap justify-end gap-2">
-                        {blockedTimes.length > 0 && <button type="button" onClick={() => { setBlockFormOpen(false); setBlockError(''); }} className="btn-secondary">Cancelar</button>}
-                        <button type="button" onClick={() => void saveTutorialBlock()} disabled={blockSaving} className="btn-primary disabled:opacity-50">{blockSaving ? 'Guardando...' : 'Guardar bloqueo'}</button>
-                      </div>
+                      <span className="rounded-full bg-[#EAF3EF] px-2 py-1 text-[9px] font-bold text-[#397D78]">{blockedTimes.length}</span>
                     </div>
-                  )}
-                  {blockSaved && <p role="status" className="mt-2 text-[10px] font-semibold text-[#397D78]">Bloqueo guardado y aplicado a tu agenda.</p>}
-                  {dataReady && blockedTimes.length > 0 && !blockFormOpen && <button type="button" onClick={() => setBlockFormOpen(true)} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#A9CFC2] bg-[#F4FAF7] px-3 py-3 text-[10px] font-bold text-[#397D78]"><Plus size={14}/> Agregar otro bloqueo</button>}
-                  <p className="mt-3 text-[10px] leading-5 text-[#53666A]">{sectorTips[sectorKey]?.schedule || 'Bloquea las horas en las que no puedes atender.'}</p>
+
+                    {blockedTimes.length > 0 && (
+                      <div className="mt-3 space-y-2">
+                        {blockedTimes.map(block => {
+                          const days = block.weekdays?.map(day => weekdayOptions.find(option => option.value === Number(day))?.label).filter(Boolean).join(', ');
+                          return (
+                            <div key={block.id} className="flex items-center gap-2 rounded-xl border border-[#E8EFEB] p-3">
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-[10px] font-bold text-[#294553]">{block.reason || 'No disponible'}</div>
+                                <div className="mt-1 text-[9px] text-[#718087]">{block.recurring ? 'Semanal: ' + days : block.date} · {block.start}–{block.end}</div>
+                              </div>
+                              <button type="button" onClick={() => startEditingBlock(block)} className="rounded-lg border border-[#DDE7E2] px-2.5 py-2 text-[9px] font-semibold text-[#397D78]">Editar</button>
+                              <button type="button" disabled={blockRemovingId === block.id} onClick={() => void deleteTutorialBlock(block.id)} className="rounded-lg px-2 py-2 text-[9px] font-semibold text-[#A45F52] disabled:opacity-50">{blockRemovingId === block.id ? '...' : 'Quitar'}</button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {(!blockFormOpen && dataReady) && (
+                      <button type="button" onClick={() => { setEditingBlockId(null); setRepeatWeekly(false); setBlockDate(nextLocalDate()); setBlockStart('13:00'); setBlockEnd('14:00'); setBlockReason('Colación'); setBlockWeekdays([1,2,3,4,5]); setBlockError(''); setBlockFormOpen(true); }} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#A9CFC2] bg-[#F4FAF7] px-3 py-3 text-[10px] font-bold text-[#397D78]">
+                        <Plus size={14}/> Agregar bloqueo
+                      </button>
+                    )}
+
+                    {blockFormOpen && (
+                      <div className="mt-3 rounded-xl border border-[#DDE7E2] bg-[#F8FAF8] p-3">
+                        <div className="text-[10px] font-bold text-[#294553]">{editingBlockId ? 'Editar bloqueo' : 'Nuevo bloqueo'}</div>
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          <button type="button" onClick={() => setRepeatWeekly(false)} className={'rounded-lg border px-2 py-2 text-[9px] font-semibold ' + (!repeatWeekly ? 'border-[#397D78] bg-[#EAF3EF] text-[#286B58]' : 'border-[#DDE7E2] bg-white text-[#718087]')}>Una fecha</button>
+                          <button type="button" onClick={() => setRepeatWeekly(true)} className={'rounded-lg border px-2 py-2 text-[9px] font-semibold ' + (repeatWeekly ? 'border-[#397D78] bg-[#EAF3EF] text-[#286B58]' : 'border-[#DDE7E2] bg-white text-[#718087]')}>Cada semana</button>
+                        </div>
+                        {repeatWeekly ? (
+                          <div className="mt-3">
+                            <div className="mb-2 text-[9px] font-semibold text-[#52666B]">Repetir los días</div>
+                            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+                              {weekdayOptions.map(day => <label key={day.value} className={'flex items-center justify-center rounded-lg border px-1.5 py-2 text-[9px] font-semibold ' + (blockWeekdays.includes(day.value) ? 'border-[#397D78] bg-[#DCEBE6] text-[#286B58]' : 'border-[#DDE7E2] bg-white text-[#718087]')}><input type="checkbox" className="sr-only" checked={blockWeekdays.includes(day.value)} onChange={() => toggleWeekday(day.value)}/>{day.label}</label>)}
+                            </div>
+                          </div>
+                        ) : (
+                          <label className="mt-3 block text-[9px] font-semibold text-[#52666B]">Fecha
+                            <input type="date" min={localToday()} value={blockDate} onChange={event => setBlockDate(event.target.value)} className="field mt-1.5"/>
+                          </label>
+                        )}
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                          <label className="block text-[9px] font-semibold text-[#52666B]">Desde<input type="time" value={blockStart} onChange={event => setBlockStart(event.target.value)} className="field mt-1.5"/></label>
+                          <label className="block text-[9px] font-semibold text-[#52666B]">Hasta<input type="time" value={blockEnd} onChange={event => setBlockEnd(event.target.value)} className="field mt-1.5"/></label>
+                        </div>
+                        <label className="mt-3 block text-[9px] font-semibold text-[#52666B]">Motivo
+                          <input value={blockReason} onChange={event => setBlockReason(event.target.value)} className="field mt-1.5" placeholder="Ej. Colación o trámite" maxLength={80}/>
+                        </label>
+                        {blockError && <p role="alert" className="mt-2 text-[10px] text-[#A45F52]">{blockError}</p>}
+                        <div className="mt-3 flex flex-wrap justify-end gap-2">
+                          <button type="button" onClick={cancelBlockEdit} className="btn-secondary">Cancelar</button>
+                          <button type="button" onClick={() => void saveTutorialBlock()} disabled={blockSaving} className="btn-primary disabled:opacity-50">{blockSaving ? 'Guardando...' : editingBlockId ? 'Guardar cambios' : 'Guardar bloqueo'}</button>
+                        </div>
+                      </div>
+                    )}
+                    {blockSaved && <p role="status" className="mt-2 text-[10px] font-semibold text-[#397D78]">Bloqueo guardado en tu agenda.</p>}
+                    {blockError && !blockFormOpen && <p role="alert" className="mt-2 text-[10px] text-[#A45F52]">{blockError}</p>}
+                  </div>
                 </>
               )}
 
@@ -605,7 +764,7 @@ export function OnboardingTutorial({
             {required ? <span className="text-[9px] font-medium text-[#718087]">Completa la guía para continuar</span> : <button type="button" onClick={onClose} className="text-[10px] font-semibold text-[#718087]">Salir</button>}
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => changeStep(step - 1)} disabled={step === 0} aria-label="Paso anterior" className="grid h-10 w-10 place-items-center rounded-xl border border-[#DDE7E2] text-[#294553] disabled:opacity-35"><ArrowLeft size={15}/></button>
-              <button type="button" onClick={goNext} disabled={!dataReady || (required && step === 1 && activeServices.length === 0)} className="inline-flex min-w-[132px] items-center justify-center gap-2 rounded-xl bg-[#397D78] px-4 py-3 text-[10px] font-bold text-white hover:bg-[#2d6b67] disabled:cursor-not-allowed disabled:opacity-45">{step < stepItems.length - 1 ? 'Siguiente' : 'Finalizar tutorial'}{step < stepItems.length - 1 ? <ArrowRight size={14}/> : <Check size={14}/>}</button>
+              <button type="button" onClick={goNext} disabled={!dataReady || (required && step === 1 && activeServices.length === 0) || (required && step === 2 && !hoursSaved)} className="inline-flex min-w-[132px] items-center justify-center gap-2 rounded-xl bg-[#397D78] px-4 py-3 text-[10px] font-bold text-white hover:bg-[#2d6b67] disabled:cursor-not-allowed disabled:opacity-45">{step < stepItems.length - 1 ? 'Siguiente' : 'Finalizar tutorial'}{step < stepItems.length - 1 ? <ArrowRight size={14}/> : <Check size={14}/>}</button>
             </div>
           </div>
         </footer>
