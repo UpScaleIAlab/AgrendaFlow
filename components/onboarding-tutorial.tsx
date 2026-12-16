@@ -466,7 +466,7 @@ export function OnboardingTutorial({
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-[#10232C]/75 p-0 backdrop-blur-sm sm:p-4"
+      className="onboarding-tutorial fixed inset-0 z-[90] flex items-center justify-center bg-[#10232C]/75 p-0 backdrop-blur-sm sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-title"
