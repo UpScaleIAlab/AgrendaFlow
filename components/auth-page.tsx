@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2 } from 'lucide-react';
-import { createAuthClient, createClient } from '@/lib/supabase/client';
+import { createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/brand-logo';
 import { WhatsAppHelp } from '@/components/whatsapp-help';
 import { useLanguage } from '@/components/language-provider';
@@ -30,40 +30,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const [checkingSession, setCheckingSession] = useState(mode === 'login');
   const register = mode === 'register';
-
-  useEffect(() => {
-    if (mode !== 'login') {
-      setCheckingSession(false);
-      return;
-    }
-
-    let active = true;
-
-    const redirectIfAlreadySignedIn = async () => {
-      try {
-        const { data: { user }, error } = await createClient().auth.getUser();
-
-        if (!active) return;
-
-        if (!error && user) {
-          window.location.replace('/dashboard');
-          return;
-        }
-      } catch {
-        // If no valid session is available, show the login form normally.
-      }
-
-      if (active) setCheckingSession(false);
-    };
-
-    void redirectIfAlreadySignedIn();
-
-    return () => {
-      active = false;
-    };
-  }, [mode]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -73,6 +40,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
     try {
       if (register) {
+        saveRememberSessionPreference(true);
         const supabase = createClient();
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -86,19 +54,19 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         if (error) throw error;
 
         if (data.session) {
-          router.push('/dashboard');
-          router.refresh();
+          window.location.assign('/dashboard');
         } else {
           setNotice('Cuenta creada. Revisa tu correo para confirmar el registro y luego inicia sesión.');
         }
       } else {
-        const supabase = createAuthClient(rememberMe);
+        // Set the preference before the shared browser client is created.
+        // AgendaProvider is intentionally inactive on /login and /registro,
+        // so this is the first Supabase browser client for this page.
+        saveRememberSessionPreference(rememberMe);
+        const supabase = createClient();
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
 
-        // Save the selected persistence preference before the full navigation.
-        // The Proxy reads this preference when refreshing Supabase auth cookies.
-        saveRememberSessionPreference(rememberMe);
         window.location.assign('/dashboard');
         return;
       }
@@ -107,19 +75,6 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     } finally {
       setBusy(false);
     }
-  }
-
-  if (!register && checkingSession) {
-    return (
-      <main className="grid min-h-screen place-items-center bg-[#F5F7F4] p-5">
-        <div className="panel w-full max-w-sm p-6 text-center">
-          <BrandLogo compact className="mx-auto mb-5"/>
-          <div className="text-sm font-semibold text-[#172B3A]">Comprobando tu sesión...</div>
-          <p className="mt-2 text-xs text-[#718087]">Estamos verificando si ya tienes una sesión activa.</p>
-        </div>
-        <WhatsAppHelp />
-      </main>
-    );
   }
 
   return (
