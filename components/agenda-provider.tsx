@@ -257,7 +257,8 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    if(!b.start||!b.end||b.start>=b.end)return {ok:false,message:'Revisa el horario del bloqueo.'};
    const supabase=createClient();
    if(id.startsWith('weekly-')){
-    if(!b.weekdays?.length||b.weekdays.some(day=>!Number.isInteger(day)||day<0||day>6))return {ok:false,message:'Selecciona al menos un día para el bloqueo semanal.'};
+    const weekdays=b.weekdays||[];
+    if(!weekdays.length||weekdays.some(day=>!Number.isInteger(day)||day<0||day>6))return {ok:false,message:'Selecciona al menos un día para el bloqueo semanal.'};
     const overlaps=data.appointments.some(a=>a.status!=='cancelled'&&weekdays.includes(new Date(`${a.date}T12:00:00`).getDay())&&(()=>{const as=new Date(`${a.date}T${a.time}:00`).getTime(),duration=a.durationMinutes||data.services.find(s=>s.id===a.serviceId)?.duration||30;return new Date(`${a.date}T${b.start}:00`).getTime()<as+duration*60000&&new Date(`${a.date}T${b.end}:00`).getTime()>as})());
     if(overlaps)return {ok:false,message:'El nuevo bloqueo coincide con una reserva existente.'};
     const targetId=id.slice(7);
