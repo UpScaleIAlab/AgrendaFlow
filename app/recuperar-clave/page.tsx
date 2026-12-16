@@ -21,7 +21,7 @@ export default function RecoverPasswordPage() {
       const supabase = createClient();
       // Send the recovery email back to the same host the user is testing.
       // This keeps Preview testing on Preview and production on production.
-      const redirectTo = new URL('/restablecer-clave', window.location.origin).toString();
+      const redirectTo = window.location.origin;
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo,
       });
