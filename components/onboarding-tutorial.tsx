@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { buildWhatsAppContactHref, CALL_CONTACT_DISPLAY, CALL_CONTACT_HREF, WHATSAPP_CONTACT_DISPLAY } from '@/lib/contact';
 import {
   ArrowLeft, ArrowRight, BookOpen, CalendarCheck, CalendarClock, Check,
   ChevronDown, CircleHelp, ClipboardCheck, Clock3, Copy, ExternalLink,
-  MessageCircle, Scissors, Sparkles, Users, X,
+  MessageCircle, Phone, Scissors, Sparkles, Users, X,
 } from 'lucide-react';
 
 type TutorialSector =
@@ -20,9 +21,9 @@ type Props = {
   bookingUrl: string;
 };
 
-const supportNumber = '56979060279';
 const supportMessage = 'Hola, estoy usando FM Digital Growth Agenda y necesito ayuda para configurar mi agenda.';
-const whatsappUrl = 'https://wa.me/' + supportNumber + '?text=' + encodeURIComponent(supportMessage);
+const whatsappUrl = buildWhatsAppContactHref(supportMessage);
+const callUrl = CALL_CONTACT_HREF;
 
 const sectorLabels: Record<TutorialSector, string> = {
   barber_beauty: 'barberías y peluquerías',
@@ -303,8 +304,11 @@ export function OnboardingTutorial({ open, onClose, sector, businessName, bookin
           <div className="mt-auto hidden rounded-2xl border border-[#A9D1C7]/20 bg-[#397D78]/20 p-3 sm:block">
             <div className="flex items-center gap-2 text-[10px] font-semibold text-[#A9D1C7]"><CircleHelp size={14}/> ¿Necesitas ayuda?</div>
             <p className="mt-1.5 text-[10px] leading-5 text-white/65">Te orientamos directamente por WhatsApp.</p>
-            <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#A9D1C7] px-3 py-2.5 text-[10px] font-bold text-[#172B3A] transition hover:bg-white">
-              <MessageCircle size={14}/> Hablar por WhatsApp
+            <a href={whatsappUrl} target="_blank" rel="noreferrer" aria-label={'WhatsApp ' + WHATSAPP_CONTACT_DISPLAY} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#A9D1C7] px-3 py-2.5 text-[10px] font-bold text-[#172B3A] transition hover:bg-white">
+              <MessageCircle size={14}/> WhatsApp · {WHATSAPP_CONTACT_DISPLAY}
+            </a>
+            <a href={callUrl} aria-label={'Llamar al ' + CALL_CONTACT_DISPLAY} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-2.5 text-[10px] font-bold text-white transition hover:bg-white/10">
+              <Phone size={14}/> Llamar · {CALL_CONTACT_DISPLAY}
             </a>
           </div>
         </aside>
@@ -492,8 +496,11 @@ export function OnboardingTutorial({ open, onClose, sector, businessName, bookin
                 <div className="rounded-2xl border border-[#DDE7E2] bg-white p-4">
                   <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.13em] text-[#397D78]"><CircleHelp size={14}/> ¿Tienes una duda?</div>
                   <p className="mt-2 text-[10px] leading-5 text-[#718087]">Abre las respuestas rápidas al final de la guía o escríbenos directamente.</p>
-                  <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 py-3 text-[10px] font-bold text-[#103D2A] transition hover:bg-[#1fbd5a]">
-                    <MessageCircle size={15}/> ¿Más dudas? Háblame al WhatsApp
+                  <a href={whatsappUrl} target="_blank" rel="noreferrer" aria-label={'WhatsApp ' + WHATSAPP_CONTACT_DISPLAY} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 py-3 text-[10px] font-bold text-[#103D2A] transition hover:bg-[#1fbd5a]">
+                    <MessageCircle size={15}/> ¿Más dudas? WhatsApp · {WHATSAPP_CONTACT_DISPLAY}
+                  </a>
+                  <a href={callUrl} aria-label={'Llamar al ' + CALL_CONTACT_DISPLAY} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#DDE7E2] bg-white px-3 py-3 text-[10px] font-bold text-[#294553] transition hover:bg-[#F5F7F4]">
+                    <Phone size={15}/> Llamar · {CALL_CONTACT_DISPLAY}
                   </a>
                 </div>
               </aside>
@@ -529,7 +536,10 @@ export function OnboardingTutorial({ open, onClose, sector, businessName, bookin
                   <div className="text-[11px] font-semibold">¿Tienes más dudas?</div>
                   <div className="mt-1 text-[9px] text-white/65">Habla directamente con FM Digital Growth.</div>
                 </div>
-                <a href={whatsappUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#A9D1C7] px-3.5 py-2.5 text-[10px] font-bold text-[#172B3A] transition hover:bg-white"><MessageCircle size={14}/> Hablar por WhatsApp</a>
+                <div className="flex flex-wrap gap-2">
+                  <a href={whatsappUrl} target="_blank" rel="noreferrer" aria-label={'WhatsApp ' + WHATSAPP_CONTACT_DISPLAY} className="inline-flex items-center gap-2 rounded-xl bg-[#A9D1C7] px-3.5 py-2.5 text-[10px] font-bold text-[#172B3A] transition hover:bg-white"><MessageCircle size={14}/> WhatsApp · {WHATSAPP_CONTACT_DISPLAY}</a>
+                  <a href={callUrl} aria-label={'Llamar al ' + CALL_CONTACT_DISPLAY} className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3.5 py-2.5 text-[10px] font-bold text-white transition hover:bg-white/10"><Phone size={14}/> Llamar · {CALL_CONTACT_DISPLAY}</a>
+                </div>
               </div>
             </section>
 
