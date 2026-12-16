@@ -5,7 +5,7 @@ import { initialData } from '@/lib/initial-data';
 import { createClient } from '@/lib/supabase/client';
 import type { AgendaData, Appointment, Service, WorkingDay, BlockedTime } from '@/lib/types';
 
-type ContextValue = { data: AgendaData; ready: boolean; loadError:string|null; addAppointment:(a:Omit<Appointment,'id'>)=>Promise<{ok:boolean;message?:string}>; addWeeklyBlocked:(b:{weekdays:number[];start:string;end:string;reason:string})=>Promise<{ok:boolean;message?:string}>; updateAppointment:(id:string, patch:Partial<Appointment>)=>Promise<{ok:boolean;message?:string}>; deleteAppointment:(id:string)=>Promise<{ok:boolean;message?:string}>; saveService:(s:Service)=>Promise<{ok:boolean;message?:string}>; deleteService:(id:string)=>Promise<{ok:boolean;message?:string}>; saveHours:(h:WorkingDay[])=>Promise<{ok:boolean;message?:string}>; addBlocked:(b:Omit<BlockedTime,'id'>)=>Promise<{ok:boolean;message?:string}>; removeBlocked:(id:string)=>Promise<{ok:boolean;message?:string}>; updateBusiness:(patch:Partial<Pick<AgendaData,'businessName'|'phone'|'slug'>>)=>Promise<{ok:boolean;message?:string}> };
+type ContextValue = { data: AgendaData; ready: boolean; loadError:string|null; addAppointment:(a:Omit<Appointment,'id'>)=>Promise<{ok:boolean;message?:string}>; addWeeklyBlocked:(b:{weekdays:number[];start:string;end:string;reason:string})=>Promise<{ok:boolean;message?:string}>; updateAppointment:(id:string, patch:Partial<Appointment>)=>Promise<{ok:boolean;message?:string}>; deleteAppointment:(id:string)=>Promise<{ok:boolean;message?:string}>; saveService:(s:Service)=>Promise<{ok:boolean;message?:string}>; deleteService:(id:string)=>Promise<{ok:boolean;message?:string}>; saveHours:(h:WorkingDay[])=>Promise<{ok:boolean;message?:string}>; addBlocked:(b:Omit<BlockedTime,'id'>)=>Promise<{ok:boolean;message?:string}>; updateBlocked:(id:string,b:Omit<BlockedTime,'id'>)=>Promise<{ok:boolean;message?:string}>; removeBlocked:(id:string)=>Promise<{ok:boolean;message?:string}>; updateBusiness:(patch:Partial<Pick<AgendaData,'businessName'|'phone'|'slug'>>)=>Promise<{ok:boolean;message?:string}> };
 const Ctx = createContext<ContextValue | null>(null);
 
 type ServiceRow={id:string;name:string;duration_minutes:number;price_clp:number;active:boolean};
@@ -250,6 +250,29 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    if(error||!row)return {ok:false,message:error?.message||'No se pudo guardar el bloqueo.'};
    const a=fromIso(row.starts_at),z=fromIso(row.ends_at);
    setData(d=>({...d,blocked:[...d.blocked,{id:row.id,date:a.date,start:a.time,end:z.time,reason:row.reason}]}));
+   return {ok:true};
+  },
+  updateBlocked:async(id,b)=>{
+   if(!businessId)return {ok:false,message:'La agenda todavía se está cargando.'};
+   if(!b.start||!b.end||b.start>=b.end)return {ok:false,message:'Revisa el horario del bloqueo.'};
+   const supabase=createClient();
+   if(id.startsWith('weekly-')){
+    if(!b.weekdays?.length||b.weekdays.some(day=>!Number.isInteger(day)||day<0||day>6))return {ok:false,message:'Selecciona al menos un día para el bloqueo semanal.'};
+    const overlaps=data.appointments.some(a=>a.status!=='cancelled'&&b.weekdays.includes(new Date(`${a.date}T12:00:00`).getDay())&&(()=>{const as=new Date(`${a.date}T${a.time}:00`).getTime(),duration=a.durationMinutes||data.services.find(s=>s.id===a.serviceId)?.duration||30;return new Date(`${a.date}T${b.start}:00`).getTime()<as+duration*60000&&new Date(`${a.date}T${b.end}:00`).getTime()>as})());
+    if(overlaps)return {ok:false,message:'El nuevo bloqueo coincide con una reserva existente.'};
+    const targetId=id.slice(7);
+    const {error}=await supabase.from('weekly_blocked_times').update({weekdays:b.weekdays,starts_at:b.start,ends_at:b.end,reason:b.reason}).eq('id',targetId).eq('business_id',businessId);
+    if(error)return {ok:false,message:error.message};
+    setData(d=>({...d,blocked:d.blocked.map(item=>item.id===id?{...b,id,recurring:true,date:'',weekdays:b.weekdays}:item)}));
+    return {ok:true};
+   }
+   if(!b.date)return {ok:false,message:'Selecciona una fecha para el bloqueo.'};
+   const start=new Date(`${b.date}T${b.start}:00`).getTime(),end=new Date(`${b.date}T${b.end}:00`).getTime();
+   const conflict=data.appointments.some(a=>a.status!=='cancelled'&&a.date===b.date&&(()=>{const as=new Date(`${a.date}T${a.time}:00`).getTime(),duration=a.durationMinutes||data.services.find(s=>s.id===a.serviceId)?.duration||30;return start<as+duration*60000&&end>as})());
+   if(conflict)return {ok:false,message:'El nuevo bloqueo coincide con una reserva existente.'};
+   const {error}=await supabase.from('blocked_times').update({starts_at:toIso(b.date,b.start),ends_at:toIso(b.date,b.end),reason:b.reason}).eq('id',id).eq('business_id',businessId);
+   if(error)return {ok:false,message:error.message};
+   setData(d=>({...d,blocked:d.blocked.map(item=>item.id===id?{...b,id,recurring:false}:item)}));
    return {ok:true};
   },
   removeBlocked:async(id)=>{
