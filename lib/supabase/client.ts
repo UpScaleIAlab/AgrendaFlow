@@ -1,5 +1,8 @@
 import { createBrowserClient } from '@supabase/ssr';
 
+const REMEMBER_COOKIE = 'fmdg-remember-session';
+const REMEMBER_MAX_AGE = 60 * 60 * 24 * 30;
+
 function getSupabaseConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -11,26 +14,36 @@ function getSupabaseConfig() {
   return { url, key };
 }
 
+function shouldRememberSession() {
+  if (typeof document === 'undefined') return false;
+
+  return document.cookie
+    .split(';')
+    .some(cookie => cookie.trim() === REMEMBER_COOKIE + '=1');
+}
+
 export function createClient() {
   const { url, key } = getSupabaseConfig();
-  return createBrowserClient(url, key);
+
+  return createBrowserClient(url, key, {
+    cookieOptions: shouldRememberSession()
+      ? { maxAge: REMEMBER_MAX_AGE }
+      : {},
+  });
 }
 
 /**
- * Cliente específico para iniciar sesión. Si el usuario marca "Mantener sesión
- * iniciada", la cookie tendrá una duración de 30 días. Si no, será una cookie
- * de sesión del navegador y desaparecerá al cerrar el navegador.
- *
- * isSingleton:false evita que la configuración de una sesión anterior
- * (o del cliente global) anule la elección realizada en el formulario.
+ * Dedicated login client: applies the selected cookie lifetime at sign-in.
+ * The same preference is recorded in a non-sensitive cookie so the Next.js
+ * Proxy can preserve the lifetime when Supabase refreshes the access token.
  */
 export function createAuthClient(rememberMe: boolean) {
   const { url, key } = getSupabaseConfig();
 
   return createBrowserClient(url, key, {
     isSingleton: false,
-    cookieOptions: {
-      maxAge: rememberMe ? 60 * 60 * 24 * 30 : undefined,
-    },
+    cookieOptions: rememberMe
+      ? { maxAge: REMEMBER_MAX_AGE }
+      : {},
   });
 }
