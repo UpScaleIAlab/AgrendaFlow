@@ -21,10 +21,10 @@ Es importante que el enlace utilice exactamente \`{{ .RedirectTo }}/restablecer-
 
 En **Authentication → URL Configuration → Redirect URLs**, agrega estos destinos:
 
-- Producción: \`https://www.fmdigitalgrowth.cl/**\`
-- Preview estable: \`https://flowagenda-git-fix-public-booking-access-and-237909-up-scale-ia.vercel.app/**\`
+- Producción: \`https://www.fmdigitalgrowth.cl\`
+- Preview estable: \`https://flowagenda-git-fix-public-booking-access-and-237909-up-scale-ia.vercel.app\`
 
-El formulario envía solo el origen (dominio) como \`redirectTo\`. La plantilla agrega explícitamente \`/restablecer-clave\`. Por eso la lista debe permitir las rutas del dominio con \`/**\`. Si cambias el alias estable de Preview, agrega el nuevo dominio.
+El formulario envía solo el origen (dominio, sin ruta ni barra final) como \`redirectTo\`. Por eso autoriza exactamente esos dos orígenes. La plantilla agrega explícitamente \`/restablecer-clave\`. Si cambias el alias estable de Preview, agrega el nuevo origen.
 
 Mantén el **Site URL** de Supabase apuntando al dominio principal de producción. La lista Redirect URLs autoriza Preview y producción sin cambiar el dominio principal.
 
