@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft, ArrowRight, CalendarCheck, CalendarClock, Check, ChevronDown,
@@ -157,6 +157,7 @@ export function OnboardingTutorial({
   const [serviceSaved, setServiceSaved] = useState(false);
 
   const [hoursDraft, setHoursDraft] = useState<WorkingDay[]>([]);
+  const hoursInitializedForOpen = useRef(false);
   const [hoursSaving, setHoursSaving] = useState(false);
   const [hoursSaved, setHoursSaved] = useState(false);
   const [hoursError, setHoursError] = useState('');
@@ -175,10 +176,15 @@ export function OnboardingTutorial({
   const [blockSaved, setBlockSaved] = useState(false);
 
   useEffect(() => {
-    if (!open || !dataReady) return;
+    if (!open) {
+      hoursInitializedForOpen.current = false;
+      return;
+    }
+    if (!dataReady || hoursInitializedForOpen.current) return;
     setHoursDraft(hours.map(day => ({ ...day })));
     setHoursSaved(false);
     setHoursError('');
+    hoursInitializedForOpen.current = true;
   }, [open, dataReady, hours]);
 
   useEffect(() => {
@@ -598,7 +604,7 @@ export function OnboardingTutorial({
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[12px] font-bold text-[#172B3A]">Días y horas de atención</span>
-                    <Clock3 size={16} className="text-[#397D78}"/>
+                    <Clock3 size={16} className="text-[#397D78]"/>
                   </div>
                   {!dataReady && <p className="mt-3 text-[10px] text-[#718087]">Cargando tus horarios...</p>}
                   {dataReady && (
