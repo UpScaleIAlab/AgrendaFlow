@@ -141,12 +141,18 @@ async function linkSubscription(
 
     if (error) throw error;
   } else if (status === 'paused' || status === 'past_due') {
+    // Keep access until the end of a period that has already been paid.
+    const hasPaidAccess =
+      business.subscription_status === 'active' &&
+      !!business.subscription_period_end &&
+      new Date(business.subscription_period_end).getTime() > Date.now();
+
     const { error } = await admin
       .from('businesses')
       .update({
         mp_preapproval_id: subscriptionId,
-        subscription_status: 'past_due',
-        subscription_period_end: null,
+        subscription_status: hasPaidAccess ? 'active' : 'past_due',
+        subscription_period_end: hasPaidAccess ? business.subscription_period_end : null,
       })
       .eq('id', business.id);
 

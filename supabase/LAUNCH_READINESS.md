@@ -64,11 +64,12 @@ No configurar tokens privados con el prefijo `NEXT_PUBLIC_`.
 La integración ya no necesita el enlace estático de un plan creado manualmente en el Dashboard. El backend crea una suscripción mediante API y la vincula al negocio.
 
 En Mercado Pago:
-1. Usa las credenciales de prueba para validar primero el flujo.
-2. En Tus integraciones, configura la URL de notificaciones:
+1. Para Preview, usa credenciales de prueba y configura en la aplicación de prueba la URL de notificaciones:
+   `https://flowagenda-git-fix-public-booking-access-and-237909-up-scale-ia.vercel.app/api/webhooks/mercadopago`
+2. Para Production, configura en la aplicación de producción la URL:
    `https://www.fmdigitalgrowth.cl/api/webhooks/mercadopago`
-3. Activa los eventos **Planes y suscripciones** y **Pagos**.
-4. Configura el secreto de firma correspondiente en Vercel como `MERCADOPAGO_WEBHOOK_SECRET`.
+3. Activa los eventos **Planes y suscripciones** y **Pagos** en cada aplicación.
+4. Guarda cada Access Token y su secreto de webhook en Vercel, con alcance **Preview** para pruebas y **Production** para el dominio real. No uses el token productivo en Preview.
 5. Ejecuta un checkout de prueba y valida que el webhook consulte el pago real, que Supabase active la cuenta y que un referido válido reciba un único crédito.
 
 El webhook debe recibir:

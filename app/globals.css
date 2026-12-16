@@ -127,10 +127,6 @@
 
 
 /* Booking page: dark-theme contrast fixes, including the success/confirmation card. */
-.theme-dark .booking-public .bg\\[\\#DCEBE6\\]{
-  background:#263f49!important;
-  color:#e8f0f2!important;
-}
 .theme-dark .booking-public [class*="bg-[#DCEBE6]"]{
   background:#263f49!important;
   color:#e8f0f2!important;
@@ -168,7 +164,7 @@
   color:#a8bbc5!important;
   opacity:1;
 }
-.theme-dark .booking-public .border-[#E2E9E5]{
+.theme-dark .booking-public [class*="border-[#E2E9E5]"]{
   border-color:#405965!important;
 }
 .theme-dark .booking-public .btn-primary{
