@@ -13,34 +13,44 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !key) {
-    // Do not break public pages when Supabase environment variables are absent.
     return response;
   }
 
   const rememberSession = request.cookies.get(REMEMBER_COOKIE)?.value === '1';
 
   const supabase = createServerClient(url, key, {
-    cookieOptions: rememberSession ? { maxAge: REMEMBER_MAX_AGE } : {},
     cookies: {
       getAll() {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet) {
+        // Keep the refreshed values available to Server Components in this request.
         cookiesToSet.forEach(({ name, value }) => {
           request.cookies.set(name, value);
         });
 
         response = NextResponse.next({ request });
 
+        // @supabase/ssr 0.7.0 resets cookie maxAge to its default before calling
+        // setAll. Apply the user's preference at this final response boundary.
         cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options);
+          const cookieOptions = { ...options };
+
+          if (!value) {
+            cookieOptions.maxAge = 0;
+          } else if (rememberSession) {
+            cookieOptions.maxAge = REMEMBER_MAX_AGE;
+          } else {
+            delete cookieOptions.maxAge;
+          }
+
+          response.cookies.set(name, value, cookieOptions);
         });
       },
     },
   });
 
-  // Refresh the access token when necessary and persist the updated cookie.
-  // In @supabase/ssr 0.7.0, setAll receives only the cookie array.
+  // The Proxy refreshes tokens before Server Components read the session.
   await supabase.auth.getClaims();
 
   return response;
