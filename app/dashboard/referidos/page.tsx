@@ -119,7 +119,7 @@ export default function ReferralsPage() {
 
   const shareWhatsApp = useCallback(() => {
     if (!referralUrl) return;
-    const message = 'Estoy usando FM Digital Growth para organizar las reservas de mi negocio. Puedes probarlo gratis durante 15 días desde este enlace: ' + referralUrl;
+    const message = 'Te recomiendo FM Digital Growth para organizar las reservas de tu negocio. Prueba nuestra agenda online durante 15 días gratis y conoce todo lo que puedes hacer: ' + referralUrl;
     window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
   }, [referralUrl]);
 
@@ -131,17 +131,17 @@ export default function ReferralsPage() {
   const statusLabel = (status: Referral['status']) => {
     if (status === 'qualified') return 'Primer pago confirmado';
     if (status === 'rejected') return 'No elegible';
-    return 'Esperando primer pago';
+    return 'En prueba o esperando su primer pago';
   };
 
   return (
     <AppShell>
       <div className="referral-program mx-auto max-w-5xl">
         <div className="mb-6 sm:mb-8">
-          <div className="eyebrow">Crece recomendando</div>
-          <h1 className="mt-2 text-[30px] font-semibold tracking-[-.045em] sm:text-[36px]">Invita y gana meses gratis</h1>
+          <div className="eyebrow">Recomienda FM Digital Growth</div>
+          <h1 className="mt-2 text-[30px] font-semibold tracking-[-.045em] sm:text-[36px]">Recomienda nuestra agenda y gana 1 mes gratis</h1>
           <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[#718087]">
-            Recomienda FM Digital Growth a otros negocios. Cuando uno de tus invitados complete su primer pago confirmado, ganas un mes de beneficio.
+            Invita a otro negocio a probar nuestra agenda online. Si completa sus 15 días de prueba y paga su primera suscripción, tú recibes 1 mes gratis de FM Digital Growth: un ahorro equivalente a $7.990 CLP.
           </p>
         </div>
 
@@ -159,9 +159,9 @@ export default function ReferralsPage() {
                   <div className="inline-flex items-center gap-2 rounded-full bg-[#DCEBE6] px-3 py-1.5 text-[11px] font-semibold text-[#24514E]">
                     <Gift size={14} /> Programa de referidos
                   </div>
-                  <h2 className="mt-4 text-xl font-semibold tracking-tight text-[#172B3A] sm:text-2xl">Comparte tu enlace personal</h2>
+                  <h2 className="mt-4 text-xl font-semibold tracking-tight text-[#172B3A] sm:text-2xl">Gana 1 mes gratis por recomendar nuestra agenda</h2>
                   <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#718087]">
-                    Tu invitado recibe 15 días de prueba. Si contrata y completa su primer pago aprobado, recibes un mes gratis. No hay límite de recomendaciones válidas.
+                    Comparte tu enlace personal. Tu invitado tendrá 15 días para probar FM Digital Growth. Cuando decida contratar y se confirme su primer pago, recibes 1 mes gratis de nuestra agenda, equivalente a $7.990 CLP. ¡No hay límite de referidos válidos!
                   </p>
                   <div className="mt-5 flex flex-col gap-2 sm:flex-row">
                     <div className="min-w-0 flex-1 rounded-xl border border-[#DDE7E2] bg-[#F7F9F7] px-4 py-3">
@@ -181,7 +181,7 @@ export default function ReferralsPage() {
                   <div className="text-[10px] font-semibold uppercase tracking-[.16em] text-[#A9D1C7]">Tu beneficio</div>
                   <div className="mt-2 flex items-end gap-2">
                     <span className="text-5xl font-semibold tracking-tight">{qualifiedCount}</span>
-                    <span className="pb-1 text-sm text-white/70">referido(s) confirmado(s)</span>
+                    <span className="pb-1 text-sm text-white/70">referido(s) con pago confirmado</span>
                   </div>
                   <div className="mt-4 h-px bg-white/15" />
                   <div className="mt-4 grid grid-cols-2 gap-3">
@@ -195,7 +195,7 @@ export default function ReferralsPage() {
                     </div>
                   </div>
                   <div className="mt-4 rounded-xl border border-white/15 bg-white/[.06] p-3 text-[11px] leading-5 text-white/75">
-                    {pendingCount} referido(s) esperando su primer pago.
+                    {pendingCount} referido(s) en prueba o esperando su primer pago.
                   </div>
                 </div>
               </div>
@@ -204,18 +204,18 @@ export default function ReferralsPage() {
             <section className="mt-5 grid gap-3 sm:grid-cols-3">
               <div className="panel p-4 sm:p-5">
                 <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#DCEBE6] text-[#397D78]"><Share2 size={18}/></div>
-                <h3 className="text-sm font-semibold text-[#172B3A]">1. Comparte</h3>
-                <p className="mt-1 text-xs leading-5 text-[#718087]">Envía tu enlace a negocios y profesionales que puedan necesitar una agenda online.</p>
+                <h3 className="text-sm font-semibold text-[#172B3A]">1. Recomienda FM Digital Growth</h3>
+                <p className="mt-1 text-xs leading-5 text-[#718087]">Comparte tu enlace personal con otro negocio que quiera organizar mejor sus reservas.</p>
               </div>
               <div className="panel p-4 sm:p-5">
                 <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#DCEBE6] text-[#397D78]"><Users size={18}/></div>
-                <h3 className="text-sm font-semibold text-[#172B3A]">2. Se registra y prueba</h3>
-                <p className="mt-1 text-xs leading-5 text-[#718087]">El sistema asocia el registro a tu código y el nuevo negocio prueba el servicio durante 15 días.</p>
+                <h3 className="text-sm font-semibold text-[#172B3A]">2. Tu invitado prueba 15 días gratis</h3>
+                <p className="mt-1 text-xs leading-5 text-[#718087]">Tu invitado se registra con tu enlace y utiliza nuestra agenda durante 15 días sin pagar.</p>
               </div>
               <div className="panel p-4 sm:p-5">
                 <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#DCEBE6] text-[#397D78]"><Gift size={18}/></div>
-                <h3 className="text-sm font-semibold text-[#172B3A]">3. Ganas un mes</h3>
-                <p className="mt-1 text-xs leading-5 text-[#718087]">El beneficio se libera al confirmar el primer pago del negocio invitado.</p>
+                <h3 className="text-sm font-semibold text-[#172B3A]">3. Gana 1 mes gratis ($7.990)</h3>
+                <p className="mt-1 text-xs leading-5 text-[#718087]">Cuando termine su prueba, contrate y pague su primera suscripción, recibes 1 mes gratis de FM Digital Growth.</p>
               </div>
             </section>
 
@@ -232,7 +232,7 @@ export default function ReferralsPage() {
                 <div className="px-5 py-10 text-center sm:px-6">
                   <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#DCEBE6] text-[#397D78]"><Users size={22}/></div>
                   <h3 className="mt-3 text-sm font-semibold text-[#172B3A]">Todavía no tienes referidos</h3>
-                  <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-[#718087]">Comparte tu enlace personal para empezar a sumar meses gratis.</p>
+                  <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-[#718087]">Comparte tu enlace y empieza a ganar 1 mes gratis por cada negocio que contrate y pague su primera suscripción.</p>
                 </div>
               ) : (
                 <div className="divide-y divide-[#E2E9E5]">
