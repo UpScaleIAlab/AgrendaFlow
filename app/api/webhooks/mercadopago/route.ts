@@ -110,7 +110,7 @@ async function findBusiness(
 }
 
 async function linkSubscription(
-  admin: ReturnType<typeof createClient>,
+  admin: any,
   business: LinkedBusiness,
   subscription: MercadoPagoSubscription,
   subscriptionId: string
@@ -166,7 +166,7 @@ async function linkSubscription(
 }
 
 async function processApprovedPayment(
-  admin: ReturnType<typeof createClient>,
+  admin: any,
   token: string,
   subscriptionId: string,
   payment: MercadoPagoPayment
@@ -205,7 +205,7 @@ async function processApprovedPayment(
 }
 
 async function processSubscriptionStatus(
-  admin: ReturnType<typeof createClient>,
+  admin: any,
   token: string,
   subscriptionId: string
 ) {
