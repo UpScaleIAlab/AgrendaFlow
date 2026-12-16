@@ -120,7 +120,8 @@ El flujo requiere:
 - Confirmación escrita `ELIMINAR`.
 - Cancelación de una suscripción vinculada antes de borrar la cuenta.
 - Eliminación de los archivos del bucket `business-logos`.
-- Eliminación del usuario de Auth; las tablas que referencian `auth.users` con cascada se eliminan según sus relaciones.
+- Eliminación transaccional de las reservas antes del negocio, para respetar la relación de clientes con citas que impide borrar clientes mientras tengan reservas.
+- Eliminación del usuario de Auth después de limpiar los datos del negocio.
 
 Si existe una suscripción activa sin ID de Mercado Pago vinculado, la operación se detiene para evitar que queden cobros recurrentes sin cancelar. En ese caso debe intervenir soporte.
 

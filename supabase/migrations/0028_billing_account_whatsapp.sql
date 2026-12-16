@@ -156,5 +156,45 @@ grant execute on function public.agendaflow_apply_confirmed_subscription_payment
   uuid, text, text, timestamptz
 ) to service_role;
 
+-- Delete tenant data in a deterministic order. Appointments must be removed
+-- before customers because appointments.customer_id uses ON DELETE RESTRICT.
+create or replace function public.agendaflow_delete_business_data(
+  p_business_id uuid,
+  p_owner_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+declare
+  v_deleted integer;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Operación reservada al servidor de eliminación'
+      using errcode = '42501';
+  end if;
+
+  if p_business_id is null or p_owner_id is null then
+    raise exception 'Cuenta o negocio no válidos';
+  end if;
+
+  delete from public.appointments
+   where business_id = p_business_id;
+
+  delete from public.businesses
+   where id = p_business_id
+     and owner_id = p_owner_id;
+
+  get diagnostics v_deleted = row_count;
+  return v_deleted = 1;
+end;
+$function$;
+
+revoke all on function public.agendaflow_delete_business_data(uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function public.agendaflow_delete_business_data(uuid, uuid)
+  to service_role;
+
 notify pgrst, 'reload schema';
 commit;

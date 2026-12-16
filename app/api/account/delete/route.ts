@@ -164,6 +164,21 @@ export async function POST(request: Request) {
   }
 
   // Invalidate refresh tokens and clear the browser session before deleting the Auth user.
+  if (business) {
+    const { data: businessDeleted, error: businessDeleteError } = await admin.rpc(
+      'agendaflow_delete_business_data',
+      { p_business_id: business.id, p_owner_id: user.id }
+    );
+
+    if (businessDeleteError || businessDeleted !== true) {
+      console.error('Business data deletion failed:', businessDeleteError?.message || 'Business row not deleted');
+      return NextResponse.json(
+        { error: 'No pudimos eliminar los datos operativos del negocio. Tu usuario no se eliminó; contacta a soporte para completar el proceso.' },
+        { status: 500 }
+      );
+    }
+  }
+
   const { error: signOutError } = await supabase.auth.signOut({ scope: 'global' });
   if (signOutError) {
     return NextResponse.json({ error: 'No pudimos cerrar las sesiones activas. Vuelve a intentarlo.' }, { status: 500 });
