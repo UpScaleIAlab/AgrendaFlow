@@ -15,16 +15,16 @@ El nuevo flujo envía el correo a una pantalla intermedia de FM Digital Growth u
 5. Reemplaza el contenido HTML por el archivo \`supabase/PASSWORD_RECOVERY_TEMPLATE.html\` de este repositorio.
 6. Guarda los cambios.
 
-Es importante que el enlace utilice \`{{ .RedirectTo }}\` y \`{{ .TokenHash }}\`, no \`{{ .ConfirmationURL }}\`.
+Es importante que el enlace utilice exactamente \`{{ .RedirectTo }}/restablecer-clave?token_hash={{ .TokenHash }}&type=recovery\`, no \`{{ .ConfirmationURL }}\`. El formulario envía \`window.location.origin\` como \`redirectTo\`, y la plantilla agrega la ruta de restablecimiento.
 
 ## 2. Autorizar los destinos en Supabase
 
 En **Authentication → URL Configuration → Redirect URLs**, agrega estos destinos:
 
-- Producción: \`https://www.fmdigitalgrowth.cl/restablecer-clave\`
-- Preview estable: \`https://flowagenda-git-fix-public-booking-access-and-237909-up-scale-ia.vercel.app/restablecer-clave\`
+- Producción: \`https://www.fmdigitalgrowth.cl/**\`
+- Preview estable: \`https://flowagenda-git-fix-public-booking-access-and-237909-up-scale-ia.vercel.app/**\`
 
-El formulario utiliza el mismo dominio desde el que se solicita el correo. Si cambias el alias estable de Preview, agrega el nuevo destino a esta lista.
+El formulario envía solo el origen (dominio) como \`redirectTo\`. La plantilla agrega explícitamente \`/restablecer-clave\`. Por eso la lista debe permitir las rutas del dominio con \`/**\`. Si cambias el alias estable de Preview, agrega el nuevo dominio.
 
 Mantén el **Site URL** de Supabase apuntando al dominio principal de producción. La lista Redirect URLs autoriza Preview y producción sin cambiar el dominio principal.
 
