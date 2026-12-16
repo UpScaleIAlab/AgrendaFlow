@@ -78,7 +78,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/auth/verified`,
-            data: { business_name: name, sector, fm_digital_growth_tutorial_pending: true },
+            data: { business_name: name, sector, referral_code: (new URLSearchParams(window.location.search).get('ref') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || null, fm_digital_growth_tutorial_pending: true },
           },
         });
 
