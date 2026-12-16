@@ -343,7 +343,6 @@ export function OnboardingTutorial({ open, onClose, sector, businessName, bookin
                       </div>
                     ))}
                   </div>
-                  <p className="mt-3 text-[10px] leading-5 text-[#53666A]">{tip}</p>
                 </>
               )}
 
@@ -362,7 +361,6 @@ export function OnboardingTutorial({ open, onClose, sector, businessName, bookin
                     <span className="text-[10px] text-[#53666A]">Horario de ejemplo</span>
                     <strong className="text-[11px] text-[#172B3A]">09:00 – 18:00</strong>
                   </div>
-                  <p className="mt-3 text-[10px] leading-5 text-[#53666A]">{tip}</p>
                 </>
               )}
 
@@ -407,10 +405,6 @@ export function OnboardingTutorial({ open, onClose, sector, businessName, bookin
                   <div className="text-[12px] font-bold text-[#172B3A]">Tu enlace de reservas</div>
                   <div className="mt-3 rounded-xl border border-[#DDE7E2] bg-[#F5F7F4] p-3">
                     <div className="break-all text-[10px] leading-5 text-[#294553]">{bookingUrl || 'Tu enlace aparecerá cuando el negocio esté configurado.'}</div>
-                    <button type="button" onClick={() => void copyBookingUrl()} disabled={!bookingUrl} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#397D78] px-4 py-3 text-[10px] font-bold text-white transition hover:bg-[#2d6b67] disabled:opacity-40">
-                      {copied ? <Check size={14}/> : <Copy size={14}/>}
-                      {copied ? 'Enlace copiado' : 'Copiar enlace'}
-                    </button>
                   </div>
                   <p className="mt-3 text-[10px] leading-5 text-[#53666A]">Compártelo por WhatsApp, Instagram, Facebook o tu sitio web.</p>
                 </>
