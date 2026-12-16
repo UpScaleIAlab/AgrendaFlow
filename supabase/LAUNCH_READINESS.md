@@ -26,6 +26,7 @@ Luego comprobar que existen:
 - `businesses.whatsapp_notifications_enabled`
 - `appointment_notifications.whatsapp_status`
 - `public.agendaflow_apply_confirmed_subscription_payment(uuid,text,text,timestamptz)`
+- `public.business_subscription_payments` (registro único de pagos ya aplicados)
 
 La función de activación de pago está restringida a `service_role`. No debe llamarse desde el navegador.
 

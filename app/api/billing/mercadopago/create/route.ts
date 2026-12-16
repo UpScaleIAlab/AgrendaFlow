@@ -184,17 +184,27 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (storeError || !storedBusiness) {
-    // Do not leave an untracked recurring contract if another checkout won a race.
-    await mpRequest(
-      `/preapproval/${encodeURIComponent(subscriptionId)}`,
-      token,
-      { method: 'PUT', body: JSON.stringify({ status: 'cancelled' }) }
-    ).catch((error) => console.error('Could not cancel an unlinked Mercado Pago subscription:', error));
+    // A payment webhook can be delivered before this request stores the ID.
+    // Accept the race only when the exact newly created subscription is linked.
+    const { data: linkedBusiness, error: linkedError } = await admin
+      .from('businesses')
+      .select('mp_preapproval_id')
+      .eq('id', business.id)
+      .maybeSingle();
 
-    return NextResponse.json(
-      { error: 'No pudimos asociar el checkout a tu negocio. No continúes con un enlace anterior; vuelve a intentarlo.' },
-      { status: 409 }
-    );
+    if (linkedError || linkedBusiness?.mp_preapproval_id !== subscriptionId) {
+      // Do not leave an untracked recurring contract if another checkout won a race.
+      await mpRequest(
+        `/preapproval/${encodeURIComponent(subscriptionId)}`,
+        token,
+        { method: 'PUT', body: JSON.stringify({ status: 'cancelled' }) }
+      ).catch((error) => console.error('Could not cancel an unlinked Mercado Pago subscription:', error));
+
+      return NextResponse.json(
+        { error: 'No pudimos asociar el checkout a tu negocio. No continúes con un enlace anterior; vuelve a intentarlo.' },
+        { status: 409 }
+      );
+    }
   }
 
   return NextResponse.json({ checkoutUrl, reused: false });

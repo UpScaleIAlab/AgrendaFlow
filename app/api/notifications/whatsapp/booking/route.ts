@@ -105,7 +105,7 @@ export async function POST(request: Request) {
     }
 
     const recipient = settings.whatsapp_notification_phone.replace(/\D/g, '');
-    if (!/^[1-9][0-9]{7,14}$/.test(recipient) || recipient === phoneNumberId) {
+    if (!/^[1-9][0-9]{7,14}$/.test(recipient)) {
       return NextResponse.json({ sent: false, reason: 'invalid_recipient' }, { status: 422 });
     }
 

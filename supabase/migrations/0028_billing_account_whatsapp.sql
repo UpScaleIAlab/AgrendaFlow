@@ -51,6 +51,22 @@ create index if not exists appointment_notifications_whatsapp_pending_idx
   on public.appointment_notifications (created_at)
   where whatsapp_status = 'pending';
 
+-- A payment ledger provides durable idempotency even when old webhook events
+-- arrive out of order after a newer subscription payment has already succeeded.
+create table if not exists public.business_subscription_payments (
+  payment_id text primary key,
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  subscription_id text not null,
+  approved_at timestamptz not null default pg_catalog.now(),
+  period_end timestamptz not null,
+  created_at timestamptz not null default pg_catalog.now()
+);
+
+alter table public.business_subscription_payments enable row level security;
+revoke all on table public.business_subscription_payments
+  from public, anon, authenticated;
+grant all on table public.business_subscription_payments to service_role;
+
 -- Only a verified backend payment webhook can activate a paid subscription.
 -- Row locking plus mp_last_payment_id makes repeated deliveries idempotent.
 create or replace function public.agendaflow_apply_confirmed_subscription_payment(
@@ -68,6 +84,7 @@ declare
   v_current_subscription_id text;
   v_last_payment_id text;
   v_status text;
+  v_payment_inserted integer;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Operación reservada al servidor de pagos'
@@ -102,6 +119,19 @@ begin
   end if;
 
   if v_last_payment_id = p_payment_id then
+    return false;
+  end if;
+
+  insert into public.business_subscription_payments (
+    payment_id, business_id, subscription_id, period_end
+  )
+  values (
+    p_payment_id, p_business_id, p_subscription_id, p_period_end
+  )
+  on conflict (payment_id) do nothing;
+
+  get diagnostics v_payment_inserted = row_count;
+  if v_payment_inserted = 0 then
     return false;
   end if;
 
