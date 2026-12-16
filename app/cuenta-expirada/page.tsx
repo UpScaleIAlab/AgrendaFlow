@@ -58,7 +58,8 @@ export default function ExpiredAccountPage() {
       <a href={CALL_CONTACT_HREF} aria-label={'Llamar al ' + CALL_CONTACT_DISPLAY} className="btn-secondary mt-2 w-full"><Phone size={15}/> Llamar · {CALL_CONTACT_DISPLAY}</a>
       <button onClick={logout} disabled={busy} className="btn-secondary mt-3 w-full"><LogOut size={14}/>{busy ? 'Cerrando sesión...' : 'Cerrar sesión'}</button>
       {error && <p role="alert" className="mt-3 text-xs text-[#a45f52]">{error}</p>}
-      <Link href="/" className="mt-5 inline-block text-xs text-[#718087] underline">Volver a FM Digital Growth</Link>
+      <Link href="/cuenta/eliminar" className="mt-5 block text-xs text-[#a45f52] underline">Eliminar mi cuenta y mis datos</Link>
+      <Link href="/" className="mt-3 inline-block text-xs text-[#718087] underline">Volver a FM Digital Growth</Link>
     </section>
   </main>;
 }

@@ -1,0 +1,130 @@
+-- 0028: payment confirmation idempotency, WhatsApp preferences and notification state.
+begin;
+
+-- The last verified Mercado Pago payment prevents duplicate webhook deliveries
+-- from extending the same paid period more than once.
+alter table public.businesses
+  add column if not exists mp_last_payment_id text;
+
+-- A business may use a dedicated destination number for internal WhatsApp alerts.
+-- Numbers are stored in international format without the leading plus sign.
+alter table public.businesses
+  add column if not exists whatsapp_notification_phone text,
+  add column if not exists whatsapp_notifications_enabled boolean not null default false;
+
+alter table public.businesses
+  drop constraint if exists businesses_whatsapp_notification_phone_format,
+  drop constraint if exists businesses_whatsapp_notifications_require_phone;
+
+alter table public.businesses
+  add constraint businesses_whatsapp_notification_phone_format
+    check (
+      whatsapp_notification_phone is null
+      or whatsapp_notification_phone ~ '^[1-9][0-9]{7,14}$'
+    ),
+  add constraint businesses_whatsapp_notifications_require_phone
+    check (
+      not whatsapp_notifications_enabled
+      or whatsapp_notification_phone is not null
+    );
+
+-- Existing owners can update only the two preference columns. The values do not
+-- grant access to billing fields, business ownership, or another tenant.
+grant update (whatsapp_notification_phone, whatsapp_notifications_enabled)
+  on table public.businesses to authenticated;
+
+alter table public.appointment_notifications
+  add column if not exists whatsapp_status text not null default 'pending',
+  add column if not exists whatsapp_message_id text,
+  add column if not exists whatsapp_sent_at timestamptz,
+  add column if not exists whatsapp_attempted_at timestamptz,
+  add column if not exists whatsapp_error_code text;
+
+alter table public.appointment_notifications
+  drop constraint if exists appointment_notifications_whatsapp_status_check;
+
+alter table public.appointment_notifications
+  add constraint appointment_notifications_whatsapp_status_check
+  check (whatsapp_status in ('pending', 'processing', 'sent', 'failed'));
+
+create index if not exists appointment_notifications_whatsapp_pending_idx
+  on public.appointment_notifications (created_at)
+  where whatsapp_status = 'pending';
+
+-- Only a verified backend payment webhook can activate a paid subscription.
+-- Row locking plus mp_last_payment_id makes repeated deliveries idempotent.
+create or replace function public.agendaflow_apply_confirmed_subscription_payment(
+  p_business_id uuid,
+  p_subscription_id text,
+  p_payment_id text,
+  p_period_end timestamptz
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+declare
+  v_current_subscription_id text;
+  v_last_payment_id text;
+  v_status text;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Operación reservada al servidor de pagos'
+      using errcode = '42501';
+  end if;
+
+  if p_business_id is null
+     or nullif(pg_catalog.btrim(coalesce(p_subscription_id, '')), '') is null
+     or nullif(pg_catalog.btrim(coalesce(p_payment_id, '')), '') is null
+     or p_period_end is null
+     or p_period_end <= pg_catalog.now() then
+    raise exception 'Datos de pago confirmados no válidos';
+  end if;
+
+  select b.mp_preapproval_id, b.mp_last_payment_id, b.subscription_status
+    into v_current_subscription_id, v_last_payment_id, v_status
+    from public.businesses b
+   where b.id = p_business_id
+   for update;
+
+  if not found then
+    raise exception 'Negocio no encontrado';
+  end if;
+
+  if v_status = 'internal' then
+    return false;
+  end if;
+
+  if v_current_subscription_id is not null
+     and v_current_subscription_id <> p_subscription_id then
+    return false;
+  end if;
+
+  if v_last_payment_id = p_payment_id then
+    return false;
+  end if;
+
+  update public.businesses
+     set subscription_status = 'active',
+         subscription_period_end = p_period_end,
+         mp_preapproval_id = p_subscription_id,
+         mp_last_payment_id = p_payment_id
+   where id = p_business_id;
+
+  -- The referral function is also service_role-only and creates at most one credit.
+  perform public.agendaflow_confirm_referral_first_payment(p_business_id);
+
+  return true;
+end;
+$function$;
+
+revoke all on function public.agendaflow_apply_confirmed_subscription_payment(
+  uuid, text, text, timestamptz
+) from public, anon, authenticated;
+grant execute on function public.agendaflow_apply_confirmed_subscription_payment(
+  uuid, text, text, timestamptz
+) to service_role;
+
+notify pgrst, 'reload schema';
+commit;

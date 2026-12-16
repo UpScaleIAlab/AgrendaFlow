@@ -3,42 +3,40 @@
 ## Qué incorpora
 
 - Código único por negocio y enlace `/registro?ref=CODIGO`.
-- Asociación del nuevo registro en el trigger de Supabase; el navegador no puede cambiar el recomendador después.
-- Bloqueo de autorreferidos por mismo correo y de referidos duplicados por negocio.
-- Panel privado en `/dashboard/referidos`, con contadores y estados.
+- Asociación del nuevo registro en el trigger de Supabase; el navegador no puede asignar o cambiar el recomendador después.
+- Prevención de autorreferidos por mismo correo y de doble atribución por negocio.
+- Panel privado `/dashboard/referidos`, con actividad, estados y meses disponibles/aplicados.
 - Un mes (30 días) de beneficio por referido cuyo primer pago haya sido confirmado.
-- Si el negocio que recomienda sigue en prueba, los 30 días se agregan automáticamente a su prueba.
-- Si ya tiene una suscripción recurrente, el crédito se acumula y se coordina su aplicación con soporte. No se modifica ni pausa automáticamente una suscripción ya cobrada.
+- Si el recomendador sigue en prueba, los 30 días se agregan a su prueba.
+- Si ya tiene una suscripción recurrente, el crédito se acumula y se coordina su aplicación. No se altera un cobro recurrente sin una operación segura de Mercado Pago.
 
 ## Aplicar en Supabase
 
-1. Abre **Supabase → SQL Editor**.
-2. Ejecuta una sola vez `supabase/migrations/0027_referral_program.sql`.
-3. Comprueba que existan las tablas `business_referrals` y `business_referral_credits`, y que `businesses.referral_code` tenga un código para los negocios actuales.
+1. Ejecuta una sola vez `supabase/migrations/0027_referral_program.sql`.
+2. La migración requiere las tablas base de businesses y auth.users y las columnas de suscripción existentes.
+3. Comprueba las tablas `business_referrals` y `business_referral_credits`, y que `businesses.referral_code` tenga código.
 
-No se debe ejecutar manualmente la función `agendaflow_confirm_referral_first_payment`; está restringida al rol `service_role` y se invoca desde el webhook confiable.
+La activación de premios ocurre desde el webhook de pago, mediante funciones restringidas a `service_role`. No se debe ejecutar manualmente la función `agendaflow_confirm_referral_first_payment`.
 
-## Mercado Pago: requisito para confirmar el pago
+## Confirmación del primer pago
 
-El webhook solo libera el beneficio cuando consulta el recurso de pago y Mercado Pago devuelve `status = approved`. No se debe otorgar por registro, por el vencimiento de la prueba ni solo porque la suscripción aparezca autorizada.
+El checkout crea suscripciones pendientes desde la API de Mercado Pago y guarda el ID de preapproval en el negocio. El webhook consulta el cobro asociado y solo libera el beneficio cuando el recurso de pago devuelve `status = approved`.
 
-**Importante:** la documentación de Mercado Pago indica que los planes creados desde el panel de Planes de suscripción y sus enlaces de checkout no envían webhooks a la aplicación. Para recibir eventos de suscripciones, cobros y pagos, el plan debe integrarse mediante API. Si el enlace actual de FM Digital Growth corresponde a un plan creado desde el panel, los pagos de esos clientes no activarán automáticamente el premio hasta migrar ese checkout a un plan integrado por API.
-
-Configura en Mercado Pago las notificaciones de suscripción/cobro y pago hacia:
+Configura los eventos de Mercado Pago **Planes y suscripciones** y **Pagos** hacia:
 
 ```
 https://www.fmdigitalgrowth.cl/api/webhooks/mercadopago
 ```
 
-El endpoint verifica la firma y consulta el recurso de pago en la API antes de calificar el referido.
+La aplicación debe usar credenciales asociadas a la misma integración que recibirá las notificaciones. La migración 0028 agrega `mp_last_payment_id` y la función `agendaflow_apply_confirmed_subscription_payment` para impedir que un webhook repetido extienda nuevamente el mismo periodo o cree otro crédito.
 
-## Validación de extremo a extremo
+## Validación
 
-1. Entra con un negocio ya existente y abre **Dashboard → Referidos**.
-2. Copia el enlace, ábrelo en una ventana privada y completa un registro de prueba.
-3. Confirma en Supabase que se creó una fila `registered` en `business_referrals`.
-4. Completa un pago real o uno de prueba de Mercado Pago con el plan/API configurado.
-5. Verifica que el referido pase a `qualified` y se cree un crédito de un mes.
-6. Si el recomendador está en prueba, confirma que `trial_ends_at` aumentó 30 días. Si está activo, verifica que el crédito permanezca como `available` hasta coordinar su aplicación.
+1. Abre Dashboard → Referidos con un negocio de prueba.
+2. Copia el enlace y regístrate desde una ventana privada con otro correo.
+3. Confirma que se creó una fila `registered` en `business_referrals`.
+4. Completa el pago de prueba usando la integración API y el evento de Mercado Pago.
+5. Comprueba que la invitación cambie a `qualified` y que exista un crédito de un mes.
+6. Repite la entrega del mismo webhook: no debe extender un segundo mes ni crear un segundo crédito.
 
-No uses pagos reales para pruebas técnicas. No promociones a producción hasta verificar el evento de pago en un entorno controlado.
+No uses pagos reales para probar. Los créditos de negocios que ya pagan necesitan una operación específica para postergar cobros futuros; mientras no exista esa integración, permanecen disponibles para aplicación coordinada.
