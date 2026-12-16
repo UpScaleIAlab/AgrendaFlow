@@ -258,12 +258,12 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    const supabase=createClient();
    if(id.startsWith('weekly-')){
     if(!b.weekdays?.length||b.weekdays.some(day=>!Number.isInteger(day)||day<0||day>6))return {ok:false,message:'Selecciona al menos un día para el bloqueo semanal.'};
-    const overlaps=data.appointments.some(a=>a.status!=='cancelled'&&b.weekdays.includes(new Date(`${a.date}T12:00:00`).getDay())&&(()=>{const as=new Date(`${a.date}T${a.time}:00`).getTime(),duration=a.durationMinutes||data.services.find(s=>s.id===a.serviceId)?.duration||30;return new Date(`${a.date}T${b.start}:00`).getTime()<as+duration*60000&&new Date(`${a.date}T${b.end}:00`).getTime()>as})());
+    const overlaps=data.appointments.some(a=>a.status!=='cancelled'&&weekdays.includes(new Date(`${a.date}T12:00:00`).getDay())&&(()=>{const as=new Date(`${a.date}T${a.time}:00`).getTime(),duration=a.durationMinutes||data.services.find(s=>s.id===a.serviceId)?.duration||30;return new Date(`${a.date}T${b.start}:00`).getTime()<as+duration*60000&&new Date(`${a.date}T${b.end}:00`).getTime()>as})());
     if(overlaps)return {ok:false,message:'El nuevo bloqueo coincide con una reserva existente.'};
     const targetId=id.slice(7);
-    const {error}=await supabase.from('weekly_blocked_times').update({weekdays:b.weekdays,starts_at:b.start,ends_at:b.end,reason:b.reason}).eq('id',targetId).eq('business_id',businessId);
+    const {error}=await supabase.from('weekly_blocked_times').update({weekdays,starts_at:b.start,ends_at:b.end,reason:b.reason}).eq('id',targetId).eq('business_id',businessId);
     if(error)return {ok:false,message:error.message};
-    setData(d=>({...d,blocked:d.blocked.map(item=>item.id===id?{...b,id,recurring:true,date:'',weekdays:b.weekdays}:item)}));
+    setData(d=>({...d,blocked:d.blocked.map(item=>item.id===id?{...b,id,recurring:true,date:'',weekdays}:item)}));
     return {ok:true};
    }
    if(!b.date)return {ok:false,message:'Selecciona una fecha para el bloqueo.'};
