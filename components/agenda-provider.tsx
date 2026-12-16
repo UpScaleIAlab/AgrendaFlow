@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { initialData } from '@/lib/initial-data';
 import { createClient } from '@/lib/supabase/client';
 import type { AgendaData, Appointment, Service, WorkingDay, BlockedTime } from '@/lib/types';
@@ -16,12 +17,14 @@ const dayNames=['domingo','lunes','martes','miércoles','jueves','viernes','sáb
 const toIso=(date:string,time:string)=>new Date(`${date}T${time}:00`).toISOString();
 const fromIso=(value:string)=>{const d=new Date(value);return {date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,time:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}};
 export function AgendaProvider({children}:{children:React.ReactNode}) {
+ const pathname = usePathname();
  const [data,setData]=useState<AgendaData>({businessName:'Mi negocio',slug:'',phone:'',sector:'independent',services:[],hours:[],appointments:[],blocked:[]});
  const [ready,setReady]=useState(false);
  const [loadError,setLoadError]=useState<string|null>(null);
  const [businessId,setBusinessId]=useState<string|null>(null);
 
  useEffect(()=>{
+  if(pathname==='/login'||pathname==='/registro'||pathname==='/recuperar-clave'||pathname==='/restablecer-clave')return;
   let active=true;
   const load=async()=>{
    try{
@@ -87,7 +90,7 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
   });
   void load();
   return()=>{active=false;subscription.unsubscribe()};
- },[]);
+ },[pathname]);
 
  useEffect(()=>{
   if(!businessId)return;
