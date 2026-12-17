@@ -93,11 +93,26 @@ export default function BookingPage(){
    // The booking is already saved. WhatsApp is an optional best-effort notification:
    // external provider failures must never undo or block the customer's reservation.
    if (appointmentId && notificationToken) {
-    void fetch('/api/notifications/whatsapp/booking', {
-     method:'POST',
-     headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({appointmentId,notificationToken})
-    }).catch(error=>console.error('No se pudo iniciar el aviso de WhatsApp',error));
+    // Retry transient provider/server failures while this booking page remains
+    // open. The API and database enforce the retry window and maximum attempts.
+    void (async()=>{
+     const delays = [0, 65_000, 5 * 60_000];
+     for (const delay of delays) {
+      if (delay) await new Promise(resolve=>window.setTimeout(resolve,delay));
+      try {
+       const response = await fetch('/api/notifications/whatsapp/booking', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({appointmentId,notificationToken})
+       });
+       const result = await response.json().catch(()=>({}));
+       if (response.ok || ![500,502,503,504].includes(response.status)) return;
+       console.warn('Aviso WhatsApp pendiente de reintento:', result.reason || response.status);
+      } catch (notificationError) {
+       console.warn('No se pudo confirmar el aviso WhatsApp; se intentará nuevamente.',notificationError);
+      }
+     }
+    })();
    }
    await loadAvailability();
    setDone(true);
