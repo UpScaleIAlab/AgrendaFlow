@@ -11,7 +11,7 @@ import { ThemeSwitcher } from '@/components/theme-provider';
 type PublicService={id:string;name:string;duration:number;price:number};
 type PublicHour={weekday:number;enabled:boolean;opens_at:string;closes_at:string};
 type BusySlot={starts_at:string;ends_at:string};
-type WeeklyBusySlot={weekdays:number[];starts_at:string;ends_at:string;reason:string};
+type WeeklyBusySlot={weekdays:number[];starts_at:string;ends_at:string};
 type PublicBookingData={business:{name:string;phone:string;slug:string;timezone:string;sector:string;logo_url?:string|null};services:PublicService[];hours:PublicHour[];busy:BusySlot[];weekly_busy?:WeeklyBusySlot[]};
 const mins=(t:string)=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 const fmt=(n:number)=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
@@ -72,7 +72,7 @@ export default function BookingPage(){
   try{
    const startsAt=new Date(`${date}T${time}:00`).toISOString();
    const supabase=createClient();
-   const {error:bookingError}=await supabase.rpc('create_public_appointment',{
+   const {data:appointmentId,error:bookingError}=await supabase.rpc('create_public_appointment',{
     p_slug:params.slug,
     p_service_id:service.id,
     p_starts_at:startsAt,
@@ -86,6 +86,15 @@ export default function BookingPage(){
     setError(bookingError.message.toLowerCase().includes('ocupado')?'Alguien acaba de reservar esa hora. Selecciona otra disponible.':bookingError.message);
     setTime('');
     return;
+   }
+   // The booking is already saved. WhatsApp is an optional best-effort notification:
+   // external provider failures must never undo or block the customer's reservation.
+   if (appointmentId) {
+    void fetch('/api/notifications/whatsapp/booking', {
+     method:'POST',
+     headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({appointmentId})
+    }).catch(error=>console.error('No se pudo iniciar el aviso de WhatsApp',error));
    }
    await loadAvailability();
    setDone(true);

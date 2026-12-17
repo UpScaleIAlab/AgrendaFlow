@@ -48,3 +48,40 @@ La demo interactiva usa datos ficticios en el navegador y no modifica cuentas re
 - `/reservar/[slug]` formulario público conectado a Supabase.
 
 No exponer claves `service_role` ni `secret` en el navegador.
+
+
+## Correcciones incorporadas en esta rama de revisión
+
+Esta rama agrega migraciones incrementales para Supabase:
+
+- `0022_public_booking_access_and_weekly_blocks.sql`: restablece la comprobación de vigencia de la prueba/suscripción en la consulta pública, devuelve los campos `sector`, `logo_url` y `weekly_busy`, y aplica aislamiento por negocio y control de vigencia a `weekly_blocked_times`.
+- `0023_preserve_service_history.sql`: conserva servicios usados por reservas como servicios pausados y mantiene la validación de bloqueos semanales desde la base de datos.
+
+No ejecutes estas migraciones a ciegas. Antes, comprueba el historial real de migraciones de Supabase y confirma que existen las tablas y funciones previas requeridas. La aplicación de estas migraciones en Supabase es un paso manual separado de los commits de GitHub.
+- `0024_business_update_requires_active_subscription.sql`: elimina la política permisiva que permitía a un dueño modificar campos del negocio incluso con la prueba/suscripción vencida. La consulta del negocio propio se mantiene para permitir el flujo de cuenta pausada.
+- `0025_harden_public_booking_rpcs.sql`: endurece el `search_path` de las funciones privilegiadas, evita que una reserva pública sobrescriba nombre o RUT de un cliente existente y elimina el motivo interno de los bloqueos semanales de la respuesta pública.
+- `0026_internal_and_platform_admin_roles.sql`: incorpora cuentas internas permanentes sin vencer el periodo y mantiene el aislamiento por negocio. La estructura de administración global queda reservada para una etapa futura y no es necesaria para las pruebas.
+
+## Experiencia de producto recuperada y onboarding
+- Se restaura la portada con los nueve rubros admitidos por el registro.
+- El carrusel inferior presenta nueve ejemplos de solicitudes, con un mensaje específico para cada rubro.
+- La demo interactiva `/demo` permite probar los nueve rubros con servicios, reservas ficticias y mensajes personalizados.
+- La guía de inicio ahora es interactiva: navegación por pasos, avance marcado, ejemplos visuales de agenda/servicios/horarios/reservas/clientes, recomendaciones para los nueve rubros, preguntas frecuentes desplegables, accesos directos a cada sección y contacto directo por WhatsApp. Se presenta una vez en su nueva versión y el botón **Tutorial** permite repetirla.
+- `0025_harden_public_booking_rpcs.sql`: endurece el `search_path` de las funciones privilegiadas, evita que una reserva pública sobrescriba nombre o RUT de un cliente existente, y elimina el motivo interno de los bloqueos semanales del payload público.
+
+
+## Cuenta interna de pruebas
+
+La migración 0026 habilita el estado `internal` para mantener un negocio de pruebas sin vencimiento, conservando el aislamiento de sus propios datos. Para asignarlo o verificarlo consulta `supabase/ADMIN_SETUP.md`. La ruta `/admin` redirige al panel habitual: no se necesita un panel global para probar la agenda.
+
+
+## Seguridad, facturación y notificaciones (rama de preparación de salida)
+
+- La migración incremental `0028_billing_account_whatsapp.sql` añade idempotencia para pagos confirmados, preferencias de avisos por WhatsApp y estados de entrega.
+- El checkout usa la API de Suscripciones de Mercado Pago para crear una suscripción pendiente asociada al ID del negocio. El acceso no se habilita al volver del checkout; solo se activa después de que el webhook verifica un pago aprobado.
+- `supabase/SECURITY_RLS_TEST.sql` contiene una prueba de aislamiento entre dos negocios para ejecutar con dos usuarios de prueba.
+- `/dashboard/configuracion` permite definir el número de WhatsApp destino y el consentimiento de avisos.
+- `/cuenta/eliminar` requiere contraseña y confirmación expresa. El servidor cancela la suscripción vinculada, limpia los archivos del bucket de logos y elimina el usuario Auth con sus datos asociados.
+- `supabase/LAUNCH_READINESS.md` contiene los pasos manuales para completar credenciales, webhooks, plantilla de WhatsApp y pruebas de salida.
+
+Las integraciones externas permanecen deshabilitadas hasta completar la configuración de secretos y credenciales en Vercel y los respectivos paneles de Mercado Pago y Meta.
