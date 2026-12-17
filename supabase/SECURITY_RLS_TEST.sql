@@ -239,6 +239,7 @@ select
   case
     when expected = '0' and visible_rows = 0 then 'PASS'
     when expected = '>= 1' and visible_rows >= 1 then 'PASS'
+    when expected = '1' and visible_rows = 1 then 'PASS'
     else 'REVIEW'
   end as result
 from pg_temp.fm_rls_test_results
