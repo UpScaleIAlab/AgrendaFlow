@@ -128,6 +128,48 @@ select 'RedSaludS', 'other_referral_credits_visible', count(*)::bigint, '0'
 from public.business_referral_credits
 where referrer_business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
 
+-- No-op UPDATEs: own records should be writable; the other tenant's records
+-- must be filtered by RLS. The selected columns have no data-changing value.
+with changed as (
+  update public.appointments
+     set notes = notes
+   where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+  returning id
+)
+insert into pg_temp.fm_rls_test_results
+select 'RedSaludS', 'own_appointments_update', count(*)::bigint, '>= 1'
+from changed;
+
+with changed as (
+  update public.appointments
+     set notes = notes
+   where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+  returning id
+)
+insert into pg_temp.fm_rls_test_results
+select 'RedSaludS', 'other_appointments_update', count(*)::bigint, '0'
+from changed;
+
+with changed as (
+  update public.businesses
+     set phone = phone
+   where id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+  returning id
+)
+insert into pg_temp.fm_rls_test_results
+select 'RedSaludS', 'own_business_update', count(*)::bigint, '>= 1'
+from changed;
+
+with changed as (
+  update public.businesses
+     set phone = phone
+   where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+  returning id
+)
+insert into pg_temp.fm_rls_test_results
+select 'RedSaludS', 'other_business_update', count(*)::bigint, '0'
+from changed;
+
 reset role;
 
 -- =========================
@@ -203,6 +245,47 @@ union all
 select 'Barberia Elite', 'other_referral_credits_visible', count(*)::bigint, '0'
 from public.business_referral_credits
 where referrer_business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
+
+-- No-op UPDATEs in the opposite direction.
+with changed as (
+  update public.appointments
+     set notes = notes
+   where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+  returning id
+)
+insert into pg_temp.fm_rls_test_results
+select 'Barberia Elite', 'own_appointments_update', count(*)::bigint, '>= 1'
+from changed;
+
+with changed as (
+  update public.appointments
+     set notes = notes
+   where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+  returning id
+)
+insert into pg_temp.fm_rls_test_results
+select 'Barberia Elite', 'other_appointments_update', count(*)::bigint, '0'
+from changed;
+
+with changed as (
+  update public.businesses
+     set phone = phone
+   where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+  returning id
+)
+insert into pg_temp.fm_rls_test_results
+select 'Barberia Elite', 'own_business_update', count(*)::bigint, '>= 1'
+from changed;
+
+with changed as (
+  update public.businesses
+     set phone = phone
+   where id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+  returning id
+)
+insert into pg_temp.fm_rls_test_results
+select 'Barberia Elite', 'other_business_update', count(*)::bigint, '0'
+from changed;
 
 reset role;
 
