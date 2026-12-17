@@ -72,7 +72,7 @@ export default function BookingPage(){
   try{
    const startsAt=new Date(`${date}T${time}:00`).toISOString();
    const supabase=createClient();
-   const {data:appointmentId,error:bookingError}=await supabase.rpc('create_public_appointment',{
+   const {data:bookingResult,error:bookingError}=await supabase.rpc('create_public_appointment_with_notification_token',{
     p_slug:params.slug,
     p_service_id:service.id,
     p_starts_at:startsAt,
@@ -81,6 +81,9 @@ export default function BookingPage(){
     p_rut:publicData.business.sector==='health'?rut.trim():null,
     p_notes:notes.trim()||null
    });
+   const bookingPayload = bookingResult as {appointment_id?:string;notification_token?:string}|null;
+   const appointmentId = bookingPayload?.appointment_id;
+   const notificationToken = bookingPayload?.notification_token;
    if(bookingError){
     await loadAvailability();
     setError(bookingError.message.toLowerCase().includes('ocupado')?'Alguien acaba de reservar esa hora. Selecciona otra disponible.':bookingError.message);
@@ -89,11 +92,11 @@ export default function BookingPage(){
    }
    // The booking is already saved. WhatsApp is an optional best-effort notification:
    // external provider failures must never undo or block the customer's reservation.
-   if (appointmentId) {
+   if (appointmentId && notificationToken) {
     void fetch('/api/notifications/whatsapp/booking', {
      method:'POST',
      headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({appointmentId})
+     body:JSON.stringify({appointmentId,notificationToken})
     }).catch(error=>console.error('No se pudo iniciar el aviso de WhatsApp',error));
    }
    await loadAvailability();
