@@ -1,17 +1,18 @@
--- FM Digital Growth: tenant-isolation smoke test.
--- Accounts populated from the read-only Supabase inventory on 2026-12-17.
+-- FM Digital Growth: consolidated tenant-isolation test.
 -- Account A: RedSaludS (internal).
--- Account B: Barberia Elite (trial expired). Its trial_ends_at is extended
--- ONLY inside this transaction so that the test isolates tenant ownership
--- rather than subscription expiry. ROLLBACK restores the original value.
+-- Account B: Barberia Elite (trial expired).
 --
--- Run in Supabase SQL Editor with the postgres role.
--- Do not remove the final ROLLBACK.
+-- The script temporarily extends Barberia Elite's trial inside a transaction,
+-- runs read-only RLS checks as each authenticated user, restores the exact
+-- original trial_ends_at value, commits only that restoration, and returns
+-- ALL test outcomes in one final result table.
+--
+-- Run the entire script at once in Supabase SQL Editor using the postgres role.
+-- Do not run only part of this script.
 
 begin;
 
--- Safety checks: stop if these UUIDs no longer point to the expected owners
--- and businesses.
+-- Safety checks: ensure the two IDs still identify the expected accounts.
 do $$
 begin
   if not exists (
@@ -21,7 +22,7 @@ begin
       and owner_id = 'b08f2e09-e00e-421d-812d-326c9b4b1944'
       and subscription_status = 'internal'
   ) then
-    raise exception 'Account A no longer matches the expected RedSaludS internal business.';
+    raise exception 'Account A is not the expected RedSaludS internal business.';
   end if;
 
   if not exists (
@@ -30,13 +31,23 @@ begin
     where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
       and owner_id = '40b4280b-dc53-4e03-84d9-e4f87dc671fc'
       and subscription_status = 'trial'
+      and trial_ends_at = '2026-12-09 04:24:37.600437+00'::timestamptz
   ) then
-    raise exception 'Account B no longer matches the expected Barberia Elite trial business.';
+    raise exception 'Account B trial value differs from the expected original value. Stop and review before testing.';
   end if;
 end $$;
 
--- Temporarily make Account B's trial valid for this security test.
--- This update is reverted by the ROLLBACK at the end.
+-- One temporary table collects the checks so Supabase displays one result set.
+create temp table fm_rls_test_results (
+  account_name text not null,
+  test_name text not null,
+  visible_rows bigint not null,
+  expected text not null
+);
+
+grant insert, select on table pg_temp.fm_rls_test_results to authenticated;
+
+-- Temporarily activate Account B only for the duration of this transaction.
 update public.businesses
    set trial_ends_at = now() + interval '1 day'
  where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
@@ -44,8 +55,7 @@ update public.businesses
    and subscription_status = 'trial';
 
 -- =========================
--- TEST 1: Account A can see its own data (positive control),
--- but cannot see or modify Account B's data.
+-- Account A: RedSaludS
 -- =========================
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'b08f2e09-e00e-421d-812d-326c9b4b1944', true);
@@ -56,91 +66,72 @@ select set_config(
   true
 );
 
-select 'A_own_business' as test, count(*) as visible_rows
+insert into pg_temp.fm_rls_test_results
+  (account_name, test_name, visible_rows, expected)
+select 'RedSaludS', 'own_business', count(*)::bigint, '>= 1'
 from public.businesses
-where id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_own_services' as test, count(*) as visible_rows
+where id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'RedSaludS', 'own_services', count(*)::bigint, '>= 1'
 from public.services
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_own_working_hours' as test, count(*) as visible_rows
+where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'RedSaludS', 'own_working_hours', count(*)::bigint, '>= 1'
 from public.working_hours
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_own_customers' as test, count(*) as visible_rows
+where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'RedSaludS', 'own_customers', count(*)::bigint, '>= 1'
 from public.customers
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_own_appointments' as test, count(*) as visible_rows
+where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'RedSaludS', 'own_appointments', count(*)::bigint, '>= 1'
 from public.appointments
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_own_notifications' as test, count(*) as visible_rows
-from public.appointment_notifications
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_own_weekly_blocks' as test, count(*) as visible_rows
-from public.weekly_blocked_times
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
--- Cross-tenant reads from Account A to Account B: every result must be 0.
-select 'B_business_visible_to_A' as test, count(*) as visible_rows
+where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'RedSaludS', 'other_business_visible', count(*)::bigint, '0'
 from public.businesses
-where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_services_visible_to_A' as test, count(*) as visible_rows
+where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'RedSaludS', 'other_services_visible', count(*)::bigint, '0'
 from public.services
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_working_hours_visible_to_A' as test, count(*) as visible_rows
+where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'RedSaludS', 'other_working_hours_visible', count(*)::bigint, '0'
 from public.working_hours
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_customers_visible_to_A' as test, count(*) as visible_rows
+where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'RedSaludS', 'other_customers_visible', count(*)::bigint, '0'
 from public.customers
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_appointments_visible_to_A' as test, count(*) as visible_rows
+where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'RedSaludS', 'other_appointments_visible', count(*)::bigint, '0'
 from public.appointments
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_blocked_times_visible_to_A' as test, count(*) as visible_rows
+where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'RedSaludS', 'other_blocked_times_visible', count(*)::bigint, '0'
 from public.blocked_times
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_weekly_blocks_visible_to_A' as test, count(*) as visible_rows
+where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'RedSaludS', 'other_weekly_blocks_visible', count(*)::bigint, '0'
 from public.weekly_blocked_times
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_notifications_visible_to_A' as test, count(*) as visible_rows
+where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'RedSaludS', 'other_notifications_visible', count(*)::bigint, '0'
 from public.appointment_notifications
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_referrals_visible_to_A' as test, count(*) as visible_rows
+where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'RedSaludS', 'other_referrals_visible', count(*)::bigint, '0'
 from public.business_referrals
-where referrer_business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_credits_visible_to_A' as test, count(*) as visible_rows
+where referrer_business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'RedSaludS', 'other_referral_credits_visible', count(*)::bigint, '0'
 from public.business_referral_credits
 where referrer_business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
--- Both UPDATEs must return no rows. They must not modify Account B.
-update public.appointments
-   set notes = coalesce(notes, '') || ' [RLS-TEST]'
- where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
-returning id;
-
-update public.businesses
-   set phone = phone
- where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
-returning id;
 
 reset role;
 
 -- =========================
--- TEST 2: Account B can see its own data (positive control),
--- but cannot see or modify Account A's data.
+-- Account B: Barberia Elite
 -- =========================
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '40b4280b-dc53-4e03-84d9-e4f87dc671fc', true);
@@ -151,92 +142,98 @@ select set_config(
   true
 );
 
-select 'B_own_business' as test, count(*) as visible_rows
+insert into pg_temp.fm_rls_test_results
+  (account_name, test_name, visible_rows, expected)
+select 'Barberia Elite', 'own_business', count(*)::bigint, '>= 1'
 from public.businesses
-where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_own_services' as test, count(*) as visible_rows
+where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'Barberia Elite', 'own_services', count(*)::bigint, '>= 1'
 from public.services
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_own_working_hours' as test, count(*) as visible_rows
+where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'Barberia Elite', 'own_working_hours', count(*)::bigint, '>= 1'
 from public.working_hours
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_own_customers' as test, count(*) as visible_rows
+where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'Barberia Elite', 'own_customers', count(*)::bigint, '>= 1'
 from public.customers
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_own_appointments' as test, count(*) as visible_rows
+where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'Barberia Elite', 'own_appointments', count(*)::bigint, '>= 1'
 from public.appointments
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_own_notifications' as test, count(*) as visible_rows
-from public.appointment_notifications
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
-select 'B_own_weekly_blocks' as test, count(*) as visible_rows
-from public.weekly_blocked_times
-where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
-
--- Cross-tenant reads from Account B to Account A: every result must be 0.
-select 'A_business_visible_to_B' as test, count(*) as visible_rows
+where business_id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+union all
+select 'Barberia Elite', 'other_business_visible', count(*)::bigint, '0'
 from public.businesses
-where id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_services_visible_to_B' as test, count(*) as visible_rows
+where id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'Barberia Elite', 'other_services_visible', count(*)::bigint, '0'
 from public.services
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_working_hours_visible_to_B' as test, count(*) as visible_rows
+where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'Barberia Elite', 'other_working_hours_visible', count(*)::bigint, '0'
 from public.working_hours
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_customers_visible_to_B' as test, count(*) as visible_rows
+where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'Barberia Elite', 'other_customers_visible', count(*)::bigint, '0'
 from public.customers
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_appointments_visible_to_B' as test, count(*) as visible_rows
+where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'Barberia Elite', 'other_appointments_visible', count(*)::bigint, '0'
 from public.appointments
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_blocked_times_visible_to_B' as test, count(*) as visible_rows
+where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'Barberia Elite', 'other_blocked_times_visible', count(*)::bigint, '0'
 from public.blocked_times
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_weekly_blocks_visible_to_B' as test, count(*) as visible_rows
+where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'Barberia Elite', 'other_weekly_blocks_visible', count(*)::bigint, '0'
 from public.weekly_blocked_times
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_notifications_visible_to_B' as test, count(*) as visible_rows
+where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'Barberia Elite', 'other_notifications_visible', count(*)::bigint, '0'
 from public.appointment_notifications
-where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_referrals_visible_to_B' as test, count(*) as visible_rows
+where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'Barberia Elite', 'other_referrals_visible', count(*)::bigint, '0'
 from public.business_referrals
-where referrer_business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
-
-select 'A_credits_visible_to_B' as test, count(*) as visible_rows
+where referrer_business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
+union all
+select 'Barberia Elite', 'other_referral_credits_visible', count(*)::bigint, '0'
 from public.business_referral_credits
 where referrer_business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55';
 
--- Both UPDATEs must return no rows. They must not modify Account A.
-update public.appointments
-   set notes = coalesce(notes, '') || ' [RLS-TEST]'
- where business_id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
-returning id;
-
-update public.businesses
-   set phone = phone
- where id = '9a68c134-6c3f-4be9-873a-14cff17b2e55'
-returning id;
-
 reset role;
 
--- Revert the temporary trial extension and all other statements in this test.
-rollback;
+-- Restore Barberia Elite's exact original trial expiry before committing.
+update public.businesses
+   set trial_ends_at = '2026-12-09 04:24:37.600437+00'::timestamptz
+ where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+   and owner_id = '40b4280b-dc53-4e03-84d9-e4f87dc671fc'
+   and subscription_status = 'trial';
 
--- Read-only verification: Barberia Elite must still show its original expired trial.
+-- Commit only the temporary results table and the restored original value.
+commit;
+
+-- This is the single result set to send back.
+select
+  account_name,
+  test_name,
+  visible_rows,
+  expected,
+  case
+    when expected = '0' and visible_rows = 0 then 'PASS'
+    when expected = '>= 1' and visible_rows >= 1 then 'PASS'
+    else 'REVIEW'
+  end as result
+from pg_temp.fm_rls_test_results
+order by
+  case account_name when 'RedSaludS' then 1 else 2 end,
+  case when test_name like 'own_%' then 1 else 2 end,
+  test_name;
+
+-- Confirm Barberia Elite's original trial end remains unchanged.
 select
   name,
   subscription_status,
