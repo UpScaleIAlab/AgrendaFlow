@@ -213,6 +213,20 @@ update public.businesses
    and owner_id = '40b4280b-dc53-4e03-84d9-e4f87dc671fc'
    and subscription_status = 'trial';
 
+-- Record that the original trial end was restored.
+insert into pg_temp.fm_rls_test_results
+  (account_name, test_name, visible_rows, expected)
+select
+  'System',
+  'barberia_trial_restored',
+  count(*)::bigint,
+  '1'
+from public.businesses
+where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b'
+  and owner_id = '40b4280b-dc53-4e03-84d9-e4f87dc671fc'
+  and subscription_status = 'trial'
+  and trial_ends_at = '2026-12-09 04:24:37.600437+00'::timestamptz;
+
 -- Commit only the temporary results table and the restored original value.
 commit;
 
@@ -232,11 +246,3 @@ order by
   case account_name when 'RedSaludS' then 1 else 2 end,
   case when test_name like 'own_%' then 1 else 2 end,
   test_name;
-
--- Confirm Barberia Elite's original trial end remains unchanged.
-select
-  name,
-  subscription_status,
-  trial_ends_at
-from public.businesses
-where id = 'a1d1cc13-a291-43f7-95a2-700216449a5b';
