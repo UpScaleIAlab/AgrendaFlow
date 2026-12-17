@@ -106,6 +106,10 @@ export default function BookingPage(){
         body:JSON.stringify({appointmentId,notificationToken})
        });
        const result = await response.json().catch(()=>({}));
+       if (response.status === 202 && result.reason === 'already_claimed_or_not_retryable') {
+        console.warn('El aviso WhatsApp está en procesamiento; se comprobará nuevamente más adelante.');
+        continue;
+       }
        if (response.ok || ![500,502,503,504].includes(response.status)) return;
        console.warn('Aviso WhatsApp pendiente de reintento:', result.reason || response.status);
       } catch (notificationError) {
