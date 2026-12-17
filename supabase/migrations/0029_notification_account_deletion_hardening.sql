@@ -75,11 +75,9 @@ begin
 end;
 $function$;
 
--- Clients may only create public bookings through the token-issuing wrapper.
-revoke all on function public.create_public_appointment(
-  text, uuid, timestamp with time zone, text, text, text, text
-) from public, anon, authenticated;
-
+-- The previous public booking RPC remains available for already-deployed
+-- application versions. It creates a booking but does not issue WhatsApp
+-- authorization; the updated client uses the signed-token wrapper below.
 revoke all on function public.create_public_appointment_with_notification_token(
   text, uuid, timestamp with time zone, text, text, text, text
 ) from public, anon, authenticated;
