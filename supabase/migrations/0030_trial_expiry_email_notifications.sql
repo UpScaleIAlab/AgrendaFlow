@@ -61,11 +61,12 @@ begin
   from public.businesses b
   cross join lateral (
     select 'last_day'::text as notification_type
-     where b.trial_ends_at > p_now
-       and b.trial_ends_at <= p_now + interval '24 hours'
+     where (b.trial_ends_at at time zone 'America/Santiago')::date =
+       (p_now at time zone 'America/Santiago')::date + 1
     union all
     select 'expired'::text as notification_type
-     where b.trial_ends_at <= p_now
+     where (b.trial_ends_at at time zone 'America/Santiago')::date =
+       (p_now at time zone 'America/Santiago')::date
   ) due
   where b.subscription_status = 'trial'
     and b.trial_ends_at is not null
@@ -80,7 +81,11 @@ begin
      and n.status in ('pending', 'failed')
      and (
        b.subscription_status <> 'trial'
-       or (n.notification_type = 'last_day' and b.trial_ends_at <= p_now)
+       or (
+         n.notification_type = 'last_day'
+         and (b.trial_ends_at at time zone 'America/Santiago')::date <=
+           (p_now at time zone 'America/Santiago')::date
+       )
      );
 
   return query
@@ -100,12 +105,13 @@ begin
        and (
          (
            n.notification_type = 'last_day'
-           and b.trial_ends_at > p_now
-           and b.trial_ends_at <= p_now + interval '24 hours'
+           and (b.trial_ends_at at time zone 'America/Santiago')::date =
+             (p_now at time zone 'America/Santiago')::date + 1
          )
          or (
            n.notification_type = 'expired'
-           and b.trial_ends_at <= p_now
+           and (b.trial_ends_at at time zone 'America/Santiago')::date =
+             (p_now at time zone 'America/Santiago')::date
          )
        )
      order by n.created_at asc
