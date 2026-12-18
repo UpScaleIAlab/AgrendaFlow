@@ -163,7 +163,7 @@ grant execute on function public.agendaflow_claim_whatsapp_notification(uuid, te
 -- No FK is intentional: this record must survive deletion of the Auth user
 -- and business. Completed jobs are anonymized by clearing owner/business IDs.
 create table if not exists public.account_deletion_jobs (
-  id uuid primary key default public.gen_random_uuid(),
+  id uuid primary key default pg_catalog.gen_random_uuid(),
   owner_id uuid,
   business_id uuid,
   subscription_status text,
