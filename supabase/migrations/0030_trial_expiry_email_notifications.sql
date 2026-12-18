@@ -78,7 +78,13 @@ begin
          updated_at = p_now
     from public.businesses b
    where b.id = n.business_id
-     and n.status in ('pending', 'failed')
+     and (
+       n.status in ('pending', 'failed')
+       or (
+         n.status = 'processing'
+         and n.updated_at < p_now - interval '30 minutes'
+       )
+     )
      and (
        b.subscription_status <> 'trial'
        or (n.notification_type = 'last_day' and b.trial_ends_at <= p_now)
