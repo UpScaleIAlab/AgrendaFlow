@@ -18,23 +18,12 @@ FM Digital Growth, desarrollado por FM Digital, ofrece una agenda profesional pa
 ## Estado de esta entrega
 El registro y login se conectan a Supabase Auth. Los nuevos registros crean un negocio con rubro y fechas de prueba de 15 días. La agenda autenticada carga y sincroniza servicios, horarios, bloqueos y reservas con Supabase. El formulario público obtiene los servicios y la disponibilidad mediante una función RPC que no expone datos personales. La creación de reservas públicas utiliza una función transaccional que valida horarios, bloqueos y solapamientos, y guarda el cliente y la reserva. El panel actualiza las reservas periódicamente.
 
-La demo interactiva usa datos ficticios en el navegador y no modifica cuentas reales. La migración 0008 aplica el vencimiento de prueba en RLS y en operaciones de base de datos; el panel redirige a una pantalla de cuenta pausada. La suscripción de pago y el webhook de Mercado Pago todavía no están integrados. Antes de producción aún deben probarse RLS y el flujo completo con dos cuentas/dispositivos distintos, además de revisar los ajustes de Auth, CAPTCHA, copias de seguridad y despliegue.
+La demo interactiva usa datos ficticios en el navegador y no modifica cuentas reales. La migración 0008 aplica el vencimiento de prueba en RLS y en operaciones de base de datos; el panel redirige a una pantalla de cuenta pausada. El checkout mensual de CLP 7.990 y el webhook de Mercado Pago están integrados: el acceso solo se activa cuando el backend verifica un pago aprobado. La migración 0030 y Vercel Schedules preparan dos avisos por correo: el día 14 (queda un día) y el día 15 (prueba finalizada). La eliminación de cuenta cancela primero la suscripción vinculada y elimina los datos de negocio y el usuario Auth. Antes de producción aún deben probarse RLS, pagos, correos y eliminación con cuentas de prueba.
 
 ## Configuración
 1. Crea un proyecto Supabase.
 2. Copia `.env.example` a `.env.local` y completa `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-3. Ejecuta las migraciones en orden desde Supabase SQL Editor:
-   - `0001_agendaflow_schema.sql`
-   - `0002_business_sector_signup.sql`
-   - `0003_business_trial_period.sql`
-   - `0004_public_booking_availability.sql`
-   - `0005_appointment_integrity.sql`
-   - `0006_booking_lock_consistency.sql`
-   - `0007_authenticated_table_permissions.sql`
-   - `0008_trial_access_security.sql`
-   - `0009_rls_tenant_hardening.sql`
-   - `0009_trial_period_fifteen_days.sql`
-   - `0010_trial_signup_fifteen_days.sql`
+3. Ejecuta los archivos SQL de `supabase/migrations` en orden numérico desde Supabase SQL Editor. Esta rama contiene migraciones desde `0001` hasta `0018` y luego desde `0022` hasta `0030`; no existen archivos `0019`, `0020` ni `0021`. Antes de ejecutar, contrasta cada cambio con el esquema real para no repetir migraciones aplicadas manualmente. Para estas mejoras, las migraciones `0028_billing_account_whatsapp.sql`, `0029_notification_account_deletion_hardening.sql` y `0030_trial_expiry_email_notifications.sql` deben quedar aplicadas en ese orden, junto con sus dependencias anteriores.
 4. En Authentication > URL Configuration configura la URL local y la de producción.
 5. Ejecuta `npm install` y `npm run dev`.
 
@@ -78,10 +67,12 @@ La migración 0026 habilita el estado `internal` para mantener un negocio de pru
 ## Seguridad, facturación y notificaciones (rama de preparación de salida)
 
 - La migración incremental `0028_billing_account_whatsapp.sql` añade idempotencia para pagos confirmados, preferencias de avisos por WhatsApp y estados de entrega.
+- `0029_notification_account_deletion_hardening.sql` crea el registro reanudable de eliminación de cuentas y endurece la autorización de avisos.
+- `0030_trial_expiry_email_notifications.sql` crea una bandeja de salida idempotente para los correos de vencimiento de prueba.
 - El checkout usa la API de Suscripciones de Mercado Pago para crear una suscripción pendiente asociada al ID del negocio. El acceso no se habilita al volver del checkout; solo se activa después de que el webhook verifica un pago aprobado.
 - `supabase/SECURITY_RLS_TEST.sql` contiene una prueba de aislamiento entre dos negocios para ejecutar con dos usuarios de prueba.
 - `/dashboard/configuracion` permite definir el número de WhatsApp destino y el consentimiento de avisos.
 - `/cuenta/eliminar` requiere contraseña y confirmación expresa. El servidor cancela la suscripción vinculada, limpia los archivos del bucket de logos y elimina el usuario Auth con sus datos asociados.
 - `supabase/LAUNCH_READINESS.md` contiene los pasos manuales para completar credenciales, webhooks, plantilla de WhatsApp y pruebas de salida.
 
-Las integraciones externas permanecen deshabilitadas hasta completar la configuración de secretos y credenciales en Vercel y los respectivos paneles de Mercado Pago y Meta.
+Las integraciones externas permanecen deshabilitadas hasta completar la configuración de secretos y credenciales en Vercel y los respectivos paneles de Mercado Pago y Meta. Para los correos de prueba configura `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (remitente verificado en Resend) y `CRON_SECRET` en Vercel. El schedule diario invoca `/api/cron/trial-notifications` a las 09:00 de `America/Santiago`.
