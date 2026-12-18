@@ -35,7 +35,7 @@ create or replace function public.create_public_appointment_with_notification_to
 returns jsonb
 language plpgsql
 security definer
-set search_path = pg_catalog, public, pg_temp
+set search_path = pg_catalog, extensions, public, pg_temp
 as $function$
 declare
   v_appointment_id uuid;
@@ -52,9 +52,9 @@ begin
     p_notes
   );
 
-  v_notification_token := encode(public.gen_random_bytes(32), 'hex');
+  v_notification_token := encode(gen_random_bytes(32), 'hex');
   v_token_hash := encode(
-    public.digest(convert_to(v_notification_token, 'UTF8'), 'sha256'),
+    digest(convert_to(v_notification_token, 'UTF8'), 'sha256'),
     'hex'
   );
 
@@ -96,7 +96,7 @@ create or replace function public.agendaflow_claim_whatsapp_notification(
 returns jsonb
 language plpgsql
 security definer
-set search_path = pg_catalog, public, pg_temp
+set search_path = pg_catalog, extensions, public, pg_temp
 as $function$
 declare
   v_result jsonb;
@@ -115,7 +115,7 @@ begin
   end if;
 
   v_token_hash := encode(
-    public.digest(convert_to(p_notification_token, 'UTF8'), 'sha256'),
+    digest(convert_to(p_notification_token, 'UTF8'), 'sha256'),
     'hex'
   );
 
@@ -197,7 +197,7 @@ create or replace function public.agendaflow_delete_business_data(
 returns boolean
 language plpgsql
 security definer
-set search_path = pg_catalog, public, pg_temp
+set search_path = pg_catalog, extensions, public, pg_temp
 as $function$
 declare
   v_owner_id uuid;
