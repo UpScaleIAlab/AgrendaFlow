@@ -240,7 +240,7 @@ export async function POST(request: Request) {
       .eq('id', job.id);
 
     if (error) console.error('Could not persist account deletion failure state:', error.message);
-    return NextResponse.json({ error, stage, resumable: true }, { status });
+    return NextResponse.json({ error: message, stage, resumable: true }, { status });
   };
 
   // Stage 1: cancel recurring billing and verify the provider's stored status.
