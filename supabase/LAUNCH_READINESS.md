@@ -16,11 +16,21 @@ Este documento registra lo que ya está preparado en la rama y los pasos externo
 
 ## 1. Supabase
 
-Ejecutar una sola vez en SQL Editor:
+Ejecutar en SQL Editor solo las migraciones que aún no estén aplicadas, respetando sus dependencias. El tramo de endurecimiento, pagos, eliminación y avisos contiene:
 
 ```
+supabase/migrations/0022_public_booking_access_and_weekly_blocks.sql
+supabase/migrations/0023_preserve_service_history.sql
+supabase/migrations/0024_business_update_requires_active_subscription.sql
+supabase/migrations/0025_harden_public_booking_rpcs.sql
+supabase/migrations/0026_internal_and_platform_admin_roles.sql
+supabase/migrations/0027_referral_program.sql
 supabase/migrations/0028_billing_account_whatsapp.sql
+supabase/migrations/0029_notification_account_deletion_hardening.sql
+supabase/migrations/0030_trial_expiry_email_notifications.sql
 ```
+
+No ejecutes una migración si sus cambios ya están presentes en la base. Compara antes el esquema real con cada archivo; parte de esta configuración se pudo aplicar manualmente y no se debe asumir que existe el historial de Supabase CLI.
 
 Luego comprobar que existen:
 - `businesses.mp_last_payment_id`
