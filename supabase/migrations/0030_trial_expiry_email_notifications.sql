@@ -61,12 +61,12 @@ begin
   from public.businesses b
   cross join lateral (
     select 'last_day'::text as notification_type
-     where (b.trial_ends_at at time zone 'America/Santiago')::date =
-       (p_now at time zone 'America/Santiago')::date + 1
+     where b.trial_ends_at > p_now
+       and b.trial_ends_at <= p_now + interval '24 hours'
     union all
     select 'expired'::text as notification_type
-     where (b.trial_ends_at at time zone 'America/Santiago')::date =
-       (p_now at time zone 'America/Santiago')::date
+     where b.trial_ends_at <= p_now
+       and b.trial_ends_at > p_now - interval '1 hour'
   ) due
   where b.subscription_status = 'trial'
     and b.trial_ends_at is not null
@@ -74,17 +74,17 @@ begin
 
   update public.business_trial_notifications n
      set status = 'skipped',
-         last_error_code = 'trial_no_longer_eligible',
+         last_error_code = 'trial_notice_window_closed_or_ineligible',
          updated_at = p_now
     from public.businesses b
    where b.id = n.business_id
      and n.status in ('pending', 'failed')
      and (
        b.subscription_status <> 'trial'
+       or (n.notification_type = 'last_day' and b.trial_ends_at <= p_now)
        or (
-         n.notification_type = 'last_day'
-         and (b.trial_ends_at at time zone 'America/Santiago')::date <=
-           (p_now at time zone 'America/Santiago')::date
+         n.notification_type = 'expired'
+         and b.trial_ends_at <= p_now - interval '1 hour'
        )
      );
 
@@ -105,13 +105,14 @@ begin
        and (
          (
            n.notification_type = 'last_day'
-           and (b.trial_ends_at at time zone 'America/Santiago')::date =
-             (p_now at time zone 'America/Santiago')::date + 1
+           and b.trial_ends_at > p_now
+           and b.trial_ends_at <= p_now + interval '24 hours'
          )
          or (
            n.notification_type = 'expired'
-           and (b.trial_ends_at at time zone 'America/Santiago')::date =
-             (p_now at time zone 'America/Santiago')::date
+           and b.trial_ends_at <= p_now
+           and b.trial_ends_at > p_now - interval '1 hour'
+           and n.created_at > p_now - interval '1 hour'
          )
        )
      order by n.created_at asc
