@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "fm-digital-growth-trial-notifications": {
+      "schedule": "0 9 * * *",
+      "timezone": "America/Santiago",
+      "path": "/api/cron/trial-notifications",
+      "requestMethod": "POST"
+    }
+  }
+}
