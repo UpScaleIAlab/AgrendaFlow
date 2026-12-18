@@ -2,7 +2,7 @@
 begin;
 
 create table if not exists public.business_trial_notifications (
-  id uuid primary key default public.gen_random_uuid(),
+  id uuid primary key default pg_catalog.gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,
   notification_type text not null
     check (notification_type in ('last_day', 'expired')),
