@@ -124,7 +124,10 @@ export async function POST(request: Request) {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const resendApiKey = process.env.RESEND_API_KEY;
   const resendFrom = process.env.RESEND_FROM_EMAIL;
-  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.fmdigitalgrowth.cl';
+  const configuredSiteUrl =
+    process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL
+      ? 'https://' + process.env.VERCEL_URL
+      : process.env.NEXT_PUBLIC_SITE_URL || 'https://www.fmdigitalgrowth.cl';
 
   if (!supabaseUrl || !serviceRoleKey || !resendApiKey || !resendFrom) {
     return NextResponse.json(
