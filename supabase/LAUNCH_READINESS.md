@@ -133,14 +133,14 @@ Documentación:
 ## 5. Avisos de vencimiento de prueba por correo
 
 La migración 0030 y la ruta `/api/cron/trial-notifications` gestionan los avisos con una bandeja de salida persistente:
-- Día 14: correo que informa que queda un día de prueba y ofrece continuidad por $7.990 CLP mensuales.
-- Día 15: correo que informa que la prueba terminó, que la agenda está pausada y que puede activarse la suscripción mediante Mercado Pago.
+- Día 14 (fecha local de Chile): correo que informa que la prueba termina al día siguiente y ofrece continuidad por $7.990 CLP mensuales.
+- Día 15 (fecha local de vencimiento): correo que informa que ese día se cumple el plazo de prueba, indica la fecha/hora de término y permite activar la suscripción mediante Mercado Pago.
 - Los avisos solo se generan para negocios cuyo estado siga siendo `trial`. Si la cuenta pasa a `active` o `internal`, se omiten los avisos pendientes.
 - La combinación negocio/tipo de aviso es única; el backend registra estados y utiliza una clave de idempotencia al enviar con Resend.
 
 Vercel Schedules ejecuta el proceso una vez al día a las 09:00 de `America/Santiago` (con la ventana de ejecución propia del plan). Para activarlo, configura `RESEND_API_KEY`, `RESEND_FROM_EMAIL` y `CRON_SECRET` en el entorno Preview correspondiente y despliega esta rama. El remitente debe pertenecer al dominio verificado en Resend. La ruta rechaza llamadas sin el secreto.
 
-Para probarlo, usa un negocio de prueba dedicado y ajusta su `trial_ends_at` para que venza dentro de las próximas 24 horas; verifica el correo y el registro `sent`. Para el correo de término, usa otra cuenta de prueba cuyo `trial_ends_at` esté en el pasado y cuyo estado sea `trial`. No alteres fechas de cuentas reales.
+Para probarlo, usa un negocio de prueba dedicado y ajusta su `trial_ends_at` para que la fecha local de Chile sea mañana; ejecuta el endpoint y verifica el correo del día 14 y el registro `sent`. Para el día 15, usa otra cuenta de prueba cuya fecha local de `trial_ends_at` sea hoy y cuyo estado sea `trial`. La hora exacta de término se muestra en el correo; no alteres fechas de cuentas reales.
 
 ## 6. Eliminación de cuenta
 
