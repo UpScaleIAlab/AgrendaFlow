@@ -8,6 +8,8 @@ Este documento registra lo que ya está preparado en la rama y los pasos externo
 - El backend guarda el ID de la suscripción y evita crear varios checkouts pendientes para el mismo negocio.
 - El webhook no habilita una cuenta solamente porque Mercado Pago haya autorizado un medio de pago. Debe consultar el pago y verificar `status = approved`.
 - La migración 0028 incorpora protección contra webhooks repetidos, preferencias de WhatsApp y estado de entrega de notificaciones.
+- La migración 0029 agrega un proceso reanudable de eliminación de cuenta con checkpoints; la eliminación se detiene si no puede verificarse la cancelación de Mercado Pago.
+- La migración 0030 agrega una bandeja de salida idempotente para el aviso del día 14 y el aviso del día 15 de la prueba.
 - El flujo de eliminación exige contraseña y confirmación escrita, intenta cancelar la suscripción vinculada, elimina archivos de Storage y luego elimina el usuario de Supabase Auth.
 - La página de configuración permite guardar el número destino y el consentimiento para los avisos de nuevas reservas por WhatsApp.
 - La reserva pública intenta iniciar el aviso de WhatsApp después de guardar la cita. Un fallo del proveedor nunca revierte ni bloquea la reserva.
@@ -27,6 +29,9 @@ Luego comprobar que existen:
 - `appointment_notifications.whatsapp_status`
 - `public.agendaflow_apply_confirmed_subscription_payment(uuid,text,text,timestamptz)`
 - `public.business_subscription_payments` (registro único de pagos ya aplicados)
+- `public.account_deletion_jobs` (checkpoints y reintentos de eliminación)
+- `public.business_trial_notifications` (estado idempotente de cada aviso de prueba)
+- `public.agendaflow_claim_due_trial_notifications(timestamptz,integer)` (RPC exclusiva de `service_role`)
 
 La función de activación de pago está restringida a `service_role`. No debe llamarse desde el navegador.
 
@@ -50,6 +55,9 @@ Mantener estas variables solo del lado servidor:
 - `MERCADOPAGO_WEBHOOK_SECRET`
 - `WHATSAPP_ACCESS_TOKEN`
 - `WHATSAPP_PHONE_NUMBER_ID`
+- `RESEND_API_KEY`
+- `RESEND_FROM_EMAIL`
+- `CRON_SECRET`
 
 Configurar además:
 - `NEXT_PUBLIC_SITE_URL=https://www.fmdigitalgrowth.cl`
@@ -57,7 +65,7 @@ Configurar además:
 - `WHATSAPP_BOOKING_TEMPLATE_NAME=nueva_reserva`
 - `WHATSAPP_BOOKING_TEMPLATE_LANGUAGE=es_CL`
 
-No configurar tokens privados con el prefijo `NEXT_PUBLIC_`.
+No configurar tokens privados con el prefijo `NEXT_PUBLIC_`. `RESEND_FROM_EMAIL` debe usar un dominio verificado en Resend. `CRON_SECRET` debe ser un valor aleatorio de al menos 16 caracteres; Vercel lo envía en el encabezado `Authorization` del schedule.
 
 ## 3. Mercado Pago
 
@@ -112,7 +120,19 @@ Documentación:
 - https://www.postman.com/meta/whatsapp-business-platform/request/o65u5m5/send-message-template-text
 - https://developers.facebook.com/docs/graph-api/guides/versioning
 
-## 5. Eliminación de cuenta
+## 5. Avisos de vencimiento de prueba por correo
+
+La migración 0030 y la ruta `/api/cron/trial-notifications` gestionan los avisos con una bandeja de salida persistente:
+- Día 14: correo que informa que queda un día de prueba y ofrece continuidad por $7.990 CLP mensuales.
+- Día 15: correo que informa que la prueba terminó, que la agenda está pausada y que puede activarse la suscripción mediante Mercado Pago.
+- Los avisos solo se generan para negocios cuyo estado siga siendo `trial`. Si la cuenta pasa a `active` o `internal`, se omiten los avisos pendientes.
+- La combinación negocio/tipo de aviso es única; el backend registra estados y utiliza una clave de idempotencia al enviar con Resend.
+
+Vercel Schedules ejecuta el proceso una vez al día a las 09:00 de `America/Santiago` (con la ventana de ejecución propia del plan). Para activarlo, configura `RESEND_API_KEY`, `RESEND_FROM_EMAIL` y `CRON_SECRET` en el entorno Preview correspondiente y despliega esta rama. El remitente debe pertenecer al dominio verificado en Resend. La ruta rechaza llamadas sin el secreto.
+
+Para probarlo, usa un negocio de prueba dedicado y ajusta su `trial_ends_at` para que venza dentro de las próximas 24 horas; verifica el correo y el registro `sent`. Para el correo de término, usa otra cuenta de prueba cuyo `trial_ends_at` esté en el pasado y cuyo estado sea `trial`. No alteres fechas de cuentas reales.
+
+## 6. Eliminación de cuenta
 
 El flujo requiere:
 - Sesión válida.
@@ -127,15 +147,16 @@ Si existe una suscripción activa sin ID de Mercado Pago vinculado, la operació
 
 Prueba primero con una cuenta de prueba, nunca con una cuenta que contenga información que necesites conservar.
 
-## 6. Cierre antes de producción
+## 7. Cierre antes de producción
 
-- Aplicar migración 0028.
+- Aplicar las migraciones pendientes hasta 0030, respetando el orden y verificando sus dependencias.
 - Configurar variables en Preview con credenciales de prueba.
 - Ejecutar el script RLS con dos cuentas reales de prueba.
 - Probar alta, renovación, rechazo, cancelación y vuelta desde checkout.
 - Probar una reserva desde otro dispositivo.
 - Probar WhatsApp solo después de aprobar plantilla y configurar token.
-- Probar eliminación de una cuenta de prueba.
+- Probar eliminación de una cuenta de prueba sin datos que deban conservarse y verificar la cancelación recurrente en Mercado Pago cuando corresponda.
+- Probar los dos correos de vencimiento con negocios de prueba y confirmar que no se repitan.
 - Revisar móvil/desktop y tema claro/oscuro.
 - Resolver la dependencia entre PR #4 y PR #7 antes de fusionar.
 - No promover a producción hasta cerrar las pruebas de pago y borrado.
