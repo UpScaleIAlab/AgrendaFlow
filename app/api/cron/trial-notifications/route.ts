@@ -72,20 +72,19 @@ function emailContent(event: TrialNotification, actionUrl: string) {
   }
 
   return {
-    subject: 'Hoy termina tu prueba de FM Digital Growth',
+    subject: 'Tu prueba de FM Digital Growth finalizó',
     text: [
       'Hola, ' + (event.business_name || 'tu negocio') + '.',
-      'Hoy corresponde la fecha de término registrada de tu prueba gratuita de FM Digital Growth.',
-      'Al cumplirse el plazo, tu agenda quedará pausada. Si la hora de término ya pasó, tu agenda estará pausada.',
+      'Tu prueba gratuita de FM Digital Growth llegó a su fecha de término: ' + endDate + ' (hora de Chile).',
+      'Tu agenda está pausada. Para recuperar el acceso, activa la suscripción mensual de $7.990 CLP mediante Mercado Pago.',
       'Para recuperar el acceso, activa la suscripción mensual de $7.990 CLP mediante Mercado Pago.',
       'Tus datos permanecen guardados. No se eliminan automáticamente.',
       'Activa tu suscripción: ' + actionUrl,
     ].join('\n\n'),
     html:
       '<p>Hola, <strong>' + businessName + '</strong>.</p>' +
-      '<p>Hoy corresponde la fecha de término registrada de tu prueba gratuita de <strong>FM Digital Growth</strong>.</p>' +
-      '<p>Al cumplirse el plazo, tu agenda quedará pausada. Si la hora de término ya pasó, tu agenda estará pausada.</p>' +
-      '<p>Para recuperar el acceso, activa la suscripción mensual de <strong>$7.990 CLP</strong> mediante Mercado Pago.</p>' +
+      '<p>Tu prueba gratuita de <strong>FM Digital Growth</strong> llegó a su fecha de término: <strong>' + escapeHtml(endDate) + '</strong> (hora de Chile).</p>' +
+      '<p>Tu agenda está pausada. Para recuperar el acceso, activa la suscripción mensual de <strong>$7.990 CLP</strong> mediante Mercado Pago.</p>' +
       '<p>Tus datos permanecen guardados. No se eliminan automáticamente.</p>' +
       '<p><a href="' + escapeHtml(actionUrl) + '">Activar mi suscripción</a></p>' +
       '<p>FM Digital Growth · FM Digital</p>',
