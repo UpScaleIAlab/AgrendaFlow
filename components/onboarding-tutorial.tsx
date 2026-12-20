@@ -180,7 +180,7 @@ function TutorialDemo({ title, scenes }: { title: string; scenes: DemoScene[] })
   return (
     <section className="mt-4 overflow-hidden rounded-2xl border border-[#DDE7E2] bg-white p-3 shadow-sm sm:p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2 text-[10px] font-bold text-[#294553]"><Play size={13} className="text-[#397D78}"/>{title}</div>
+        <div className="flex min-w-0 items-center gap-2 text-[10px] font-bold text-[#294553]"><Play size={13} className="text-[#397D78]"/>{title}</div>
         <span className="shrink-0 rounded-full bg-[#EAF3EF] px-2 py-1 text-[8px] font-bold text-[#397D78]">Demostración guiada</span>
       </div>
       <div className="mt-3 rounded-xl bg-[#172B3A] p-3 text-white">
@@ -811,7 +811,7 @@ export function OnboardingTutorial({
 
               {step === 5 && (
                 <>
-                  <div className="flex items-center gap-2 text-[12px] font-bold text-[#172B3A]"><MessageCircle size={16} className="text-[#397D78}"/> Tu número para recibir avisos</div>
+                  <div className="flex items-center gap-2 text-[12px] font-bold text-[#172B3A]"><MessageCircle size={16} className="text-[#397D78]"/> Tu número para recibir avisos</div>
                   <div className="mt-3 rounded-xl border border-[#CFE2DA] bg-[#EAF3EF] p-3">
                     <p className="text-[10px] leading-5 text-[#365C55]"><strong>¿Qué número debes escribir?</strong> El WhatsApp donde tú, como responsable del negocio, quieres recibir las notificaciones. Por ejemplo, tu número personal o el teléfono del local.</p>
                     <p className="mt-2 text-[10px] leading-5 text-[#365C55]">No ingreses aquí el número de tus clientes. El mensaje saldrá desde el número central de FM Digital y llegará al número que registres.</p>
@@ -834,7 +834,7 @@ export function OnboardingTutorial({
 
               {step === 7 && (
                 <>
-                  <div className="flex items-center gap-2 text-[12px] font-bold text-[#172B3A]"><ShieldCheck size={16} className="text-[#397D78}"/> Tu cuenta y tus datos</div>
+                  <div className="flex items-center gap-2 text-[12px] font-bold text-[#172B3A]"><ShieldCheck size={16} className="text-[#397D78]"/> Tu cuenta y tus datos</div>
                   <p className="mt-2 text-[10px] leading-5 text-[#53666A]">Tú decides si quieres seguir utilizando FM Digital Growth. Si algún día deseas retirarte, desde Configuración puedes solicitar la eliminación de tu cuenta y de la información asociada.</p>
                   <div className="mt-3 rounded-xl border border-[#E8D5D0] bg-[#FDF5F3] p-3">
                     <div className="text-[10px] font-bold text-[#8F5148]">¿Qué se elimina?</div>
