@@ -51,10 +51,10 @@ function emailContent(event: TrialNotification, actionUrl: string) {
 
   if (event.notification_type === 'last_day') {
     return {
-      subject: 'Tu prueba de FM Digital Growth termina mañana',
+      subject: 'Tu prueba de FM Digital Growth está por terminar',
       text: [
         'Hola, ' + (event.business_name || 'tu negocio') + '.',
-        'Tu prueba gratuita de FM Digital Growth termina mañana.',
+        'Tu prueba gratuita de FM Digital Growth está en su último día. Quedan 24 horas o menos para que termine.',
         'La fecha de término registrada es ' + endDate + ' (hora de Chile).',
         'Puedes continuar con la suscripción mensual de $7.990 CLP.',
         'Al finalizar la prueba, la agenda se pausará, pero tus datos se conservarán.',
@@ -62,7 +62,7 @@ function emailContent(event: TrialNotification, actionUrl: string) {
       ].join('\n\n'),
       html:
         '<p>Hola, <strong>' + businessName + '</strong>.</p>' +
-        '<p>Tu prueba gratuita de <strong>FM Digital Growth</strong> termina mañana.</p>' +
+        '<p>Tu prueba gratuita de <strong>FM Digital Growth</strong> está en su último día. Quedan 24 horas o menos para que termine.</p>' +
         '<p>La fecha de término registrada es <strong>' + escapeHtml(endDate) + '</strong> (hora de Chile).</p>' +
         '<p>Puedes continuar con la suscripción mensual de <strong>$7.990 CLP</strong>.</p>' +
         '<p>Al finalizar la prueba, tu agenda se pausará, pero tus datos se conservarán.</p>' +
@@ -77,7 +77,6 @@ function emailContent(event: TrialNotification, actionUrl: string) {
       'Hola, ' + (event.business_name || 'tu negocio') + '.',
       'Tu prueba gratuita de FM Digital Growth llegó a su fecha de término: ' + endDate + ' (hora de Chile).',
       'Tu agenda está pausada. Para recuperar el acceso, activa la suscripción mensual de $7.990 CLP mediante Mercado Pago.',
-      'Para recuperar el acceso, activa la suscripción mensual de $7.990 CLP mediante Mercado Pago.',
       'Tus datos permanecen guardados. No se eliminan automáticamente.',
       'Activa tu suscripción: ' + actionUrl,
     ].join('\n\n'),
