@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft, ArrowRight, CalendarCheck, CalendarClock, Check, ChevronDown,
-  Clock3, Copy, MessageCircle, Phone, Plus, Scissors, Sparkles, Users, X,
+  Clock3, Copy, MessageCircle, Pause, Phone, Play, Plus, RotateCcw, Scissors, ShieldCheck, Sparkles, Users, X,
 } from 'lucide-react';
 import {
   buildWhatsAppContactHref, CALL_CONTACT_DISPLAY, CALL_CONTACT_HREF, WHATSAPP_CONTACT_DISPLAY,
@@ -105,19 +105,24 @@ const sectorTips: Record<TutorialSector, { services: string; schedule: string }>
 };
 
 const stepItems = [
-  { title: 'Tu agenda, en un solo lugar', short: 'Agenda', description: 'Aquí aparecen las solicitudes de tus clientes. Revisa qué está pendiente, confirmado o completado.', button: 'Abrir mi agenda', href: '/dashboard', task: 'Ya sé dónde revisar mis reservas.', icon: CalendarCheck },
-  { title: 'Agrega tu primer servicio', short: 'Servicios', description: 'Crea lo que ofreces, indica cuánto dura y define su precio. Lo guardaremos directamente en tu agenda.', button: 'Ir a Servicios', href: '/dashboard/servicios', task: 'Tengo al menos un servicio activo.', icon: Scissors },
-  { title: 'Configura horarios y bloqueos', short: 'Horarios', description: 'Define tus días de atención y bloquea horas en las que no recibirás reservas, como colación, trámites o descansos.', button: 'Abrir Horarios', href: '/dashboard/horarios', task: 'Entiendo cómo configurar mis horarios y bloqueos.', icon: CalendarClock },
-  { title: 'Gestiona las solicitudes', short: 'Reservas', description: 'Las nuevas reservas llegan como pendientes. Puedes confirmarlas, editarlas, completarlas o cancelarlas.', button: 'Ver reservas', href: '/dashboard', task: 'Sé cómo gestionar una reserva.', icon: Clock3 },
-  { title: 'Consulta tus clientes', short: 'Clientes', description: 'Revisa los datos de contacto y el historial de reservas de las personas que atienden en tu negocio.', button: 'Ver clientes', href: '/dashboard/clientes', task: 'Sé dónde consultar el historial.', icon: Users },
-  { title: 'Comparte tu enlace', short: 'Enlace', description: 'Tus clientes podrán ver tus servicios y horarios disponibles y solicitar una hora desde su teléfono.', button: 'Copiar enlace', href: '', task: 'Copié mi enlace de reservas.', icon: Copy },
+  { title: 'Conoce tu agenda', short: 'Agenda', description: 'Este es tu espacio de trabajo. Aquí revisarás las solicitudes y sabrás cuáles están pendientes, confirmadas o completadas.', button: 'Abrir mi agenda', href: '/dashboard', task: 'Ya sé dónde revisar mis reservas.', icon: CalendarCheck },
+  { title: 'Publica tus servicios', short: 'Servicios', description: 'Agrega cada servicio que ofreces. Escribe un nombre claro, cuánto dura y su precio. Solo los servicios activos aparecerán para reservar.', button: 'Ir a Servicios', href: '/dashboard/servicios', task: 'Tengo al menos un servicio activo.', icon: Scissors },
+  { title: 'Define cuándo atiendes', short: 'Horarios', description: 'Activa los días que trabajas y elige la hora de apertura y cierre. Después puedes bloquear colación, trámites o descansos.', button: 'Abrir Horarios', href: '/dashboard/horarios', task: 'Guardé mis días y horarios de atención.', icon: CalendarClock },
+  { title: 'Administra cada reserva', short: 'Reservas', description: 'Cuando un cliente solicita una hora, aparece como pendiente. Revisa los datos y confirma, edita o cancela la solicitud.', button: 'Ver reservas', href: '/dashboard', task: 'Sé cómo revisar y confirmar una reserva.', icon: Clock3 },
+  { title: 'Revisa tus clientes', short: 'Clientes', description: 'Aquí puedes consultar el contacto y el historial de reservas de las personas que han solicitado una hora en tu negocio.', button: 'Ver clientes', href: '/dashboard/clientes', task: 'Sé dónde consultar mis clientes.', icon: Users },
+  { title: 'Recibe avisos por WhatsApp', short: 'WhatsApp', description: 'Agrega tu número personal o de trabajo: será el número que recibirá los avisos cuando alguien solicite una hora. No es el número que usarán tus clientes para reservar.', button: 'Configurar WhatsApp', href: '/dashboard/configuracion', task: 'Entiendo qué número debo registrar y para qué.', icon: MessageCircle },
+  { title: 'Comparte tu enlace', short: 'Enlace', description: 'Este enlace es tu agenda online. Compártelo por WhatsApp, Instagram o donde tengas contacto con tus clientes para que puedan solicitar una hora.', button: 'Copiar enlace', href: '', task: 'Copié mi enlace de reservas.', icon: Copy },
+  { title: 'Tú controlas tus datos', short: 'Tus datos', description: 'Puedes dejar de usar FM Digital Growth y solicitar la eliminación de tu cuenta y de los datos asociados. Te explicamos qué se elimina antes de confirmar.', button: 'Ver opciones de cuenta', href: '/dashboard/configuracion', task: 'Sé dónde revisar las opciones para eliminar mi cuenta.', icon: ShieldCheck },
 ];
 
 const faqs = [
-  { question: '¿Cómo cambio un servicio?', answer: 'En Servicios puedes crear, editar o pausar tus servicios. Si ya tiene reservas asociadas, es mejor pausarlo para conservar el historial.', href: '/dashboard/servicios', link: 'Ir a Servicios' },
-  { question: '¿Cómo bloqueo una hora?', answer: 'En Horarios puedes bloquear una fecha puntual o repetir el bloqueo cada semana. Ese espacio dejará de ofrecerse para nuevas reservas.', href: '/dashboard/horarios', link: 'Ir a Horarios' },
-  { question: '¿Qué hago con una reserva nueva?', answer: 'En Mi agenda revisa la solicitud pendiente y confirma, modifica o cancela según corresponda.', href: '/dashboard', link: 'Ir a Mi agenda' },
-  { question: '¿Cómo comparto mi agenda?', answer: 'Copia tu enlace en el último paso y pégalo en WhatsApp, Instagram, Facebook o tu sitio web.', href: '', link: '' },
+  { question: '¿Cómo cambio o pauso un servicio?', answer: 'En Servicios puedes crear, editar o pausar tus servicios. Si un servicio ya tiene reservas, es preferible pausarlo para conservar el historial.', href: '/dashboard/servicios', link: 'Ir a Servicios' },
+  { question: '¿Cómo bloqueo una hora?', answer: 'En Horarios puedes bloquear una fecha puntual o repetir el bloqueo cada semana. Ese espacio dejará de mostrarse como disponible.', href: '/dashboard/horarios', link: 'Ir a Horarios' },
+  { question: '¿Qué hago con una reserva nueva?', answer: 'En Mi agenda aparecerá como pendiente. Revisa los datos y confírmala cuando estés de acuerdo con la fecha y la hora.', href: '/dashboard', link: 'Ir a Mi agenda' },
+  { question: '¿Qué número debo poner en WhatsApp?', answer: 'Escribe el número donde tú, como responsable del negocio, quieres recibir los avisos. No pongas el número de tus clientes. La conexión central de FM Digital todavía debe estar habilitada para comenzar a enviar mensajes.', href: '/dashboard/configuracion', link: 'Ir a Configuración' },
+  { question: '¿El cliente recibe un WhatsApp de confirmación?', answer: 'Esta preferencia está pensada para avisarte a ti cuando alguien solicita una hora. Los mensajes automáticos al cliente son una función distinta y todavía no están incluidos en este flujo.', href: '', link: '' },
+  { question: '¿Cómo elimino mi cuenta y mis datos?', answer: 'En Configuración puedes iniciar la eliminación. Tendrás que confirmar tu contraseña y escribir ELIMINAR. Se borran la cuenta y los datos del negocio; si tienes una suscripción de Mercado Pago, primero se intenta cancelar y verificar.', href: '/dashboard/configuracion', link: 'Ir a Configuración' },
+  { question: '¿Cómo comparto mi agenda?', answer: 'Copia tu enlace de reservas y pégalo en WhatsApp, Instagram, Facebook o tu sitio web.', href: '', link: '' },
 ];
 
 const weekdayOptions = [
@@ -135,6 +140,69 @@ function nextLocalDate() {
   const date = new Date();
   date.setDate(date.getDate() + 1);
   return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+}
+
+type DemoScene = { label: string; title: string; description: string; preview: string };
+const serviceDemo: DemoScene[] = [
+  { label: 'PANTALLA 1 · SERVICIOS', title: 'Abre “Servicios”', description: 'En el menú del dashboard entra a Mis servicios y pulsa Agregar servicio.', preview: 'Mis servicios  →  + Agregar servicio' },
+  { label: 'PANTALLA 2 · DATOS', title: 'Completa los datos', description: 'Escribe el nombre que entenderá tu cliente, la duración real y el precio.', preview: 'Corte clásico  ·  30 minutos  ·  $8.000' },
+  { label: 'PANTALLA 3 · GUARDAR', title: 'Guarda y revisa', description: 'Deja el servicio activo para que aparezca en tu enlace de reservas.', preview: '✓ Servicio activo y disponible para reservar' },
+];
+const hoursDemo: DemoScene[] = [
+  { label: 'PANTALLA 1 · DÍAS', title: 'Activa tus días de atención', description: 'Marca los días en que realmente puedes recibir clientes.', preview: 'Lunes  ✓   Martes  ✓   Miércoles  ✓   Jueves  ✓   Viernes  ✓' },
+  { label: 'PANTALLA 2 · HORARIO', title: 'Indica apertura y cierre', description: 'Selecciona la hora desde la que atiendes y la hora en que termina tu jornada.', preview: 'Desde 09:00  →  Hasta 18:00' },
+  { label: 'PANTALLA 3 · BLOQUEOS', title: 'Reserva tus pausas', description: 'Agrega un bloqueo para que nadie pueda elegir tu hora de colación.', preview: 'Colación  ·  13:00 a 14:00  ·  Lunes a viernes' },
+];
+const whatsappDemo: DemoScene[] = [
+  { label: 'PANTALLA 1 · NÚMERO', title: 'Escribe tu número', description: 'Ingresa el WhatsApp donde tú quieres recibir los avisos de las nuevas solicitudes.', preview: '+56 9 1234 5678  ·  Número receptor' },
+  { label: 'PANTALLA 2 · PREFERENCIA', title: 'Activa y guarda', description: 'Marca la casilla para indicar que deseas recibir avisos y guarda tus preferencias.', preview: '☑ Quiero recibir avisos de nuevas reservas' },
+  { label: 'PANTALLA 3 · AVISO', title: 'Así se verá el aviso', description: 'Cuando la conexión central de FM Digital esté habilitada, recibirás un mensaje con los datos de la solicitud.', preview: 'Nueva solicitud  ·  Cliente  ·  Servicio  ·  Fecha y hora' },
+];
+
+function TutorialDemo({ title, scenes }: { title: string; scenes: DemoScene[] }) {
+  const [sceneIndex, setSceneIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => {
+      setSceneIndex(current => (current + 1) % scenes.length);
+    }, 2300);
+    return () => window.clearInterval(timer);
+  }, [playing, scenes.length]);
+
+  useEffect(() => {
+    setSceneIndex(0);
+    setPlaying(false);
+  }, [title]);
+
+  const scene = scenes[sceneIndex];
+  return (
+    <section className="mt-4 overflow-hidden rounded-2xl border border-[#DDE7E2] bg-white p-3 shadow-sm sm:p-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2 text-[10px] font-bold text-[#294553]"><Play size={13} className="text-[#397D78}"/>{title}</div>
+        <span className="shrink-0 rounded-full bg-[#EAF3EF] px-2 py-1 text-[8px] font-bold text-[#397D78]">Demostración guiada</span>
+      </div>
+      <div className="mt-3 rounded-xl bg-[#172B3A] p-3 text-white">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[8px] font-bold tracking-[.12em] text-[#A9D1C7]">{scene.label}</span>
+          <span className="text-[8px] text-white/60">{sceneIndex + 1}/{scenes.length}</span>
+        </div>
+        <h3 className="mt-2 text-[13px] font-semibold">{scene.title}</h3>
+        <p className="mt-1 text-[10px] leading-5 text-white/75">{scene.description}</p>
+        <div className="mt-3 rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-[10px] font-medium leading-5 text-[#E9F4EF]">{scene.preview}</div>
+        <div className="mt-3 flex gap-1">{scenes.map((item,index)=><span key={item.label} className={'h-1 flex-1 rounded-full ' + (index <= sceneIndex ? 'bg-[#A9D1C7]' : 'bg-white/20')}/>)}</div>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <span className="text-[9px] text-[#718087]">Puedes reproducirla o avanzar a tu ritmo.</span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button type="button" aria-label="Reiniciar demostración" onClick={() => { setSceneIndex(0); setPlaying(false); }} className="grid h-8 w-8 place-items-center rounded-lg border border-[#DDE7E2] text-[#53666A]"><RotateCcw size={13}/></button>
+          <button type="button" onClick={() => setSceneIndex(current => (current + 1) % scenes.length)} className="grid h-8 w-8 place-items-center rounded-lg border border-[#DDE7E2] text-[#53666A]" aria-label="Siguiente escena"><ArrowRight size={13}/></button>
+          <button type="button" onClick={() => setPlaying(value => !value)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#397D78] px-2.5 text-[9px] font-bold text-white"><span>{playing ? <Pause size={12}/> : <Play size={12}/>}</span>{playing ? 'Pausar' : 'Reproducir'}</button>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export function OnboardingTutorial({
@@ -242,7 +310,7 @@ export function OnboardingTutorial({
     try {
       await navigator.clipboard.writeText(bookingUrl);
       setCopied(true);
-      markStepComplete(5);
+      markStepComplete(6);
     } catch {
       window.prompt('Copia tu enlace de reservas:', bookingUrl);
     }
@@ -453,7 +521,7 @@ export function OnboardingTutorial({
   };
 
   const goToAction = () => {
-    if (step === 5) {
+    if (step === 6) {
       void copyBookingUrl();
       return;
     }
@@ -482,7 +550,7 @@ export function OnboardingTutorial({
               <div className="mt-1 truncate text-[13px] font-semibold">{businessName || 'Tu negocio'}</div>
             </div>
             <div className="flex shrink-0 items-center gap-3">
-              <span className="text-[10px] font-semibold text-white/70">Paso {step + 1} de 6</span>
+              <span className="text-[10px] font-semibold text-white/70">Paso {step + 1} de 8</span>
               {showClose && (
                 <button type="button" onClick={onClose} aria-label="Cerrar guía" className="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-white hover:bg-white/10"><X size={17}/></button>
               )}
@@ -491,7 +559,7 @@ export function OnboardingTutorial({
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15">
             <div className="h-full rounded-full bg-[#A9D1C7] transition-all duration-300" style={{ width: progress + '%' }}/>
           </div>
-          <nav aria-label="Pasos de la guía" className="mt-3 grid grid-cols-6 gap-1.5">
+          <nav aria-label="Pasos de la guía" className="mt-3 grid grid-cols-8 gap-1">
             {stepItems.map((item, index) => (
               <button
                 key={item.task}
@@ -523,6 +591,13 @@ export function OnboardingTutorial({
               </div>
             </div>
             <p className="mt-3 text-[12px] leading-6 text-[#53666A] sm:text-[13px]">{current.description}</p>
+
+            {(step === 1 || step === 2 || step === 5) && (
+              <TutorialDemo
+                title={step === 1 ? 'Cómo agregar un servicio' : step === 2 ? 'Cómo configurar tus horarios' : 'Cómo activar los avisos'}
+                scenes={step === 1 ? serviceDemo : step === 2 ? hoursDemo : whatsappDemo}
+              />
+            )}
 
             <section className="mt-5 rounded-2xl border border-[#DDE7E2] bg-white p-4 shadow-sm sm:p-5">
               {step === 0 && (
@@ -736,6 +811,50 @@ export function OnboardingTutorial({
 
               {step === 5 && (
                 <>
+                  <div className="flex items-center gap-2 text-[12px] font-bold text-[#172B3A]"><MessageCircle size={16} className="text-[#397D78}"/> Tu número para recibir avisos</div>
+                  <div className="mt-3 rounded-xl border border-[#CFE2DA] bg-[#EAF3EF] p-3">
+                    <p className="text-[10px] leading-5 text-[#365C55]"><strong>¿Qué número debes escribir?</strong> El WhatsApp donde tú, como responsable del negocio, quieres recibir las notificaciones. Por ejemplo, tu número personal o el teléfono del local.</p>
+                    <p className="mt-2 text-[10px] leading-5 text-[#365C55]">No ingreses aquí el número de tus clientes. El mensaje saldrá desde el número central de FM Digital y llegará al número que registres.</p>
+                  </div>
+                  <div className="mt-3 rounded-xl border border-[#DDE7E2] bg-[#F8FAF8] p-3">
+                    <div className="text-[9px] font-bold uppercase tracking-wide text-[#718087]">Ejemplo del aviso que recibirás</div>
+                    <div className="mt-2 rounded-xl bg-[#E4F2E8] p-3 text-[10px] leading-5 text-[#294553]">
+                      <strong>Nueva solicitud de reserva</strong><br/>
+                      Negocio: {businessName || 'Tu negocio'}<br/>
+                      Cliente: Camila Rojas<br/>
+                      Servicio: Corte clásico<br/>
+                      Fecha: 22 de diciembre<br/>
+                      Hora: 16:00<br/>
+                      Teléfono: +56 9 1234 5678
+                    </div>
+                  </div>
+                  <p className="mt-3 text-[9px] leading-5 text-[#A45F52]">Importante: guardar tu número solo registra la preferencia. Los avisos comenzarán cuando FM Digital termine de habilitar la conexión central con Meta WhatsApp Business. Este aviso es para el dueño del negocio; el cliente no recibe una confirmación automática en este flujo.</p>
+                </>
+              )}
+
+              {step === 7 && (
+                <>
+                  <div className="flex items-center gap-2 text-[12px] font-bold text-[#172B3A]"><ShieldCheck size={16} className="text-[#397D78}"/> Tu cuenta y tus datos</div>
+                  <p className="mt-2 text-[10px] leading-5 text-[#53666A]">Tú decides si quieres seguir utilizando FM Digital Growth. Si algún día deseas retirarte, desde Configuración puedes solicitar la eliminación de tu cuenta y de la información asociada.</p>
+                  <div className="mt-3 rounded-xl border border-[#E8D5D0] bg-[#FDF5F3] p-3">
+                    <div className="text-[10px] font-bold text-[#8F5148]">¿Qué se elimina?</div>
+                    <ul className="mt-2 space-y-1.5 text-[9px] leading-5 text-[#76544E]">
+                      <li>• Tu usuario y acceso a FM Digital Growth.</li>
+                      <li>• El perfil de tu negocio, servicios y horarios.</li>
+                      <li>• Clientes, reservas, notificaciones y referidos.</li>
+                      <li>• Archivos asociados, como el logo del negocio.</li>
+                    </ul>
+                  </div>
+                  <div className="mt-3 rounded-xl border border-[#DDE7E2] bg-white p-3">
+                    <div className="text-[10px] font-bold text-[#294553]">Antes de eliminar</div>
+                    <p className="mt-1 text-[9px] leading-5 text-[#718087]">Deberás volver a ingresar tu contraseña y escribir ELIMINAR. Si tienes una suscripción de Mercado Pago, primero intentaremos cancelarla y comprobar que quedó cancelada. Si no podemos verificarlo, no borramos tus datos.</p>
+                  </div>
+                  <p className="mt-3 text-[9px] font-semibold text-[#A45F52]">La eliminación es permanente y no se puede deshacer. Descarga o guarda previamente cualquier información que necesites conservar.</p>
+                </>
+              )}
+
+              {step === 6 && (
+                <>
                   <div className="text-[12px] font-bold text-[#172B3A]">Tu enlace de reservas</div>
                   <div className="mt-3 rounded-xl border border-[#DDE7E2] bg-[#F5F7F4] p-3"><div className="break-all text-[10px] leading-5 text-[#294553]">{bookingUrl || 'Tu enlace aparecerá cuando el negocio esté configurado.'}</div><button type="button" onClick={() => void copyBookingUrl()} disabled={!bookingUrl} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#397D78] px-4 py-3 text-[10px] font-bold text-white disabled:opacity-40">{copied ? <Check size={14}/> : <Copy size={14}/>} {copied ? 'Enlace copiado' : 'Copiar enlace'}</button></div>
                   <p className="mt-3 text-[10px] leading-5 text-[#53666A]">Compártelo por WhatsApp, Instagram, Facebook o tu sitio web.</p>
@@ -749,7 +868,7 @@ export function OnboardingTutorial({
               <button type="button" onClick={toggleComplete} className={'mt-3 flex w-full items-center gap-2 rounded-xl border px-3 py-3 text-left text-[10px] font-semibold transition ' + (completed.includes(step) ? 'border-[#397D78] bg-[#EAF3EF] text-[#286B58]' : 'border-[#DDE7E2] bg-white text-[#53666A] hover:bg-[#F7FAF8]')}>
                 <span className={'grid h-5 w-5 shrink-0 place-items-center rounded-md border ' + (completed.includes(step) ? 'border-[#397D78] bg-[#397D78] text-white' : 'border-[#C9D5D0]')}>{completed.includes(step) && <Check size={12}/>}</span>
                 <span className="min-w-0 flex-1">{completed.includes(step) ? 'Paso completado' : current.task}</span>
-                <span className="shrink-0 text-[9px] text-[#718087]">{completedCount}/6</span>
+                <span className="shrink-0 text-[9px] text-[#718087]">{completedCount}/8</span>
               </button>
             )}
 
@@ -761,7 +880,7 @@ export function OnboardingTutorial({
               </div>}
             </div>
 
-            {step !== 5 && !required && <button type="button" onClick={goToAction} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#172B3A] px-4 py-3 text-[10px] font-bold text-white transition hover:bg-[#254657]">{current.button}<ArrowRight size={14}/></button>}
+            {step !== 6 && !required && <button type="button" onClick={goToAction} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#172B3A] px-4 py-3 text-[10px] font-bold text-white transition hover:bg-[#254657]">{current.button}<ArrowRight size={14}/></button>}
           </div>
         </main>
 
