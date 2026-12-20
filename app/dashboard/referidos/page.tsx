@@ -219,6 +219,53 @@ export default function ReferralsPage() {
               </div>
             </section>
 
+            <section className="panel mt-5 p-5 sm:p-6">
+              <div className="eyebrow">Guía del programa</div>
+              <h2 className="mt-1 text-lg font-semibold tracking-tight text-[#172B3A]">¿Cuándo ganas tu mes gratis?</h2>
+              <p className="mt-2 max-w-3xl text-[11px] leading-5 text-[#718087]">
+                Compartir tu enlace registra una invitación, pero el beneficio se activa cuando el negocio invitado contrata FM Digital Growth y se confirma su primer pago de suscripción.
+              </p>
+
+              <div className="mt-5 grid gap-3 lg:grid-cols-2">
+                <div className="rounded-xl border border-[#DDE7E2] bg-[#F8FAF8] p-4">
+                  <h3 className="text-xs font-semibold text-[#172B3A]">Antes de compartir</h3>
+                  <ol className="mt-3 space-y-3">
+                    <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">1</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Invita a un negocio nuevo.</strong> Comparte tu enlace personal con alguien que todavía no haya creado su cuenta.</p></li>
+                    <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">2</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Debe registrarse desde ese enlace.</strong> El código se guarda en el momento de crear la cuenta. Si la persona se registra sin tu enlace, no se puede asociar después desde esta pantalla.</p></li>
+                    <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">3</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Tu invitado recibe 15 días de prueba.</strong> Durante ese periodo puede configurar su negocio y probar la agenda. La invitación todavía no genera una recompensa.</p></li>
+                    <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">4</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Se confirma su primer pago.</strong> Cuando Mercado Pago verifica el primer pago aprobado, el referido pasa a “Primer pago confirmado” y recibes un mes gratis.</p></li>
+                  </ol>
+                </div>
+
+                <div className="rounded-xl border border-[#DDE7E2] bg-white p-4">
+                  <h3 className="text-xs font-semibold text-[#172B3A]">Condiciones y aplicación del beneficio</h3>
+                  <ul className="mt-3 space-y-2 text-[10px] leading-5 text-[#53666A]">
+                    <li>• Tu propia cuenta debe tener una prueba vigente o una suscripción activa cuando el invitado se registra.</li>
+                    <li>• No se aceptan autorreferidos ni invitaciones con el mismo correo electrónico.</li>
+                    <li>• Cada negocio invitado solo puede quedar asociado a un código de referido.</li>
+                    <li>• Puedes recomendar a tantos negocios como quieras; no hay un límite de referidos válidos.</li>
+                  </ul>
+                  <div className="mt-4 rounded-xl bg-[#EAF3EF] p-3">
+                    <div className="text-[10px] font-bold text-[#286B58]">Si estás en periodo de prueba</div>
+                    <p className="mt-1 text-[10px] leading-5 text-[#365C55]">El mes de beneficio se aplica automáticamente y extiende tu prueba 30 días adicionales.</p>
+                  </div>
+                  <div className="mt-2 rounded-xl bg-[#F7F9F7] p-3">
+                    <div className="text-[10px] font-bold text-[#294553]">Si ya tienes una suscripción activa</div>
+                    <p className="mt-1 text-[10px] leading-5 text-[#718087]">El mes queda como crédito disponible. Solicita su aplicación por WhatsApp para coordinar el ajuste del siguiente cobro y evitar que Mercado Pago cobre durante el beneficio.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-[#E8DCC4] bg-[#FBF7ED] p-3">
+                <h3 className="text-[10px] font-bold text-[#80683F]">Cómo leer el estado de tus invitaciones</h3>
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                  <div><span className="inline-flex rounded-full bg-[#F5EDDD] px-2 py-1 text-[9px] font-semibold text-[#80653D]">En prueba</span><p className="mt-1 text-[9px] leading-4 text-[#786B53]">Se registró con tu enlace, pero aún no confirma su primer pago.</p></div>
+                  <div><span className="inline-flex rounded-full bg-[#DCEBE6] px-2 py-1 text-[9px] font-semibold text-[#24514E]">Primer pago confirmado</span><p className="mt-1 text-[9px] leading-4 text-[#786B53]">El pago fue aprobado y tu mes gratis quedó generado.</p></div>
+                  <div><span className="inline-flex rounded-full bg-[#F8EAE7] px-2 py-1 text-[9px] font-semibold text-[#9c5147]">No elegible</span><p className="mt-1 text-[9px] leading-4 text-[#786B53]">La invitación no cumple las condiciones del programa.</p></div>
+                </div>
+              </div>
+            </section>
+
             <section className="panel mt-5 overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E9E5] px-5 py-4 sm:px-6">
                 <div>
