@@ -88,6 +88,18 @@ const steps: TutorialStep[] = [
   },
 ];
 
+const sectorLabels: Record<string, string> = {
+  barber_beauty: 'Barbería y peluquería',
+  beauty: 'Belleza y estética',
+  health: 'Salud y atención clínica',
+  professional: 'Servicios profesionales',
+  technical: 'Servicios técnicos',
+  education: 'Educación y capacitación',
+  business: 'Empresa u organización',
+  home: 'Atención a domicilio',
+  independent: 'Profesional independiente',
+};
+
 const faqs = [
   {
     question: '¿Qué pasa cuando alguien solicita una hora?',
@@ -303,7 +315,7 @@ export function OnboardingTutorial({
             <div className="flex items-start gap-3">
               <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#DCEBE6] text-[#397D78]"><Icon size={22}/></div>
               <div className="min-w-0 flex-1">
-                <div className="text-[9px] font-bold uppercase tracking-[.14em] text-[#397D78]">{sector || 'Tu negocio'}</div>
+                <div className="text-[9px] font-bold uppercase tracking-[.14em] text-[#397D78]">{sectorLabels[sector] || 'Tu negocio'}</div>
                 <h2 id="onboarding-title" className="mt-0.5 text-[21px] font-bold leading-tight tracking-[-.035em] text-[#172B3A] sm:text-[25px]">{current.title}</h2>
                 <p className="mt-2 max-w-4xl text-[11px] leading-5 text-[#53666A] sm:text-[12px]">{current.description}</p>
               </div>
