@@ -23,6 +23,8 @@ type Props = {
   businessName: string;
 };
 
+const shortLabels: Record<string, string> = { services: 'Servicios', hours: 'Horarios', agenda: 'Agenda', referrals: 'Referidos', settings: 'Cuenta' };
+
 const sections: TutorialSection[] = [
   {
     id: 'services',
@@ -149,7 +151,7 @@ export function OnboardingTutorial({ open, required = false, onClose, onFinish, 
             {!required && <button type="button" onClick={onClose} aria-label="Cerrar tutorial" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/20 hover:bg-white/10"><X size={16}/></button>}
           </div>
           <div className="mt-4 flex gap-1.5" aria-label={'Sección ' + (index + 1) + ' de ' + sections.length}>
-            {sections.map((item, i) => <button key={item.id} type="button" onClick={() => moveTo(i)} title={item.short} aria-label={'Ir a ' + item.short} aria-current={index === i ? 'step' : undefined} className={'h-1.5 flex-1 rounded-full transition ' + (i <= index ? 'bg-[#A9D1C7]' : 'bg-white/20')}/>)}
+            {sections.map((item, i) => <button key={item.id} type="button" onClick={() => moveTo(i)} title={shortLabels[item.id]} aria-label={'Ir a ' + shortLabels[item.id]} aria-current={index === i ? 'step' : undefined} className={'h-1.5 flex-1 rounded-full transition ' + (i <= index ? 'bg-[#A9D1C7]' : 'bg-white/20')}/>)}
           </div>
         </header>
 
@@ -157,7 +159,7 @@ export function OnboardingTutorial({ open, required = false, onClose, onFinish, 
           {sections.map((item, i) => {
             const ItemIcon = item.icon;
             return <button key={item.id} type="button" onClick={() => moveTo(i)} aria-current={index === i ? 'step' : undefined} className={'flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[8px] font-semibold transition sm:flex-row sm:gap-1.5 sm:text-[9px] ' + (index === i ? 'bg-[#EAF3EF] text-[#286B58]' : 'text-[#718087] hover:bg-[#F5F7F4]')}>
-              <ItemIcon size={14}/><span className="truncate">{item.id === 'agenda' ? 'Agenda' : item.id === 'settings' ? 'Cuenta' : item.short}</span>
+              <ItemIcon size={14}/><span className="truncate">{item.id === 'agenda' ? 'Agenda' : item.id === 'settings' ? 'Cuenta' : shortLabels[item.id]}</span>
             </button>;
           })}
         </nav>
