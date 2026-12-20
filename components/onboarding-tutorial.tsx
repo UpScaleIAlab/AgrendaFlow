@@ -1,462 +1,255 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
-  ArrowLeft, ArrowRight, CalendarCheck, CalendarClock, Check, ChevronDown,
-  ExternalLink, Gift, MessageCircle, ShieldCheck, Users, X,
+  ArrowLeft, ArrowRight, Bell, CalendarCheck, CalendarClock, Check,
+  CheckCircle2, Clock3, ExternalLink, Gift, Info, Pencil, Scissors,
+  ShieldCheck, Trash2, Users, WalletCards, X,
 } from 'lucide-react';
-import type { BlockedTime, Service, WorkingDay } from '@/lib/types';
 
-type ActionResult = { ok: boolean; message?: string };
-
+type Moment = { title: string; instruction: string; why: string; focus: string; reminder: string };
+type Step = {
+  title: string; short: string; intro: string; href: string; action: string;
+  icon: 'agenda' | 'services' | 'hours' | 'referrals' | 'settings';
+  moments: Moment[];
+};
 type Props = {
-  open: boolean;
-  required?: boolean;
-  dataReady: boolean;
-  onClose: () => void;
-  onFinish?: () => void;
-  sector: string;
-  businessName: string;
-  bookingUrl: string;
-  services: Service[];
-  hours: WorkingDay[];
-  blockedTimes: BlockedTime[];
-  saveService: (service: Service) => Promise<ActionResult>;
-  saveHours: (hours: WorkingDay[]) => Promise<ActionResult>;
-  updateBlocked: (id: string, block: Omit<BlockedTime, 'id'>) => Promise<ActionResult>;
-  removeBlocked: (id: string) => Promise<ActionResult>;
-  addBlocked: (block: Omit<BlockedTime, 'id'>) => Promise<ActionResult>;
-  addWeeklyBlocked: (block: { weekdays: number[]; start: string; end: string; reason: string }) => Promise<ActionResult>;
+  open: boolean; required?: boolean; onClose: () => void; onFinish?: () => void;
+  userId?: string; businessName: string;
 };
 
-type TutorialStep = {
-  title: string;
-  short: string;
-  description: string;
-  screen: string;
-  href: string;
-  task: string;
-  icon: typeof CalendarCheck;
-};
-
-const steps: TutorialStep[] = [
+const guide: Step[] = [
   {
-    title: 'Tu agenda: el centro de tu negocio',
-    short: 'Agenda',
-    description: 'Cada vez que alguien solicita una hora, la verás aquí. Revisa el nombre, servicio, fecha y teléfono antes de confirmar. Una solicitud nueva queda pendiente: tú decides cuándo confirmarla.',
-    screen: '/dashboard?tour_embed=1',
-    href: '/dashboard',
-    task: 'Ya sé dónde revisar y gestionar las reservas.',
-    icon: CalendarCheck,
+    title: 'Gestiona las solicitudes de tus clientes', short: 'Agenda',
+    intro: 'Mi agenda es el lugar donde llegan las solicitudes de hora. Aquí revisas cada petición y decides si la confirmas, editas o cancelas.',
+    href: '/dashboard', action: 'Abrir Mi agenda', icon: 'agenda',
+    moments: [
+      { title: '1. Revisa las solicitudes pendientes', instruction: 'Entra a “Mi agenda”. Arriba verás el resumen de las reservas del día y cuántas están pendientes de confirmar. Usa el selector de fecha para revisar otros días.', why: 'Una solicitud no significa que la hora ya esté confirmada. Primero revisa la disponibilidad y los datos del cliente.', focus: 'agenda-summary', reminder: 'Ubica el contador “Por confirmar” y la lista de reservas.' },
+      { title: '2. Comprueba los datos de la reserva', instruction: 'En cada reserva revisa la hora, el nombre del cliente, el servicio y su duración. Abre la reserva con el lápiz para revisar o corregir más información.', why: 'Revisar estos datos evita confusiones de horario y te permite preparar la atención.', focus: 'agenda-booking', reminder: 'Comprueba nombre, servicio, fecha y hora antes de confirmar.' },
+      { title: '3. Confirma, edita o cancela', instruction: 'El visto bueno confirma la reserva. El lápiz permite editarla. La X la cancela; úsala solo cuando la atención realmente no se realizará.', why: 'Mantener el estado actualizado permite que tu agenda refleje lo que ocurrirá en el negocio.', focus: 'agenda-actions', reminder: 'Visto bueno = confirmar · Lápiz = editar · X = cancelar.' },
+    ],
   },
   {
-    title: 'Publica los servicios que ofreces',
-    short: 'Servicios',
-    description: 'Agrega cada atención que tus clientes pueden reservar. El nombre debe ser fácil de reconocer; la duración determina cuánto tiempo se bloqueará en tu agenda y el precio es el que verá la persona antes de solicitar la hora.',
-    screen: '/dashboard/servicios?tour_embed=1',
-    href: '/dashboard/servicios',
-    task: 'Tengo al menos un servicio activo.',
-    icon: Users,
+    title: 'Registra lo que ofreces', short: 'Servicios',
+    intro: 'Tus servicios son las opciones que verá la persona al reservar. Cada uno necesita un nombre claro, una duración real y su precio.',
+    href: '/dashboard/servicios', action: 'Abrir Servicios', icon: 'services',
+    moments: [
+      { title: '1. Pulsa “Agregar servicio”', instruction: 'Abre “Servicios” en el menú y pulsa “Agregar servicio”. Aparecerá un formulario para crear una atención nueva.', why: 'Si no tienes servicios activos, tus clientes no tendrán qué seleccionar al solicitar una hora.', focus: 'service-add', reminder: 'Ubica el botón “Agregar servicio”.' },
+      { title: '2. Escribe el nombre del servicio', instruction: 'En “Nombre”, escribe cómo quieres que el cliente identifique la atención. Por ejemplo: “Corte clásico”, “Manicure permanente” o “Consulta inicial”.', why: 'Evita nombres internos o abreviaturas que tus clientes no entiendan.', focus: 'service-name', reminder: 'Usa un nombre breve y fácil de reconocer.' },
+      { title: '3. Define duración y precio', instruction: 'En “Duración” indica cuántos minutos necesitas para realizar el servicio. En “Precio” escribe el valor en pesos chilenos. La duración se utiliza para calcular los espacios disponibles.', why: 'Una duración incorrecta puede permitir reservas demasiado juntas o dejar espacios que no puedes atender.', focus: 'service-details', reminder: 'Revisa que el tiempo y el precio sean correctos.' },
+      { title: '4. Déjalo disponible y guarda', instruction: 'Mantén marcada la opción “Disponible para reservas” si quieres ofrecerlo. Después pulsa “Guardar servicio”. Si desmarcas esa opción, el servicio queda pausado y no aparece para nuevas reservas.', why: 'Puedes editarlo más adelante. Si ya tiene reservas asociadas, es preferible pausarlo en vez de eliminarlo para conservar el historial.', focus: 'service-save', reminder: 'Guarda al menos un servicio que realmente ofrezcas.' },
+    ],
   },
   {
-    title: 'Define cuándo pueden reservar',
-    short: 'Horarios',
-    description: 'Activa los días en que atiendes y define la hora de apertura y cierre. Después utiliza “Bloquear un horario” para colación, trámites, vacaciones o pausas. Puedes crear un bloqueo de una sola fecha o repetirlo semanalmente.',
-    screen: '/dashboard/horarios?tour_embed=1',
-    href: '/dashboard/horarios',
-    task: 'Revisé y guardé mis horarios de atención.',
-    icon: CalendarClock,
+    title: 'Configura cuándo puedes atender', short: 'Horarios',
+    intro: 'Los horarios determinan cuándo pueden solicitar una reserva. Configúralos según tu disponibilidad real y bloquea los momentos en que no atenderás.',
+    href: '/dashboard/horarios', action: 'Abrir Horarios', icon: 'hours',
+    moments: [
+      { title: '1. Activa los días de atención', instruction: 'En “Horario semanal”, marca la casilla de cada día en que recibes clientes. Deja desmarcados los días en que no atiendes.', why: 'Los días desactivados no ofrecerán horas para reservar.', focus: 'hours-days', reminder: 'Marca solo los días en que puedes atender.' },
+      { title: '2. Define la apertura y el cierre', instruction: 'Para cada día activo completa “Desde” y “Hasta”. La hora de cierre debe ser posterior a la apertura y dejar tiempo suficiente para terminar tus servicios.', why: 'El sistema combina estos horarios con la duración de cada servicio para calcular las horas disponibles.', focus: 'hours-range', reminder: 'Revisa la hora de inicio y término de cada día.' },
+      { title: '3. Guarda tu horario semanal', instruction: 'Cuando termines de ajustar los días y las horas, pulsa “Guardar horarios”. Espera la confirmación antes de salir de la sección.', why: 'Los cambios que no guardes no se aplicarán a la agenda de reservas.', focus: 'hours-save', reminder: 'Pulsa “Guardar horarios” y verifica que aparezca la confirmación.' },
+      { title: '4. Bloquea descansos y tiempos no disponibles', instruction: 'En “Bloquear un horario”, pulsa “Agregar bloqueo”. Elige una fecha puntual o una repetición semanal, define el rango de horas y escribe el motivo. Después guarda el bloqueo.', why: 'Un bloqueo oculta ese espacio para nuevas solicitudes. Puedes usarlo para almuerzo, trámites, vacaciones o pausas.', focus: 'hours-block', reminder: 'Crea un bloqueo cuando sepas que no podrás recibir reservas.' },
+    ],
   },
   {
-    title: 'Invita a otros negocios y gana meses gratis',
-    short: 'Referidos',
-    description: 'El programa de referidos recompensa a los clientes que recomiendan FM Digital Growth. Tu sección de Referidos tiene un código y un enlace personal para invitar a otros negocios.',
-    screen: '/dashboard/referidos?tour_embed=1',
-    href: '/dashboard/referidos',
-    task: 'Entiendo cómo compartir mi invitación y recibir el beneficio.',
-    icon: Gift,
+    title: 'Recomienda y gana beneficios', short: 'Referidos',
+    intro: 'El programa de referidos te permite invitar a otros negocios a probar FM Digital Growth. Cuando una invitación cumple las condiciones, recibes un mes de beneficio.',
+    href: '/dashboard/referidos', action: 'Abrir Referidos', icon: 'referrals',
+    moments: [
+      { title: '1. Encuentra tu código y enlace personal', instruction: 'Entra a “Referidos”. En la tarjeta principal aparece tu código y el botón “Copiar enlace”. También puedes usar “Compartir” para enviar la invitación por WhatsApp.', why: 'El enlace incluye tu código y permite reconocer qué negocio hizo la recomendación.', focus: 'referral-link', reminder: 'Ubica tu código y los botones para copiar o compartir el enlace.' },
+      { title: '2. El invitado debe registrarse desde tu enlace', instruction: 'Envía el enlace a un negocio que todavía no tenga una cuenta. La persona debe abrirlo y completar el registro desde esa página. El código se guarda al crear la cuenta; no se puede agregar después.', why: 'Si se registra directamente sin usar tu enlace, el sistema no podrá asociar esa cuenta a tu recomendación.', focus: 'referral-signup', reminder: 'Comparte la invitación antes de que la persona se registre.' },
+      { title: '3. Espera la prueba y el primer pago', instruction: 'El negocio invitado tendrá 15 días de prueba. La invitación queda registrada, pero todavía no genera el beneficio. Debe contratar el servicio y Mercado Pago debe confirmar su primer pago aprobado.', why: 'El mes gratis se entrega por un nuevo cliente que comienza a pagar, no solamente por compartir el enlace o crear una cuenta.', focus: 'referral-qualification', reminder: 'El primer pago aprobado es lo que califica al referido.' },
+      { title: '4. Revisa el estado y tu beneficio', instruction: 'En “Actividad de tus invitaciones” verás el estado. “En prueba o esperando su primer pago” significa que aún no se genera el beneficio. “Primer pago confirmado” significa que ya calificó. Los meses disponibles y aplicados aparecen en el resumen.', why: 'Si tu cuenta está en prueba, el mes se suma automáticamente como 30 días adicionales. Si ya tienes una suscripción, el crédito queda disponible y debes solicitar su aplicación para coordinar el cobro.', focus: 'referral-status', reminder: 'Revisa los estados y los meses disponibles en tu panel.' },
+    ],
   },
   {
-    title: 'WhatsApp, configuración y tus datos',
-    short: 'Configuración',
-    description: 'Registra el número donde tú quieres recibir los avisos de nuevas solicitudes. Más abajo puedes revisar cómo eliminar tu cuenta y los datos de tu negocio si decides dejar de utilizar el servicio.',
-    screen: '/dashboard/configuracion?tour_embed=1',
-    href: '/dashboard/configuracion',
-    task: 'Sé qué número registrar y dónde administrar mis datos.',
-    icon: ShieldCheck,
+    title: 'Configura avisos y administra tus datos', short: 'Configuración',
+    intro: 'Aquí puedes registrar dónde recibir avisos de nuevas reservas y revisar cómo solicitar la eliminación de tu cuenta y la información de tu negocio.',
+    href: '/dashboard/configuracion', action: 'Abrir Configuración', icon: 'settings',
+    moments: [
+      { title: '1. Registra tu propio WhatsApp', instruction: 'En “Tu WhatsApp para recibir avisos” escribe el número donde tú, como responsable del negocio, quieres recibir notificaciones. Incluye el código del país. Para Chile: +56 9 1234 5678. Marca la casilla y guarda tus preferencias.', why: 'Ese número es el destinatario del aviso. El mensaje saldrá desde el número central de FM Digital; no debes ingresar el teléfono de tus clientes ni crear una cuenta de API.', focus: 'settings-phone', reminder: 'Registra el teléfono donde tú recibirías los avisos.' },
+      { title: '2. Así se verá el aviso de una reserva', instruction: 'El aviso incluirá el nombre del negocio, cliente, servicio, fecha, hora y teléfono de contacto. Es una notificación para el dueño del negocio cuando alguien solicita una hora.', why: 'La conexión central con Meta WhatsApp Business todavía debe habilitarse. Guardar el número registra tu preferencia, pero no activa envíos. Esta configuración tampoco envía una confirmación automática al cliente.', focus: 'settings-message', reminder: 'El aviso es para el negocio; el cliente no recibe una confirmación automática.' },
+      { title: '3. Solicita la eliminación de tu cuenta', instruction: 'En la parte inferior de Configuración encontrarás “Eliminar cuenta y datos”. Antes de confirmar, guarda cualquier información que quieras conservar. El proceso pide tu contraseña actual y que escribas ELIMINAR.', why: 'La eliminación es permanente: borra el usuario y la información del negocio, incluidos servicios, horarios, bloqueos, clientes, reservas, notificaciones, referidos y archivos asociados. Si hay una suscripción de Mercado Pago, primero se intenta cancelar y verificar. Si no se logra confirmar, la eliminación se detiene y los datos permanecen.', focus: 'settings-delete', reminder: 'Es una acción permanente y no se puede deshacer.' },
+    ],
   },
 ];
 
-const sectorLabels: Record<string, string> = {
-  barber_beauty: 'Barbería y peluquería',
-  beauty: 'Belleza y estética',
-  health: 'Salud y atención clínica',
-  professional: 'Servicios profesionales',
-  technical: 'Servicios técnicos',
-  education: 'Educación y capacitación',
-  business: 'Empresa u organización',
-  home: 'Atención a domicilio',
-  independent: 'Profesional independiente',
-};
+const icons = { agenda: CalendarCheck, services: Scissors, hours: CalendarClock, referrals: Gift, settings: ShieldCheck };
 
-const faqs = [
-  {
-    question: '¿Qué pasa cuando alguien solicita una hora?',
-    answer: 'La solicitud aparece en Mi agenda como pendiente. Revisa sus datos y confirma la reserva cuando estés de acuerdo con la fecha y la hora. Si necesitas cambiar algo, puedes editarla; si no se realizará, puedes cancelarla.',
-    href: '/dashboard',
-    link: 'Abrir Mi agenda',
-  },
-  {
-    question: '¿Cómo se gana el mes gratis por referidos?',
-    answer: 'La persona invitada debe registrarse con tu enlace personal. Cuando termine su prueba de 15 días y Mercado Pago confirme su primer pago de suscripción, el referido queda calificado y recibes un mes de beneficio.',
-    href: '/dashboard/referidos',
-    link: 'Abrir Referidos',
-  },
-  {
-    question: '¿Puedo agregar el código a una cuenta que ya existe?',
-    answer: 'No. El código se registra cuando la persona crea su cuenta mediante tu enlace. Pídele que abra tu invitación antes de registrarse; el sistema no permite asociarla retroactivamente desde esta pantalla.',
-    href: '/dashboard/referidos',
-    link: 'Ver Referidos',
-  },
-  {
-    question: '¿El cliente recibe un WhatsApp de confirmación?',
-    answer: 'La configuración actual corresponde a los avisos que recibe el dueño del negocio cuando llega una nueva solicitud. No envía una confirmación automática al cliente. La conexión central de WhatsApp de FM Digital todavía debe habilitarse.',
-    href: '/dashboard/configuracion',
-    link: 'Abrir Configuración',
-  },
-  {
-    question: '¿Qué ocurre si elimino mi cuenta?',
-    answer: 'La eliminación borra permanentemente tu usuario y los datos asociados al negocio. Si hay una suscripción de Mercado Pago, primero se intenta cancelar y verificar. Si la cancelación no se puede confirmar, la eliminación se detiene y los datos permanecen.',
-    href: '/dashboard/configuracion',
-    link: 'Ver Configuración',
-  },
-];
+function MiniFrame({ active, focus, businessName }: { active: Step['icon']; focus: string; businessName: string }) {
+  const ring = (name: string) => focus === name ? 'relative z-10 rounded-lg ring-2 ring-[#D49B35] ring-offset-2 ring-offset-white' : '';
+  const nav = [
+    { label: 'Mi agenda', icon: CalendarCheck, key: 'agenda' },
+    { label: 'Servicios', icon: Scissors, key: 'services' },
+    { label: 'Horarios', icon: Clock3, key: 'hours' },
+    { label: 'Clientes', icon: Users, key: 'clients' },
+    { label: 'Referidos', icon: Gift, key: 'referrals' },
+    { label: 'Configuración', icon: ShieldCheck, key: 'settings' },
+  ];
+  return <div className="flex h-full min-h-[290px] overflow-hidden rounded-lg border border-[#D9E3DE] bg-[#F5F7F4] text-left shadow-[0_6px_18px_#172b3a10]">
+    <aside className="hidden w-[100px] shrink-0 flex-col bg-[#172B3A] px-2 py-3 text-white sm:flex">
+      <div className="mb-4 px-1 text-[7px] font-bold tracking-[.08em] text-[#A9D1C7]">FM DIGITAL<br/>GROWTH</div>
+      <div className="space-y-1">{nav.map(item => { const Icon = item.icon; return <div key={item.key} className={'flex items-center gap-1.5 rounded-md px-1.5 py-2 text-[7px] ' + (item.key === active ? 'bg-[#397D78]/40 text-white' : 'text-white/55')}><Icon size={10}/><span className="truncate">{item.label}</span></div>; })}</div>
+    </aside>
+    <div className="min-w-0 flex-1">
+      <div className="flex h-8 items-center justify-between border-b border-[#E2E9E5] bg-white px-3"><div className="truncate text-[8px] text-[#718087]">Espacio de trabajo / <strong className="text-[#294553]">{businessName || 'Mi negocio'}</strong></div><div className="flex items-center gap-2 text-[#718087]"><Bell size={10}/><span className="text-[7px]">Claro&nbsp; Oscuro</span></div></div>
+      <div className="h-[calc(100%-2rem)] overflow-hidden p-2.5 sm:p-3">
+        {active === 'agenda' && <AgendaPreview focus={focus} ring={ring}/>}
+        {active === 'services' && <ServicesPreview focus={focus} ring={ring}/>}
+        {active === 'hours' && <HoursPreview focus={focus} ring={ring}/>}
+        {active === 'referrals' && <ReferralsPreview focus={focus} ring={ring}/>}
+        {active === 'settings' && <SettingsPreview focus={focus} ring={ring} businessName={businessName}/>}
+      </div>
+    </div>
+  </div>;
+}
 
-export function OnboardingTutorial({
-  open,
-  required = false,
-  dataReady,
-  onClose,
-  onFinish,
-  sector,
-  businessName,
-  bookingUrl,
-  services,
-  hours,
-  blockedTimes,
-  saveService,
-  saveHours,
-  updateBlocked,
-  removeBlocked,
-  addBlocked,
-  addWeeklyBlocked,
-}: Props) {
-  const router = useRouter();
-  const [step, setStep] = useState(0);
-  const [completed, setCompleted] = useState<number[]>([]);
-  const [showHelp, setShowHelp] = useState(false);
-  const [activeFaq, setActiveFaq] = useState<number | null>(null);
-  const [serviceSaved, setServiceSaved] = useState(false);
-  const [hoursSaved, setHoursSaved] = useState(false);
-  const [message, setMessage] = useState('');
+function AgendaPreview({ focus, ring }: { focus: string; ring: (name: string) => string }) {
+  return <div className="space-y-2.5 text-[#172B3A]">
+    <div><div className="text-[6px] font-bold uppercase tracking-[.12em] text-[#397D78]">Tu espacio de trabajo</div><div className="mt-0.5 text-[14px] font-bold">Mi agenda</div><div className="text-[8px] text-[#718087]">Organiza tus horas y mantén todo bajo control.</div></div>
+    <div className={'grid grid-cols-3 gap-1.5 '+ring('agenda-summary')}>{[['2','Reservas del día'],['1','Confirmadas'],['1','Por confirmar']].map(([n,l])=><div key={l} className="rounded-md border border-[#E2E9E5] bg-white p-2"><div className="text-[13px] font-bold">{n}</div><div className="text-[7px] leading-3 text-[#718087]">{l}</div></div>)}</div>
+    <div className="rounded-lg border border-[#E2E9E5] bg-white"><div className="border-b border-[#E2E9E5] px-2.5 py-2 text-[8px] font-bold">Reservas de hoy</div>
+      <div className={'flex items-center gap-2 p-2.5 '+ring('agenda-booking')}><div className="text-[9px] font-bold">10:30</div><div className="h-7 w-[2px] rounded-full bg-[#397D78]"/><div className="min-w-0 flex-1"><div className="text-[8px] font-bold">Camila Rojas</div><div className="text-[7px] text-[#718087]">Corte clásico · 30 min</div></div><span className="rounded-full bg-[#F5EDDD] px-2 py-1 text-[6px] font-bold text-[#80653D]">Pendiente</span></div>
+      <div className={'flex items-center justify-end gap-2 border-t border-[#EEF2EF] px-2.5 py-2 '+ring('agenda-actions')}><span className="inline-flex items-center gap-1 text-[7px] font-semibold text-[#397D78]"><Check size={9}/> Confirmar</span><span className="inline-flex items-center gap-1 text-[7px] text-[#718087]"><Pencil size={8}/> Editar</span><span className="inline-flex items-center gap-1 text-[7px] text-[#A45F52]"><X size={8}/> Cancelar</span></div>
+    </div>
+  </div>;
+}
 
-  const activeServices = useMemo(() => services.filter(service => service.active), [services]);
-  const current = steps[step];
-  const Icon = current.icon;
-  const progress = Math.round(((step + 1) / steps.length) * 100);
-  const completedCount = completed.length;
+function ServicesPreview({ focus, ring }: { focus: string; ring: (name: string) => string }) {
+  return <div className="space-y-2 text-[#172B3A]">
+    <div className="flex items-end justify-between gap-2"><div><div className="text-[6px] font-bold uppercase tracking-[.12em] text-[#397D78]">Configuración básica</div><div className="mt-0.5 text-[14px] font-bold">Mis servicios</div><div className="text-[7px] text-[#718087]">Define qué ofreces y cuánto dura.</div></div><div className={'rounded-full bg-[#172B3A] px-2.5 py-2 text-[7px] font-bold text-white '+ring('service-add')}>+ Agregar servicio</div></div>
+    <div className="grid grid-cols-2 gap-1.5"><div className="rounded-md border border-[#E2E9E5] bg-white p-2"><div className="text-[12px] font-bold">2</div><div className="text-[7px] text-[#718087]">Servicios registrados</div></div><div className="rounded-md border border-[#E2E9E5] bg-white p-2"><div className="text-[12px] font-bold">2</div><div className="text-[7px] text-[#718087]">Disponibles para reservar</div></div></div>
+    <div className="rounded-lg border border-[#E2E9E5] bg-white p-2.5"><div className="mb-2 text-[8px] font-bold">Nuevo servicio</div>
+      <div className={'space-y-1.5 '+ring('service-name')}><div className="text-[7px] font-semibold">Nombre</div><div className="rounded border border-[#DDE7E2] px-2 py-1.5 text-[7px] text-[#718087]">Ej. Corte clásico</div></div>
+      <div className={'mt-2 grid grid-cols-2 gap-2 '+ring('service-details')}><div><div className="text-[7px] font-semibold">Duración (minutos)</div><div className="mt-1 rounded border border-[#DDE7E2] px-2 py-1.5 text-[7px]">30</div></div><div><div className="text-[7px] font-semibold">Precio (CLP)</div><div className="mt-1 rounded border border-[#DDE7E2] px-2 py-1.5 text-[7px]">$8.000</div></div></div>
+      <div className={'mt-2 flex items-center justify-between gap-2 '+ring('service-save')}><span className="inline-flex items-center gap-1 text-[7px]"><CheckCircle2 size={9} className="text-[#397D78]"/> Disponible para reservas</span><span className="rounded-full bg-[#172B3A] px-3 py-1.5 text-[7px] font-bold text-white">Guardar servicio</span></div>
+    </div>
+  </div>;
+}
+
+function HoursPreview({ focus, ring }: { focus: string; ring: (name: string) => string }) {
+  return <div className="space-y-2 text-[#172B3A]">
+    <div><div className="text-[6px] font-bold uppercase tracking-[.12em] text-[#397D78]">Disponibilidad</div><div className="mt-0.5 text-[14px] font-bold">Horarios de atención</div><div className="text-[7px] text-[#718087]">Define cuándo pueden reservar tus clientes.</div></div>
+    <div className="rounded-lg border border-[#E2E9E5] bg-white"><div className="border-b border-[#E2E9E5] px-2.5 py-2"><div className="text-[8px] font-bold">Horario semanal</div><div className="text-[6px] text-[#718087]">Activa los días que atiendes.</div></div>
+      <div className={'space-y-1.5 p-2.5 '+ring('hours-days')}>{['Lunes','Martes','Miércoles','Jueves'].map(day=><div key={day} className="flex items-center justify-between text-[7px]"><span className="inline-flex items-center gap-1.5"><span className="grid h-2.5 w-2.5 place-items-center rounded-[2px] bg-[#397D78] text-[6px] text-white">✓</span>{day}</span><span className="text-[#718087]">Horario activo</span></div>)}</div>
+      <div className={'grid grid-cols-2 gap-2 border-t border-[#EEF2EF] p-2.5 '+ring('hours-range')}><div><div className="text-[7px] font-semibold">Desde</div><div className="mt-1 rounded border border-[#DDE7E2] px-2 py-1 text-[7px]">09:00</div></div><div><div className="text-[7px] font-semibold">Hasta</div><div className="mt-1 rounded border border-[#DDE7E2] px-2 py-1 text-[7px]">18:00</div></div></div>
+      <div className={'flex items-center justify-between gap-2 border-t border-[#EEF2EF] p-2.5 '+ring('hours-save')}><span className="text-[7px] text-[#718087]">Guarda los cambios.</span><span className="rounded-full bg-[#172B3A] px-3 py-1.5 text-[7px] font-bold text-white">Guardar horarios</span></div>
+    </div>
+    <div className={'rounded-lg border border-[#E2E9E5] bg-white p-2.5 '+ring('hours-block')}><div className="text-[8px] font-bold">Bloquear un horario</div><div className="mt-1 text-[7px] text-[#718087]">Almuerzo, trámites, descanso o días libres.</div><div className="mt-2 inline-flex rounded-full border border-[#DDE7E2] px-2.5 py-1.5 text-[7px] font-semibold">+ Agregar bloqueo</div></div>
+  </div>;
+}
+
+function ReferralsPreview({ focus, ring }: { focus: string; ring: (name: string) => string }) {
+  return <div className="space-y-2 text-[#172B3A]">
+    <div><div className="text-[6px] font-bold uppercase tracking-[.12em] text-[#397D78]">Recomienda FM Digital Growth</div><div className="mt-0.5 text-[13px] font-bold leading-4">Recomienda nuestra agenda y gana 1 mes gratis</div><div className="text-[7px] text-[#718087]">Invita a otro negocio a probar la agenda.</div></div>
+    <div className="grid grid-cols-[1fr_.75fr] gap-2"><div className={'rounded-lg border border-[#DDE7E2] bg-white p-2.5 '+ring('referral-link')}><div className="text-[6px] font-bold uppercase text-[#82918F]">Tu código</div><div className="mt-1 font-mono text-[11px] font-bold tracking-[.1em]">TU CÓDIGO</div><div className="mt-2 flex gap-1"><span className="rounded-full border border-[#DDE7E2] px-2 py-1 text-[6px] font-bold">Copiar enlace</span><span className="rounded-full bg-[#172B3A] px-2 py-1 text-[6px] font-bold text-white">Compartir</span></div></div><div className="rounded-lg bg-[#172B3A] p-2.5 text-white"><div className="text-[7px] text-[#A9D1C7]">Tu beneficio</div><div className="mt-1 text-[18px] font-bold">1 mes</div><div className="text-[6px] text-white/70">$7.990 CLP</div></div></div>
+    <div className={'rounded-lg border border-[#DDE7E2] bg-white p-2.5 '+ring('referral-signup')}><div className="text-[8px] font-bold">Cómo funciona</div><div className="mt-1 grid grid-cols-3 gap-1 text-center text-[6px] text-[#53666A]"><div className="rounded bg-[#F5F7F4] p-2"><Gift size={10} className="mx-auto mb-1 text-[#397D78]"/>Comparte</div><div className="rounded bg-[#F5F7F4] p-2"><Users size={10} className="mx-auto mb-1 text-[#397D78]"/>Prueba 15 días</div><div className="rounded bg-[#F5F7F4] p-2"><WalletCards size={10} className="mx-auto mb-1 text-[#397D78]"/>Primer pago</div></div></div>
+    <div className={'rounded-lg border border-[#DDE7E2] bg-white p-2.5 '+ring('referral-qualification')}><div className="text-[8px] font-bold">Actividad de tus invitaciones</div><div className="mt-2 flex items-center justify-between gap-2 text-[7px]"><span>Negocio invitado</span><span className="rounded-full bg-[#F5EDDD] px-2 py-1 text-[#80653D]">En prueba</span></div><div className={'mt-2 flex items-center justify-between gap-2 border-t border-[#EEF2EF] pt-2 text-[7px] '+ring('referral-status')}><span>Negocio invitado</span><span className="rounded-full bg-[#DCEBE6] px-2 py-1 text-[#24514E]">Primer pago confirmado</span></div></div>
+  </div>;
+}
+
+function SettingsPreview({ focus, ring, businessName }: { focus: string; ring: (name: string) => string; businessName: string }) {
+  return <div className="space-y-2 text-[#172B3A]">
+    <div><div className="text-[6px] font-bold uppercase tracking-[.12em] text-[#397D78]">Tu espacio de trabajo</div><div className="mt-0.5 text-[14px] font-bold">Configuración</div><div className="text-[7px] text-[#718087]">Administra avisos y datos de tu cuenta.</div></div>
+    <div className={'rounded-lg border border-[#DDE7E2] bg-white p-2.5 '+ring('settings-phone')}><div className="flex items-center gap-1.5 text-[8px] font-bold"><Bell size={10} className="text-[#397D78]"/> Avisos de nuevas reservas por WhatsApp</div><div className="mt-1.5 text-[7px] text-[#718087]">Número para recibir avisos</div><div className="mt-1 rounded border border-[#DDE7E2] px-2 py-1.5 text-[7px] text-[#718087]">+56 9 1234 5678</div><div className="mt-1.5 flex items-center gap-1.5 text-[7px]"><span className="grid h-2.5 w-2.5 place-items-center rounded-[2px] border border-[#397D78] bg-[#397D78] text-white">✓</span> Quiero recibir avisos por WhatsApp</div><div className="mt-2 flex justify-end"><span className="rounded-full bg-[#172B3A] px-3 py-1.5 text-[7px] font-bold text-white">Guardar preferencias</span></div></div>
+    <div className={'rounded-lg border border-[#DDE7E2] bg-white p-2.5 '+ring('settings-message')}><div className="text-[8px] font-bold">Vista previa del aviso</div><div className="mt-1 rounded-lg bg-[#E4F2E8] p-2 text-[7px] leading-4 text-[#294553]"><strong>Nueva solicitud de reserva</strong><br/>Negocio: {businessName || 'Tu negocio'}<br/>Cliente: Camila Rojas<br/>Servicio: Corte clásico<br/>Fecha: 22 de diciembre · 16:00<br/>Teléfono: +56 9 1234 5678</div></div>
+    <div className={'rounded-lg border border-[#EAD5D0] bg-white p-2.5 '+ring('settings-delete')}><div className="flex items-center gap-1.5 text-[8px] font-bold text-[#9C5147]"><Trash2 size={10}/> Eliminar cuenta y datos</div><div className="mt-1 text-[7px] leading-4 text-[#718087]">La eliminación es permanente. Confirma con tu contraseña y escribe ELIMINAR.</div><div className="mt-2 rounded-full border border-[#EAD5D0] px-2.5 py-1.5 text-center text-[7px] font-semibold text-[#9C5147]">Revisar y eliminar mi cuenta</div></div>
+  </div>;
+}
+
+export function OnboardingTutorial({ open, required = false, onClose, onFinish, userId = '', businessName }: Props) {
+  const [stepIndex, setStepIndex] = useState(0);
+  const [momentIndex, setMomentIndex] = useState(0);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const step = guide[stepIndex];
+  const moment = step.moments[momentIndex];
+  const StepIcon = icons[step.icon];
+  const totalMoments = useMemo(() => guide.reduce((sum, item) => sum + item.moments.length, 0), []);
+  const completedMoments = guide.slice(0, stepIndex).reduce((sum, item) => sum + item.moments.length, momentIndex + 1);
+  const progress = Math.round((completedMoments / totalMoments) * 100);
+  const progressKey = userId ? 'fmdg:tutorial:v6:progress:' + userId : '';
 
   useEffect(() => {
     if (!open) return;
-    setStep(0);
-    setCompleted([]);
-    setShowHelp(false);
-    setActiveFaq(null);
-    setServiceSaved(false);
-    setHoursSaved(false);
-    setMessage('');
-  }, [open]);
+    setHelpOpen(false);
+    if (progressKey) {
+      try {
+        const saved = JSON.parse(window.localStorage.getItem(progressKey) || '{}') as { step?: number; moment?: number };
+        const nextStep = Math.max(0, Math.min(guide.length - 1, Number(saved.step) || 0));
+        const nextMoment = Math.max(0, Math.min(guide[nextStep].moments.length - 1, Number(saved.moment) || 0));
+        setStepIndex(nextStep);
+        setMomentIndex(nextMoment);
+        return;
+      } catch {}
+    }
+    setStepIndex(0);
+    setMomentIndex(0);
+  }, [open, progressKey]);
 
-  useEffect(() => {
-    if (!open) return;
+  const changePosition = (nextStep: number, nextMoment: number) => {
+    const safeStep = Math.max(0, Math.min(guide.length - 1, nextStep));
+    const safeMoment = Math.max(0, Math.min(guide[safeStep].moments.length - 1, nextMoment));
+    setStepIndex(safeStep);
+    setMomentIndex(safeMoment);
+    setHelpOpen(false);
+    if (progressKey) {
+      try { window.localStorage.setItem(progressKey, JSON.stringify({ step: safeStep, moment: safeMoment })); } catch {}
+    }
+  };
 
-    const handleEmbeddedUpdate = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      if (!event.data || event.data.type !== 'fmdg-agenda-updated') return;
+  const next = () => {
+    if (momentIndex < step.moments.length - 1) return changePosition(stepIndex, momentIndex + 1);
+    if (stepIndex < guide.length - 1) return changePosition(stepIndex + 1, 0);
+    if (progressKey) { try { window.localStorage.removeItem(progressKey); } catch {} }
+    onFinish?.();
+  };
 
-      window.dispatchEvent(new Event('fmdg:refresh-agenda'));
-
-      if (event.data.reason === 'service') {
-        setServiceSaved(true);
-        setCompleted(previous => previous.includes(1) ? previous : [...previous, 1]);
-        setMessage('Servicio guardado. Ya aparece en tu cuenta y puede mostrarse para reservar.');
-      }
-
-      if (event.data.reason === 'hours') {
-        setHoursSaved(true);
-        setCompleted(previous => previous.includes(2) ? previous : [...previous, 2]);
-        setMessage('Horarios guardados correctamente en tu agenda.');
-      }
-
-      if (event.data.reason === 'blocking') {
-        setMessage('Bloqueo guardado. Ese periodo dejará de ofrecerse para nuevas reservas.');
-      }
-    };
-
-    window.addEventListener('message', handleEmbeddedUpdate);
-    return () => window.removeEventListener('message', handleEmbeddedUpdate);
-  }, [open]);
+  const previous = () => {
+    if (momentIndex > 0) return changePosition(stepIndex, momentIndex - 1);
+    if (stepIndex > 0) return changePosition(stepIndex - 1, guide[stepIndex - 1].moments.length - 1);
+  };
 
   if (!open) return null;
 
-  const markStepComplete = (index: number) => {
-    setCompleted(previous => previous.includes(index) ? previous : [...previous, index]);
+  const openRealSection = () => {
+    const url = step.href + (step.href.includes('?') ? '&' : '?') + 'from_tutorial=1';
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
-
-  const changeStep = (nextStep: number) => {
-    const bounded = Math.max(0, Math.min(steps.length - 1, nextStep));
-    setStep(bounded);
-    setShowHelp(false);
-    setActiveFaq(null);
-    setMessage('');
-  };
-
-  const goNext = () => {
-    if (!dataReady) {
-      setMessage('Estamos cargando los datos de tu negocio. Inténtalo nuevamente en unos segundos.');
-      return;
-    }
-
-    if (required && step === 1 && activeServices.length === 0 && !serviceSaved) {
-      setMessage('Primero agrega y guarda al menos un servicio desde la pantalla real que aparece abajo.');
-      return;
-    }
-
-    if (required && step === 2 && !hoursSaved) {
-      setMessage('Revisa tus días y horarios y pulsa “Guardar horarios” en la pantalla real que aparece abajo.');
-      return;
-    }
-
-    markStepComplete(step);
-
-    if (step < steps.length - 1) {
-      changeStep(step + 1);
-    } else {
-      onFinish?.();
-    }
-  };
-
-  const openFullPage = () => {
-    if (required) return;
-    onClose();
-    router.push(current.href);
-  };
-
-  const closeTutorial = () => {
-    if (required) return;
-    onClose();
-  };
-
-  const showReferralDetails = step === 3;
-  const showSettingsDetails = step === 4;
 
   return (
-    <div
-      className="onboarding-tutorial fixed inset-0 z-[90] flex items-center justify-center bg-[#10232C]/75 p-0 backdrop-blur-sm sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="onboarding-title"
-      onMouseDown={event => {
-        if (!required && event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section className="flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-[#F5F7F4] sm:h-auto sm:max-h-[94dvh] sm:max-w-[1120px] sm:rounded-[24px] sm:border sm:border-[#DDE7E2] sm:shadow-2xl">
-        <header className="shrink-0 border-b border-[#DDE7E2] bg-[#172B3A] px-4 py-3 text-white sm:px-6 sm:py-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.15em] text-[#A9D1C7]"><ShieldCheck size={13}/> FM Digital Growth · Guía de inicio</div>
-              <div className="mt-1 truncate text-[13px] font-semibold">{businessName || 'Tu negocio'}</div>
-            </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <span className="text-[10px] font-semibold text-white/70">Paso {step + 1} de {steps.length}</span>
-              {!required && (
-                <button type="button" onClick={closeTutorial} aria-label="Cerrar guía" className="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-white hover:bg-white/10"><X size={17}/></button>
-              )}
-            </div>
-          </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15">
-            <div className="h-full rounded-full bg-[#A9D1C7] transition-all duration-300" style={{ width: progress + '%' }}/>
-          </div>
-          <nav aria-label="Pasos de la guía" className="mt-3 grid grid-cols-5 gap-1.5">
-            {steps.map((item, index) => (
-              <button
-                key={item.short}
-                type="button"
-                onClick={() => changeStep(index)}
-                disabled={required && index > step}
-                aria-label={'Ir al paso ' + (index + 1) + ': ' + item.title}
-                aria-current={step === index ? 'step' : undefined}
-                className={'min-w-0 rounded-lg px-1.5 py-2 text-[9px] font-bold transition disabled:cursor-not-allowed disabled:opacity-40 sm:text-[10px] ' +
-                  (step === index
-                    ? 'bg-[#A9D1C7] text-[#172B3A]'
-                    : completed.includes(index)
-                      ? 'bg-white/20 text-[#A9D1C7]'
-                      : 'bg-white/10 text-white/65 hover:bg-white/20')}
-              >
-                <span className="block truncate">{item.short}</span>
-              </button>
-            ))}
-          </nav>
+    <div className="onboarding-v6 fixed inset-0 z-[90] flex items-center justify-center bg-[#10232C]/70 p-0 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <section className="flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-[#F5F7F4] sm:h-auto sm:max-h-[88dvh] sm:max-w-[1040px] sm:rounded-[22px] sm:border sm:border-[#DDE7E2] sm:shadow-2xl">
+        <header className="shrink-0 bg-[#172B3A] px-4 py-3 text-white sm:px-5 sm:py-3.5">
+          <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="inline-flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-[.16em] text-[#A9D1C7]"><ShieldCheck size={12}/> FM Digital Growth · Guía paso a paso</div><h2 id="guide-title" className="mt-1 truncate text-[14px] font-semibold">{businessName || 'Tu negocio'}</h2></div><div className="flex shrink-0 items-center gap-2"><span className="text-[9px] font-semibold text-white/70">Sección {stepIndex + 1} de {guide.length}</span>{!required && <button type="button" onClick={onClose} aria-label="Cerrar guía" className="grid h-8 w-8 place-items-center rounded-full border border-white/20 hover:bg-white/10"><X size={15}/></button>}</div></div>
+          <div className="mt-3 flex gap-1.5">{guide.map((item, index) => <button key={item.short} type="button" onClick={() => changePosition(index, 0)} aria-current={stepIndex === index ? 'step' : undefined} className={'h-1.5 flex-1 rounded-full transition '+(index <= stepIndex ? 'bg-[#A9D1C7]' : 'bg-white/20')} title={item.short}/>)}</div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">{guide.map((item, index) => <button key={item.short} type="button" onClick={() => changePosition(index, 0)} className={'rounded-full px-2.5 py-1 text-[8px] font-semibold transition sm:text-[9px] '+(stepIndex === index ? 'bg-[#A9D1C7] text-[#172B3A]' : index < stepIndex ? 'bg-white/15 text-[#A9D1C7]' : 'bg-white/5 text-white/60 hover:bg-white/10')}>{item.short}</button>)}</div>
         </header>
-
-        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5 sm:py-5">
-          <div className="mx-auto max-w-[1040px]">
-            <div className="flex items-start gap-3">
-              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#DCEBE6] text-[#397D78]"><Icon size={22}/></div>
-              <div className="min-w-0 flex-1">
-                <div className="text-[9px] font-bold uppercase tracking-[.14em] text-[#397D78]">{sectorLabels[sector] || 'Tu negocio'}</div>
-                <h2 id="onboarding-title" className="mt-0.5 text-[21px] font-bold leading-tight tracking-[-.035em] text-[#172B3A] sm:text-[25px]">{current.title}</h2>
-                <p className="mt-2 max-w-4xl text-[11px] leading-5 text-[#53666A] sm:text-[12px]">{current.description}</p>
-              </div>
+        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
+          <div className="mx-auto grid max-w-[960px] gap-3 md:grid-cols-[minmax(235px,.82fr)_minmax(0,1.18fr)] md:gap-4">
+            <div className="flex min-w-0 flex-col gap-3">
+              <section className="rounded-xl border border-[#DDE7E2] bg-white p-3.5 sm:p-4"><div className="flex items-center gap-2 text-[#397D78]"><StepIcon size={16}/><span className="text-[8px] font-bold uppercase tracking-[.12em]">{step.short} · {momentIndex + 1}/{step.moments.length}</span></div><h3 className="mt-2 text-[17px] font-bold leading-tight tracking-[-.03em] text-[#172B3A] sm:text-[19px]">{step.title}</h3><p className="mt-2 text-[10px] leading-[1.65] text-[#53666A] sm:text-[11px]">{step.intro}</p></section>
+              <section className="rounded-xl border border-[#CFE2DA] bg-[#EAF3EF] p-3.5 sm:p-4"><div className="text-[8px] font-bold uppercase tracking-[.12em] text-[#397D78]">Qué tienes que hacer</div><h4 className="mt-1.5 text-[12px] font-bold leading-snug text-[#244D48] sm:text-[13px]">{moment.title}</h4><p className="mt-2 text-[10px] leading-[1.7] text-[#365C55] sm:text-[11px]">{moment.instruction}</p><div className="mt-3 border-t border-[#CFE2DA] pt-2.5"><div className="text-[8px] font-bold uppercase tracking-[.1em] text-[#397D78]">Por qué es importante</div><p className="mt-1 text-[9px] leading-[1.6] text-[#53666A] sm:text-[10px]">{moment.why}</p></div></section>
+              <div className="rounded-xl border border-[#E8DCC4] bg-[#FBF7ED] px-3 py-2.5"><div className="flex items-start gap-2"><CheckCircle2 size={13} className="mt-0.5 shrink-0 text-[#8A6A2E]"/><div><div className="text-[8px] font-bold uppercase tracking-[.1em] text-[#80683F]">Antes de avanzar</div><p className="mt-0.5 text-[9px] leading-4 text-[#786B53]">{moment.reminder}</p></div></div></div>
+              <button type="button" onClick={openRealSection} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#172B3A] px-3 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#29485A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#397D78] focus-visible:ring-offset-2">{step.action} <ExternalLink size={13}/></button>
+              <p className="text-[8px] leading-4 text-[#718087]">La sección real se abrirá en otra pestaña. Así puedes seguir esta guía mientras configuras tu negocio.</p>
             </div>
-
-            {step === 0 && (
-              <div className="mt-3 rounded-xl border border-[#CFE2DA] bg-[#EAF3EF] px-4 py-3">
-                <p className="text-[10px] leading-5 text-[#365C55]"><strong>Recuerda:</strong> una reserva nueva llega como pendiente. Tú revisas la solicitud y decides cuándo confirmarla. La persona no queda confirmada automáticamente solo por enviar el formulario.</p>
-              </div>
-            )}
-
-            {step === 1 && (
-              <div className="mt-3 rounded-xl border border-[#CFE2DA] bg-[#EAF3EF] px-4 py-3">
-                <p className="text-[10px] leading-5 text-[#365C55]"><strong>Qué debes revisar:</strong> nombre claro, duración realista y precio correcto. Mantén activo solo lo que realmente ofreces. Si un servicio ya tiene reservas, puedes pausarlo para conservar su historial.</p>
-              </div>
-            )}
-
-            {step === 2 && (
-              <div className="mt-3 rounded-xl border border-[#CFE2DA] bg-[#EAF3EF] px-4 py-3">
-                <p className="text-[10px] leading-5 text-[#365C55]"><strong>Consejo:</strong> configura solamente horas que puedas cumplir. Un bloqueo puntual sirve para una fecha concreta; un bloqueo semanal se repite en los días seleccionados.</p>
-              </div>
-            )}
-
-            {showReferralDetails && (
-              <section className="mt-3 grid gap-3 lg:grid-cols-[1.1fr_.9fr]">
-                <div className="rounded-xl border border-[#DDE7E2] bg-white p-4">
-                  <h3 className="text-[12px] font-bold text-[#172B3A]">Cómo funciona tu beneficio</h3>
-                  <ol className="mt-3 space-y-3">
-                    <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">1</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Comparte tu enlace personal.</strong> En la pantalla real verás tu código, podrás copiar el enlace o compartirlo por WhatsApp.</p></li>
-                    <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">2</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Tu invitado debe registrarse desde ese enlace.</strong> Así el sistema guarda que llegó recomendado por tu negocio. Debe ser una cuenta nueva; no se puede agregar el código después del registro.</p></li>
-                    <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">3</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>La persona utiliza sus 15 días de prueba.</strong> Registrarse no genera todavía el mes gratis; debe contratar y realizar su primer pago.</p></li>
-                    <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">4</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Mercado Pago confirma el primer pago.</strong> El referido se marca como calificado y recibes un mes gratis, equivalente a $7.990 CLP.</p></li>
-                  </ol>
-                </div>
-                <div className="rounded-xl border border-[#DDE7E2] bg-white p-4">
-                  <h3 className="text-[12px] font-bold text-[#172B3A]">Reglas importantes</h3>
-                  <ul className="mt-3 space-y-2 text-[10px] leading-5 text-[#53666A]">
-                    <li>• No puedes referir tu propio negocio ni utilizar la misma cuenta de correo.</li>
-                    <li>• Tu negocio debe tener una prueba vigente o una suscripción activa cuando la otra persona se registra.</li>
-                    <li>• No hay límite de referidos válidos.</li>
-                    <li>• El registro debe hacerse desde tu enlace; no se asignan invitaciones retroactivamente.</li>
-                  </ul>
-                  <div className="mt-3 rounded-lg bg-[#F7F9F7] p-3">
-                    <div className="text-[10px] font-bold text-[#294553]">¿Cómo se aplica el mes?</div>
-                    <p className="mt-1 text-[9px] leading-5 text-[#718087]">Si estás en periodo de prueba, el beneficio se suma automáticamente a tu prueba. Si ya tienes una suscripción pagada, el crédito queda disponible y puedes solicitar su aplicación por WhatsApp para coordinar el siguiente cobro.</p>
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {showSettingsDetails && (
-              <section className="mt-3 grid gap-3 lg:grid-cols-2">
-                <div className="rounded-xl border border-[#CFE2DA] bg-[#EAF3EF] p-4">
-                  <div className="flex items-center gap-2 text-[11px] font-bold text-[#286B58]"><MessageCircle size={15}/> Qué número debes ingresar</div>
-                  <p className="mt-2 text-[10px] leading-5 text-[#365C55]">Escribe el WhatsApp donde tú, como responsable del negocio, quieres recibir los avisos. El mensaje saldrá desde el número central de FM Digital y llegará a ese teléfono. No ingreses el número de tus clientes.</p>
-                  <div className="mt-3 rounded-lg bg-white p-3 text-[10px] leading-5 text-[#294553]">
-                    <strong>Ejemplo de aviso</strong><br/>
-                    Nueva solicitud de reserva<br/>
-                    Negocio: {businessName || 'Tu negocio'}<br/>
-                    Cliente: Camila Rojas<br/>
-                    Servicio: Corte clásico<br/>
-                    Fecha y hora: 22 de diciembre, 16:00<br/>
-                    Teléfono: +56 9 1234 5678
-                  </div>
-                  <p className="mt-2 text-[9px] leading-5 text-[#A45F52]">La conexión central de WhatsApp todavía debe habilitarse. Guardar el número ahora solo registra tu preferencia. Este aviso es para el negocio; el cliente no recibe una confirmación automática desde esta función.</p>
-                </div>
-                <div className="rounded-xl border border-[#E8D5D0] bg-[#FDF5F3] p-4">
-                  <div className="flex items-center gap-2 text-[11px] font-bold text-[#8F5148]"><ShieldCheck size={15}/> Si decides eliminar tu cuenta</div>
-                  <p className="mt-2 text-[10px] leading-5 text-[#76544E]">Desde Configuración puedes iniciar una solicitud permanente de eliminación. Se borran tu usuario, negocio, servicios, horarios, bloqueos, clientes, reservas, notificaciones, referidos y archivos asociados, como el logo.</p>
-                  <p className="mt-2 text-[10px] leading-5 text-[#76544E]">Para confirmar, tendrás que ingresar tu contraseña y escribir <strong>ELIMINAR</strong>. Si tienes una suscripción Mercado Pago, primero se intenta cancelar y verificar. Si no se confirma, el proceso se detiene y tus datos no se eliminan.</p>
-                  <p className="mt-2 text-[9px] font-semibold leading-5 text-[#A45F52]">La acción no se puede deshacer. Guarda antes la información que quieras conservar.</p>
-                </div>
-              </section>
-            )}
-
-            <section className="mt-4 overflow-hidden rounded-2xl border border-[#DDE7E2] bg-white shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E9E5] px-3 py-3 sm:px-4">
-                <div>
-                  <div className="text-[11px] font-bold text-[#172B3A]">Pantalla real de FM Digital Growth</div>
-                  <p className="mt-0.5 text-[9px] text-[#718087]">Puedes explorar y utilizar los controles. Los cambios se guardan en tu cuenta.</p>
-                </div>
-                <button type="button" onClick={openFullPage} disabled={required} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#DDE7E2] px-2.5 py-1.5 text-[9px] font-semibold text-[#397D78] disabled:opacity-40">
-                  Abrir sección completa <ExternalLink size={12}/>
-                </button>
-              </div>
-              <iframe
-                key={current.screen}
-                src={current.screen}
-                title={'Pantalla real: ' + current.title}
-                className="block h-[390px] w-full bg-[#F5F7F4] sm:h-[500px] lg:h-[540px]"
-                loading="eager"
-                referrerPolicy="same-origin"
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E9E5] bg-[#F7F9F7] px-3 py-2.5 sm:px-4">
-                <span className="text-[9px] text-[#718087]">Vista interactiva · no es una imagen de ejemplo.</span>
-                {step === 1 && <span className={'text-[9px] font-semibold ' + (activeServices.length || serviceSaved ? 'text-[#397D78]' : 'text-[#80653D]')}>{activeServices.length || serviceSaved ? 'Servicio activo detectado' : 'Agrega al menos un servicio'}</span>}
-                {step === 2 && <span className={'text-[9px] font-semibold ' + (hoursSaved ? 'text-[#397D78]' : 'text-[#80653D]')}>{hoursSaved ? 'Horarios guardados' : 'Guarda tus horarios para continuar'}</span>}
-              </div>
+            <section className="min-w-0 overflow-hidden rounded-xl border border-[#DDE7E2] bg-white p-2.5 sm:p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1"><div><div className="text-[9px] font-bold text-[#172B3A]">Así se ve en FM Digital Growth</div><div className="text-[7px] text-[#718087]">Vista visual de referencia · observa el área destacada</div></div><div className="inline-flex items-center gap-1 rounded-full bg-[#FFF4D9] px-2.5 py-1 text-[8px] font-bold uppercase tracking-[.08em] text-[#7D5B16]"><Info size={10}/> Ubica esta parte</div></div>
+              <div className="mx-auto h-[292px] w-full max-w-[620px] sm:h-[340px]"><MiniFrame active={step.icon} focus={moment.focus} businessName={businessName}/></div>
+              <div className="mt-2 flex items-start gap-2 rounded-lg bg-[#F7F9F7] p-2.5"><Info size={12} className="mt-0.5 shrink-0 text-[#397D78]"/><p className="text-[8px] leading-4 text-[#718087]">La vista es una guía visual reducida de los controles reales. No realiza cambios; usa el botón “Abrir sección” para configurar los datos en tu cuenta.</p></div>
             </section>
-
-            {message && <p role="status" className="mt-3 rounded-xl border border-[#CFE2DA] bg-[#EAF3EF] p-3 text-[10px] leading-5 text-[#365C55]">{message}</p>}
-
-            <div className="mt-4 rounded-xl border border-[#DDE7E2] bg-white">
-              <button type="button" onClick={() => setShowHelp(value => !value)} aria-expanded={showHelp} className="flex w-full items-center gap-2 px-3.5 py-3 text-left">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#DCEBE6] text-[#397D78]">?</span>
-                <span className="min-w-0 flex-1 text-[10px] font-bold text-[#294553]">Preguntas frecuentes</span>
-                <ChevronDown size={15} className={'shrink-0 text-[#397D78] transition-transform ' + (showHelp ? 'rotate-180' : '')}/>
-              </button>
-              {showHelp && (
-                <div className="border-t border-[#E8EFEB] px-3 py-2">
-                  {faqs.map((faq, index) => (
-                    <div key={faq.question} className="border-b border-[#EEF2EF] last:border-0">
-                      <button type="button" onClick={() => setActiveFaq(activeFaq === index ? null : index)} aria-expanded={activeFaq === index} className="flex w-full items-center gap-2 py-3 text-left">
-                        <span className="min-w-0 flex-1 text-[10px] font-semibold text-[#294553]">{faq.question}</span>
-                        <ChevronDown size={13} className={'shrink-0 text-[#397D78] transition-transform ' + (activeFaq === index ? 'rotate-180' : '')}/>
-                      </button>
-                      {activeFaq === index && (
-                        <div className="pb-3">
-                          <p className="text-[10px] leading-5 text-[#53666A]">{faq.answer}</p>
-                          {!required && <button type="button" onClick={() => { onClose(); router.push(faq.href); }} className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-[#397D78]">{faq.link}<ArrowRight size={12}/></button>}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
+          <section className="mx-auto mt-3 max-w-[960px]"><button type="button" onClick={() => setHelpOpen(value => !value)} aria-expanded={helpOpen} className="flex w-full items-center justify-between rounded-xl border border-[#DDE7E2] bg-white px-3.5 py-3 text-left"><span className="inline-flex items-center gap-2 text-[9px] font-semibold text-[#294553]"><Info size={13} className="text-[#397D78]"/> Ver una aclaración sobre esta sección</span><span className="text-[13px] text-[#397D78]">{helpOpen ? '−' : '+'}</span></button>
+            {helpOpen && <div className="mt-2 rounded-xl border border-[#DDE7E2] bg-white p-3 text-[10px] leading-5 text-[#53666A]">
+              {stepIndex === 0 && 'Las reservas que llegan desde el enlace público aparecen en esta agenda. Una solicitud pendiente debe revisarse y confirmarse manualmente.'}
+              {stepIndex === 1 && 'Los servicios activos se muestran para que la persona elija al reservar. Si un servicio deja de ofrecerse pero tiene reservas antiguas, conviene pausarlo para mantener el historial.'}
+              {stepIndex === 2 && 'Los bloqueos evitan que se soliciten nuevas horas durante ese periodo. Revisa también las reservas que ya tenías confirmadas antes de bloquear un horario.'}
+              {stepIndex === 3 && 'El referido debe ser un negocio nuevo y debe registrarse desde tu enlace. El beneficio depende de que se confirme el primer pago aprobado; una invitación por sí sola no genera meses gratis.'}
+              {stepIndex === 4 && 'Guardar tu número de WhatsApp registra la preferencia, pero los mensajes no se enviarán hasta que FM Digital termine de habilitar su conexión central. La eliminación de cuenta es permanente.'}
+            </div>}
+          </section>
         </main>
-
-        <footer className="shrink-0 border-t border-[#DDE7E2] bg-white px-3 py-3 sm:px-5">
-          <div className="mx-auto flex max-w-[1040px] items-center justify-between gap-3">
-            {required ? <span className="text-[9px] font-medium text-[#718087]">Configura tu agenda para continuar</span> : <button type="button" onClick={closeTutorial} className="text-[10px] font-semibold text-[#718087]">Salir</button>}
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => changeStep(step - 1)} disabled={step === 0} aria-label="Paso anterior" className="grid h-10 w-10 place-items-center rounded-xl border border-[#DDE7E2] text-[#294553] disabled:opacity-35"><ArrowLeft size={15}/></button>
-              <button type="button" onClick={goNext} disabled={!dataReady} className="inline-flex min-w-[136px] items-center justify-center gap-2 rounded-xl bg-[#397D78] px-4 py-3 text-[10px] font-bold text-white hover:bg-[#2d6b67] disabled:cursor-not-allowed disabled:opacity-45">
-                {step < steps.length - 1 ? 'Siguiente' : 'Finalizar guía'}{step < steps.length - 1 ? <ArrowRight size={14}/> : <Check size={14}/>}
-              </button>
-            </div>
-          </div>
-        </footer>
+        <footer className="shrink-0 border-t border-[#DDE7E2] bg-white px-3 py-2.5 sm:px-4"><div className="mx-auto flex max-w-[960px] items-center justify-between gap-3">{required ? <span className="text-[8px] font-medium text-[#718087]">Tu avance se guarda automáticamente.</span> : <button type="button" onClick={onClose} className="text-[9px] font-semibold text-[#718087] hover:text-[#294553]">Salir de la guía</button>}<div className="flex items-center gap-2"><span className="hidden text-[8px] text-[#718087] sm:inline">{progress}% completado</span><button type="button" onClick={previous} disabled={stepIndex === 0 && momentIndex === 0} aria-label="Paso anterior" className="grid h-9 w-9 place-items-center rounded-lg border border-[#DDE7E2] text-[#294553] disabled:opacity-35"><ArrowLeft size={14}/></button><button type="button" onClick={next} className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-[#397D78] px-3.5 py-2 text-[9px] font-bold text-white transition hover:bg-[#2D6B67] sm:px-4">{stepIndex === guide.length - 1 && momentIndex === step.moments.length - 1 ? 'Finalizar guía' : 'Siguiente'} <ArrowRight size={13}/></button></div></div></footer>
       </section>
     </div>
   );
