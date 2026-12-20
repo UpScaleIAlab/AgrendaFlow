@@ -154,7 +154,7 @@ export async function POST(request: Request) {
       !testBusinessId ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(testBusinessId) ||
       !testEmail ||
-      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(testEmail)
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail)
     )
   ) {
     return NextResponse.json(
