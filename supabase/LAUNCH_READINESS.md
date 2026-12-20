@@ -33,6 +33,7 @@ supabase/migrations/0030_trial_expiry_email_notifications.sql
 No ejecutes una migración si sus cambios ya están presentes en la base. Compara antes el esquema real con cada archivo; parte de esta configuración se pudo aplicar manualmente y no se debe asumir que existe el historial de Supabase CLI.
 
 Luego comprobar que existen:
+- `public.agendaflow_claim_due_trial_notifications_for_business(uuid,timestamptz,integer)` (RPC de Preview limitada a un negocio de prueba)
 - `businesses.mp_last_payment_id`
 - `businesses.whatsapp_notification_phone`
 - `businesses.whatsapp_notifications_enabled`
@@ -139,6 +140,8 @@ La migración 0030 y la ruta `/api/cron/trial-notifications` gestionan los aviso
 - La combinación negocio/tipo de aviso es única; el backend registra estados y utiliza una clave de idempotencia al enviar con Resend.
 
 Vercel Schedules ejecuta el proceso cada 15 minutos en `America/Santiago`; la ejecución real puede desplazarse por la ventana de jitter del plan. Para activarlo, configura `RESEND_API_KEY`, `RESEND_FROM_EMAIL` y `CRON_SECRET` en el entorno Preview correspondiente y despliega esta rama. El remitente debe pertenecer al dominio verificado en Resend. La ruta rechaza llamadas sin el secreto.
+
+En Preview, configura obligatoriamente `TRIAL_NOTIFICATION_TEST_BUSINESS_ID` y `TRIAL_NOTIFICATION_TEST_EMAIL`. Preview usa exclusivamente `agendaflow_claim_due_trial_notifications_for_business`, que reclama avisos de un solo negocio y envía los mensajes solo a la bandeja de prueba indicada. No envía a la dirección del dueño. Esta protección permite probar desde Preview aunque la URL Supabase apunte temporalmente al proyecto compartido. No manipules fechas de negocios con suscripciones activas ni con `mp_preapproval_id`.
 
 Para probarlo, usa un negocio de prueba dedicado y ajusta su `trial_ends_at` para que falten menos de 24 horas; ejecuta el endpoint y verifica el correo del día 14 y el registro `sent`. Para el día 15, usa otra cuenta de prueba cuyo `trial_ends_at` haya vencido hace menos de una hora y cuyo estado sea `trial`. La hora exacta de término se muestra en el correo; no alteres fechas de cuentas reales.
 
