@@ -15,6 +15,9 @@ type BlockedRow={id:string;starts_at:string;ends_at:string;reason:string};
 type WeeklyBlockedRow={id:string;weekdays:number[];starts_at:string;ends_at:string;reason:string};
 const dayNames=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const toIso=(date:string,time:string)=>new Date(`${date}T${time}:00`).toISOString();
+function notifyTutorialParent(reason:'service'|'hours'|'blocking'){
+ if(typeof window!=='undefined'&&window.parent!==window){window.parent.postMessage({type:'fmdg-agenda-updated',reason},window.location.origin)}
+}
 const fromIso=(value:string)=>{const d=new Date(value);return {date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,time:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}};
 export function AgendaProvider({children}:{children:React.ReactNode}) {
  const pathname = usePathname();
@@ -88,8 +91,10 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
     setReady(true);
    }
   });
+  const refreshFromEmbeddedTutorial=()=>{if(active){setReady(false);void load()}};
+  window.addEventListener('fmdg:refresh-agenda',refreshFromEmbeddedTutorial);
   void load();
-  return()=>{active=false;subscription.unsubscribe()};
+  return()=>{active=false;subscription.unsubscribe();window.removeEventListener('fmdg:refresh-agenda',refreshFromEmbeddedTutorial)};
  },[pathname]);
 
  useEffect(()=>{
@@ -198,6 +203,7 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    if(query.error||!query.data)return {ok:false,message:query.error?.message||'No se pudo guardar el servicio.'};
    const row=query.data,saved={id:row.id,name:row.name,duration:row.duration_minutes,price:row.price_clp,active:row.active};
    setData(d=>({...d,services:d.services.some(x=>x.id===s.id)?d.services.map(x=>x.id===s.id?saved:x):[...d.services,saved]}));
+   notifyTutorialParent('service');
    return {ok:true};
   },
   deleteService:async(id)=>{
@@ -226,6 +232,7 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    const {error}=await createClient().from('working_hours').upsert(rows,{onConflict:'business_id,weekday'});
    if(error)return {ok:false,message:error.message};
    setData(d=>({...d,hours:h}));
+   notifyTutorialParent('hours');
    return {ok:true};
   },
   addWeeklyBlocked:async(b)=>{
@@ -236,6 +243,7 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    const {data:row,error}=await createClient().from('weekly_blocked_times').insert({business_id:businessId,weekdays:b.weekdays,starts_at:b.start,ends_at:b.end,reason:b.reason}).select('*').single();
    if(error||!row)return {ok:false,message:error?.message||'No se pudo guardar el bloqueo semanal.'};
    setData(d=>({...d,blocked:[...d.blocked,{id:`weekly-${row.id}`,date:'',start:String(row.starts_at).slice(0,5),end:String(row.ends_at).slice(0,5),reason:row.reason,weekdays:row.weekdays,recurring:true}]}));
+   notifyTutorialParent('blocking');
    return {ok:true};
   },
   addBlocked:async(b)=>{
