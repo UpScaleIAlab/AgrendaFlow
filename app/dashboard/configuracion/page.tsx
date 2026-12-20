@@ -60,7 +60,7 @@ export default function DashboardSettingsPage() {
     setError('');
     setNotice('');
 
-    const normalizedPhone = phone.replace(/\\D/g, '');
+    const normalizedPhone = phone.replace(/\D/g, '');
     if (enabled && !/^[1-9][0-9]{7,14}$/.test(normalizedPhone)) {
       setError('Ingresa un teléfono válido con código de país. Ejemplo Chile: +56912345678.');
       setSaving(false);
