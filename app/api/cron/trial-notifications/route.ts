@@ -144,14 +144,39 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'NEXT_PUBLIC_SITE_URL no es válido.' }, { status: 503 });
   }
 
+  const isPreview = process.env.VERCEL_ENV === 'preview';
+  const testBusinessId = process.env.TRIAL_NOTIFICATION_TEST_BUSINESS_ID?.trim();
+  const testEmail = process.env.TRIAL_NOTIFICATION_TEST_EMAIL?.trim();
+
+  if (
+    isPreview &&
+    (
+      !testBusinessId ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(testBusinessId) ||
+      !testEmail ||
+      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(testEmail)
+    )
+  ) {
+    return NextResponse.json(
+      { error: 'Preview requiere TRIAL_NOTIFICATION_TEST_BUSINESS_ID y TRIAL_NOTIFICATION_TEST_EMAIL válidos. No se procesaron avisos.' },
+      { status: 503 }
+    );
+  }
+
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  const { data, error } = await supabase.rpc('agendaflow_claim_due_trial_notifications', {
-    p_now: new Date().toISOString(),
-    p_limit: 100,
-  });
+  const { data, error } = isPreview
+    ? await supabase.rpc('agendaflow_claim_due_trial_notifications_for_business', {
+        p_business_id: testBusinessId,
+        p_now: new Date().toISOString(),
+        p_limit: 2,
+      })
+    : await supabase.rpc('agendaflow_claim_due_trial_notifications', {
+        p_now: new Date().toISOString(),
+        p_limit: 100,
+      });
 
   if (error) {
     console.error('Trial notification claim failed:', error.message);
@@ -161,7 +186,11 @@ export async function POST(request: Request) {
   const events = (data || []) as TrialNotification[];
 
   const results = await mapWithConcurrency(events, 8, async (event): Promise<NotificationResult> => {
-    if (!event.recipient_email) {
+    // Preview sends only to the explicitly configured test inbox, never to the
+    // account owner's email. Production retains the real recipient address.
+    const recipientEmail = isPreview ? testEmail : event.recipient_email;
+
+    if (!recipientEmail) {
       const { error: updateError } = await supabase
         .from('business_trial_notifications')
         .update({
@@ -186,7 +215,7 @@ export async function POST(request: Request) {
         },
         body: JSON.stringify({
           from: resendFrom,
-          to: [event.recipient_email],
+          to: [recipientEmail],
           subject: content.subject,
           html: content.html,
           text: content.text,
@@ -244,6 +273,7 @@ export async function POST(request: Request) {
     sent: results.filter(result => result === 'sent').length,
     failed: results.filter(result => result === 'failed').length,
     skipped: results.filter(result => result === 'skipped').length,
+    ...(isPreview ? { testMode: true, businessId: testBusinessId, recipient: testEmail } : {}),
   };
 
   console.info('Trial notification run completed:', summary);
