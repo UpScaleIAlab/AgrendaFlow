@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, CalendarCheck, CalendarClock, CheckCircle2, ExternalLink, Gift, MessageCircle, Scissors, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarCheck, CalendarClock, CheckCircle2, ExternalLink, Gift, Scissors, X } from 'lucide-react';
 
 type TutorialSection = {
   id: string;
@@ -23,7 +23,7 @@ type Props = {
   businessName: string;
 };
 
-const shortLabels: Record<string, string> = { services: 'Servicios', hours: 'Horarios', agenda: 'Agenda', referrals: 'Referidos', settings: 'Cuenta' };
+const shortLabels: Record<string, string> = { services: 'Servicios', hours: 'Horarios', agenda: 'Agenda', referrals: 'Referidos' };
 
 const sections: TutorialSection[] = [
   {
@@ -86,21 +86,7 @@ const sections: TutorialSection[] = [
     ],
     note: 'La invitación debe ser para un negocio nuevo. No se aceptan autorreferidos ni cuentas que utilicen el mismo correo.',
   },
-  {
-    id: 'settings',
-    title: 'WhatsApp y tus datos',
-    intro: 'En Configuración puedes registrar dónde recibir avisos de nuevas reservas y revisar cómo eliminar tu cuenta si algún día decides dejar de usar el servicio.',
-    href: '/dashboard/configuracion',
-    action: 'Abrir Configuración',
-    icon: ShieldCheck,
-    instructions: [
-      { title: 'Escribe tu propio número de WhatsApp.', description: 'Ingresa el número donde tú, como responsable del negocio, quieres recibir los avisos. Incluye el código de país; para Chile, +56 9 1234 5678.' },
-      { title: 'Activa la casilla y guarda tus preferencias.', description: 'Ese número será el destinatario. El aviso saldrá desde el número central de FM Digital; no ingreses el teléfono de tus clientes.' },
-      { title: 'Conoce el alcance del aviso.', description: 'El mensaje informará que llegó una nueva solicitud e incluirá cliente, servicio, fecha y hora. La conexión central de WhatsApp todavía debe habilitarse; guardar el número no activa envíos por ahora.' },
-      { title: 'Revisa “Eliminar cuenta y datos”.', description: 'La eliminación es permanente e incluye tu usuario y los datos asociados al negocio, como servicios, horarios, clientes, reservas y archivos. Se te pedirá confirmar tu contraseña y escribir ELIMINAR.' },
-    ],
-    note: 'Si tienes una suscripción de Mercado Pago, primero se intentará cancelar y verificar. Si no se puede confirmar la cancelación, la eliminación se detiene y tus datos permanecen.',
-  },
+
 ];
 
 export function OnboardingTutorial({ open, required = false, onClose, onFinish, userId = '', businessName }: Props) {
