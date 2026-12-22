@@ -91,7 +91,7 @@ const sections: TutorialSection[] = [
 
 export function OnboardingTutorial({ open, required = false, onClose, onFinish, userId = '', businessName }: Props) {
   const [index, setIndex] = useState(0);
-  const progressKey = userId ? 'fmdg:tutorial:v7:progress:' + userId : '';
+  const progressKey = userId ? 'fmdg:tutorial:v8:progress:' + userId : '';
   const section = sections[index];
   const Icon = section.icon;
 
