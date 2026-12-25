@@ -397,7 +397,9 @@ begin
       using errcode = '42501';
   end if;
 
-  if p_action not in ('make_internal', 'activate_30_days', 'reset_trial_15_days', 'pause') then
+  -- Premium must be activated by the verified billing flow. The only
+  -- administrative exceptions are permanent internal access and suspension.
+  if p_action not in ('make_internal', 'pause') then
     raise exception 'Acción administrativa no válida';
   end if;
 
@@ -417,20 +419,6 @@ begin
            subscription_period_end = null
      where id = p_business_id;
     v_new_status := 'internal';
-  elsif p_action = 'activate_30_days' then
-    update public.businesses
-       set subscription_status = 'active',
-           subscription_period_end = pg_catalog.now() + interval '30 days'
-     where id = p_business_id;
-    v_new_status := 'active';
-  elsif p_action = 'reset_trial_15_days' then
-    update public.businesses
-       set subscription_status = 'trial',
-           trial_started_at = pg_catalog.now(),
-           trial_ends_at = pg_catalog.now() + interval '15 days',
-           subscription_period_end = null
-     where id = p_business_id;
-    v_new_status := 'trial';
   else
     update public.businesses
        set subscription_status = 'expired',
