@@ -46,7 +46,7 @@ export default function ExpiredAccountPage() {
     <section className="panel w-full max-w-md p-8 text-center">
       <div className="brand-mark mx-auto mb-5"><CalendarDays size={20}/></div>
       <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-[#f5eddd] text-[#a38a60]"><LockKeyhole size={22}/></div>
-      <p className="eyebrow">Periodo de prueba finalizado</p>
+      <p className="eyebrow">Acceso suspendido</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Tu agenda está pausada</h1>
       <p className="mt-3 text-sm leading-6 text-[#718087]">Tus datos se conservan. Para volver a gestionar reservas, activa tu suscripción mensual de FM Digital Growth.</p>
       <div className="expired-price-card mt-5 rounded-xl bg-[#DCEBE6] p-4 text-left">
