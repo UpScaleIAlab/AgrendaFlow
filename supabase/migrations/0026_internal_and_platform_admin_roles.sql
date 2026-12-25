@@ -208,12 +208,7 @@ begin
     raise exception 'Negocio no encontrado';
   end if;
 
-  if not coalesce(
-    v_business.subscription_status = 'internal'
-    or (v_business.subscription_status = 'trial' and v_business.trial_ends_at > pg_catalog.now())
-    or (v_business.subscription_status = 'active' and v_business.subscription_period_end > pg_catalog.now()),
-    false
-  ) then
+  if v_business.subscription_status = 'expired' then
     raise exception 'El negocio no está disponible para reservas'
       using errcode = '42501';
   end if;
