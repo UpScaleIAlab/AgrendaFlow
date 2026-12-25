@@ -991,5 +991,79 @@ grant execute on function public.create_public_appointment_with_notification_tok
   text, uuid, uuid, timestamp with time zone, text, text, text, text
 ) to anon, authenticated;
 
+-- Remove legacy trial-reset and manual paid-plan grants. Verified billing is the
+-- only customer Premium activation path; historical audit labels remain readable.
+create or replace function public.platform_admin_update_business_access(
+  p_actor_id uuid,
+  p_business_id uuid,
+  p_action text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+declare
+  v_previous_status text;
+  v_new_status text;
+begin
+  if p_actor_id is null or not exists (
+    select 1 from public.platform_admins pa where pa.user_id = p_actor_id
+  ) then
+    raise exception 'Administrador de plataforma no autorizado'
+      using errcode = '42501';
+  end if;
+
+  -- Premium must be activated by the verified billing flow. The only
+  -- administrative exceptions are permanent internal access and suspension.
+  if p_action not in ('make_internal', 'pause') then
+    raise exception 'Acción administrativa no válida';
+  end if;
+
+  select b.subscription_status
+    into v_previous_status
+    from public.businesses b
+   where b.id = p_business_id
+   for update;
+
+  if not found then
+    raise exception 'Negocio no encontrado';
+  end if;
+
+  if p_action = 'make_internal' then
+    update public.businesses
+       set subscription_status = 'internal',
+           subscription_period_end = null
+     where id = p_business_id;
+    v_new_status := 'internal';
+  else
+    update public.businesses
+       set subscription_status = 'expired',
+           subscription_period_end = null
+     where id = p_business_id;
+    v_new_status := 'expired';
+  end if;
+
+  insert into public.platform_admin_audit_log (
+    actor_user_id, business_id, action, previous_status, new_status
+  )
+  values (
+    p_actor_id, p_business_id, p_action, v_previous_status, v_new_status
+  );
+
+  return pg_catalog.jsonb_build_object(
+    'business_id', p_business_id,
+    'action', p_action,
+    'previous_status', v_previous_status,
+    'new_status', v_new_status
+  );
+end;
+$function$;
+
+revoke all on function public.platform_admin_update_business_access(uuid, uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.platform_admin_update_business_access(uuid, uuid, text)
+  to service_role;
+
 notify pgrst, 'reload schema';
 commit;
