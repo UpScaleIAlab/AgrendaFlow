@@ -12,7 +12,8 @@ type PublicService={id:string;name:string;duration:number;price:number};
 type PublicHour={weekday:number;enabled:boolean;opens_at:string;closes_at:string};
 type BusySlot={starts_at:string;ends_at:string};
 type WeeklyBusySlot={weekdays:number[];starts_at:string;ends_at:string};
-type PublicBookingData={business:{name:string;phone:string;slug:string;timezone:string;sector:string;logo_url?:string|null};services:PublicService[];hours:PublicHour[];busy:BusySlot[];weekly_busy?:WeeklyBusySlot[]};
+type PublicProfessional={id:string;name:string;hours:PublicHour[];busy:BusySlot[];weekly_busy?:WeeklyBusySlot[]};
+type PublicBookingData={business:{name:string;phone:string;slug:string;timezone:string;sector:string;logo_url?:string|null;show_branding?:boolean;plan?:'free'|'premium'};services:PublicService[];professionals?:PublicProfessional[];hours:PublicHour[];busy:BusySlot[];weekly_busy?:WeeklyBusySlot[];booking_limit_reached?:boolean;booking_count?:number;booking_limit?:number|null};
 const mins=(t:string)=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 const fmt=(n:number)=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
 
@@ -21,6 +22,7 @@ export default function BookingPage(){
  const [publicData,setPublicData]=useState<PublicBookingData|null>(null);
  const [loading,setLoading]=useState(true);
  const [serviceId,setServiceId]=useState('');
+ const [professionalId,setProfessionalId]=useState('');
  const [date,setDate]=useState(localDate(new Date()));
  const [time,setTime]=useState('');
  const [name,setName]=useState('');
@@ -31,6 +33,8 @@ export default function BookingPage(){
  const [done,setDone]=useState(false);
  const [submitting,setSubmitting]=useState(false);
  const service=publicData?.services.find(s=>s.id===serviceId);
+ const professionals=publicData?.professionals||[];
+ const selectedProfessional=professionals.find(p=>p.id===professionalId)||professionals[0];
 
  const loadAvailability=useCallback(async()=>{
   if(!params.slug)return;
@@ -43,6 +47,10 @@ export default function BookingPage(){
  },[params.slug]);
 
  useEffect(()=>{
+  if(!publicData?.professionals?.length)return;
+  if(!professionalId||!publicData.professionals.some(p=>p.id===professionalId))setProfessionalId(publicData.professionals[0].id);
+ },[publicData,professionalId]);
+ useEffect(()=>{
   const timer=window.setTimeout(()=>{void loadAvailability()},0);
   return()=>window.clearTimeout(timer);
  },[loadAvailability]);
@@ -50,7 +58,10 @@ export default function BookingPage(){
   const timer=window.setInterval(()=>void loadAvailability(),10000);
   return()=>window.clearInterval(timer);
  },[loadAvailability]);
- const hours=publicData?.hours.find(h=>h.weekday===new Date(`${date}T12:00:00`).getDay());
+ const currentHours=selectedProfessional?.hours||publicData?.hours||[];
+ const currentBusy=selectedProfessional?.busy||publicData?.busy||[];
+ const currentWeeklyBusy=selectedProfessional?.weekly_busy||publicData?.weekly_busy||[];
+ const hours=currentHours.find(h=>h.weekday===new Date(`${date}T12:00:00`).getDay());
  const slots=useMemo(()=>{
   if(!service||!hours?.enabled||!publicData)return[];
   const out:string[]=[];
@@ -58,15 +69,16 @@ export default function BookingPage(){
   for(let t=open;t+service.duration<=close;t+=30){
    const startDate=new Date(`${date}T${fmt(t)}:00`);
    const endDate=new Date(startDate.getTime()+service.duration*60000);
-   const busy=publicData.busy.some(b=>startDate<new Date(b.ends_at)&&endDate>new Date(b.starts_at))||((publicData.weekly_busy||[]).some(b=>b.weekdays.includes(startDate.getDay())&&t<b.ends_at.slice(0,5).split(':').map(Number).reduce((h,m)=>h*60+m,0)&&t+service.duration>b.starts_at.slice(0,5).split(':').map(Number).reduce((h,m)=>h*60+m,0)));
+   const busy=currentBusy.some(b=>startDate<new Date(b.ends_at)&&endDate>new Date(b.starts_at))||currentWeeklyBusy.some(b=>b.weekdays.includes(startDate.getDay())&&t<b.ends_at.slice(0,5).split(':').map(Number).reduce((h,m)=>h*60+m,0)&&t+service.duration>b.starts_at.slice(0,5).split(':').map(Number).reduce((h,m)=>h*60+m,0));
    const past=startDate<=new Date();
    if(!busy&&!past)out.push(fmt(t));
   }
   return out;
- },[service,hours,publicData,date]);
+ },[service,hours,publicData,date,currentBusy,currentWeeklyBusy]);
 
  const submit=async()=>{
   if(!publicData){setError('No se pudo cargar la información del negocio. Actualiza la página e inténtalo nuevamente.');return}
+  if(publicData.booking_limit_reached){setError('Este negocio alcanzó el límite mensual del plan Free y no puede recibir más solicitudes por ahora.');return}
   if(!service||!time||!name.trim()||!phone.trim()||(publicData?.business.sector==='health'&&!rut.trim())){setError('Completa tus datos y selecciona una hora disponible.');return}
   setError('');setSubmitting(true);
   try{
@@ -75,6 +87,7 @@ export default function BookingPage(){
    const {data:bookingResult,error:bookingError}=await supabase.rpc('create_public_appointment_with_notification_token',{
     p_slug:params.slug,
     p_service_id:service.id,
+    p_professional_id:selectedProfessional?.id||professionalId,
     p_starts_at:startsAt,
     p_full_name:name.trim(),
     p_phone:phone.trim(),
@@ -128,20 +141,21 @@ export default function BookingPage(){
  if(!publicData)return <main className="grid min-h-screen place-items-center bg-[#F5F7F4] p-6"><div className="panel max-w-md p-8 text-center"><CalendarDays className="mx-auto mb-4 text-[#397D78]" size={28}/><h1 className="text-xl font-semibold">Enlace no disponible</h1><p className="mt-2 text-sm text-[#718087]">{error||'No encontramos este negocio o todavía no tiene disponibilidad configurada.'}</p><Link href="/" className="btn-primary mt-5">Ir al inicio</Link></div></main>;
 
  return <main className="booking-public relative min-h-screen overflow-hidden bg-[#F5F7F4] px-4 py-8 md:py-14"><div className="booking-stars pointer-events-none absolute inset-0" aria-hidden="true"><span className="shooting-star star-one"/><span className="shooting-star star-two"/><span className="shooting-star star-three"/><span className="shooting-star star-four"/></div><div className="fixed right-3 top-3 z-30 sm:right-5 sm:top-5"><ThemeSwitcher/></div><div className="relative z-10 mx-auto max-w-[520px]">
-  <div className="mb-7 text-center"><BrandLogo compact className="mx-auto mb-5 justify-center" /><div className="flex items-center justify-center gap-3">{publicData.business.logo_url&&<img src={publicData.business.logo_url} alt={`Logo de ${publicData.business.name}`} className="h-12 w-12 rounded-xl border border-[#E2E9E5] bg-white object-contain p-1 shadow-sm"/>}<div className="text-left sm:text-center"><div className="text-[19px] font-semibold tracking-tight">{publicData.business.name}</div><p className="mt-1 text-[11px] text-[#8d8b82]">Reserva tu hora de forma sencilla</p></div></div></div>
+  <div className="mb-7 text-center">{publicData.business.show_branding!==false&&<BrandLogo compact className="mx-auto mb-5 justify-center" />}<div className="flex items-center justify-center gap-3">{publicData.business.logo_url&&<img src={publicData.business.logo_url} alt={`Logo de ${publicData.business.name}`} className="h-12 w-12 rounded-xl border border-[#E2E9E5] bg-white object-contain p-1 shadow-sm"/>}<div className="text-left sm:text-center"><div className="text-[19px] font-semibold tracking-tight">{publicData.business.name}</div><p className="mt-1 text-[11px] text-[#8d8b82]">Reserva tu hora de forma sencilla</p></div></div></div>
   <section className="panel overflow-hidden">
    <div className="border-b border-[#E2E9E5] px-4 py-5 sm:px-6"><div className="eyebrow">Reservas online</div><h1 className="mt-1 text-[23px] font-semibold tracking-tight">Agenda tu atención</h1><p className="mt-1 text-[11px] text-[#918f86]">Solo mostramos horarios que siguen disponibles.</p></div>
-   {done?<div className="px-4 py-10 text-center sm:px-6 sm:py-12"><div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-[#DCEBE6] text-[#68805e]"><CheckCircle2 size={27}/></div><h2 className="text-[20px] font-semibold">Solicitud recibida</h2><p className="mx-auto mt-2 max-w-xs text-[12px] leading-5 text-[#718087]">Tu solicitud quedó registrada y está pendiente de confirmación. La persona encargada del negocio se pondrá en contacto contigo.</p><div className="mt-5 rounded-xl bg-[#DCEBE6] p-4 text-left text-[12px]"><div className="font-semibold">{service?.name}</div><div className="mt-1 text-[#718087]">{date} · {time} · {service?money(service.price):''}</div><div className="mt-3 text-[#24514E]">Recibirás la confirmación directamente del negocio.</div></div></div>
+   {publicData.booking_limit_reached&&<div role="alert" className="mx-4 mt-4 rounded-xl bg-[#f8eae7] p-3 text-[11px] leading-5 text-[#9c5147] sm:mx-6">Este negocio alcanzó las 50 reservas del mes incluidas en el plan Free. Por el momento no puede recibir nuevas solicitudes.</div>}{done?<div className="px-4 py-10 text-center sm:px-6 sm:py-12"><div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-[#DCEBE6] text-[#68805e]"><CheckCircle2 size={27}/></div><h2 className="text-[20px] font-semibold">Solicitud recibida</h2><p className="mx-auto mt-2 max-w-xs text-[12px] leading-5 text-[#718087]">Tu solicitud quedó registrada y está pendiente de confirmación. La persona encargada del negocio se pondrá en contacto contigo.</p><div className="mt-5 rounded-xl bg-[#DCEBE6] p-4 text-left text-[12px]"><div className="font-semibold">{service?.name}</div><div className="mt-1 text-[#718087]">{date} · {time} · {service?money(service.price):''}</div>{selectedProfessional&&<div className="mt-2 text-[#718087]">Profesional: {selectedProfessional.name}</div><div className="mt-3 text-[#24514E]">Recibirás la confirmación directamente del negocio.</div></div></div>
    :<div className="space-y-5 px-4 py-5 sm:px-6 sm:py-6">
     <label className="block text-[11px] font-semibold text-[#6d6b62]">1. Elige un servicio<select className="field mt-1.5" value={serviceId} onChange={e=>{setServiceId(e.target.value);setTime('')}}><option value="">Seleccionar servicio</option>{publicData.services.map(s=><option key={s.id} value={s.id}>{s.name} · {s.duration} min · {money(s.price)}</option>)}</select></label>{publicData.services.length===0&&<p role="alert" className="rounded-xl bg-[#f8eae7] p-3 text-[11px] text-[#9c5147]">Este negocio todavía no tiene servicios activos. Debe agregar uno desde Servicios.</p>}
-    <label className="block text-[11px] font-semibold text-[#6d6b62]">2. Selecciona una fecha<input type="date" min={localDate(new Date())} className="field mt-1.5" value={date} onChange={e=>{setDate(e.target.value);setTime('')}}/></label>
-    <div><div className="mb-2 text-[11px] font-semibold text-[#6d6b62]">3. Horarios disponibles</div>{!publicData.hours.length?<p className="rounded-xl bg-[#f8eae7] p-3 text-[11px] text-[#9c5147]">Este negocio todavía no configuró sus horarios de atención.</p>:!service?<p className="booking-hint rounded-xl bg-[#DCEBE6] p-3 text-[11px] text-[#99968d]">Primero selecciona un servicio.</p>:!hours?.enabled?<p className="rounded-xl bg-[#DCEBE6] p-3 text-[11px] text-[#99968d]">El negocio no atiende ese día. Prueba otra fecha.</p>:slots.length?<div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{slots.map(s=><button key={s} onClick={()=>setTime(s)} className={`rounded-xl border px-2 py-3 text-[12px] font-semibold transition ${time===s?'border-[#172B3A] bg-[#172B3A] text-white':'booking-slot border-[#E2E9E5] bg-white text-[#55564e] hover:border-[#397D78]'}`}>{s}</button>)}</div>:<p className="rounded-xl bg-[#DCEBE6] p-3 text-[11px] text-[#99968d]">No quedan horas disponibles para esta fecha.</p>}</div>
-    <div className="border-t border-[#E2E9E5] pt-5"><div className="mb-3 text-[11px] font-semibold text-[#6d6b62]">4. Tus datos</div><div className="space-y-3"><input className="field" value={name} onChange={e=>setName(e.target.value)} placeholder="Nombre y apellido"/><input type="tel" inputMode="tel" autoComplete="tel" className="field" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+56912345678" aria-label="Teléfono con código de país"/><p className="text-[10px] leading-5 text-[#718087]">Ingresa tu número con código de país. Ejemplo Chile: +56912345678.</p>{publicData.business.sector==='health'&&<label className="block text-[11px] font-semibold text-[#6d6b62]">RUT<input className="field mt-1.5" value={rut} onChange={e=>setRut(e.target.value)} placeholder="12.345.678-9" autoComplete="off" required/></label>}<textarea className="field" rows={2} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Notas (opcional)"/></div></div>
+    {professionals.length>1&&<label className="block text-[11px] font-semibold text-[#6d6b62]">2. Elige un profesional<select className="field mt-1.5" value={selectedProfessional?.id||''} onChange={e=>{setProfessionalId(e.target.value);setTime('')}}>{professionals.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+    <label className="block text-[11px] font-semibold text-[#6d6b62]">{professionals.length>1?'3.':'2.'} Selecciona una fecha<input type="date" min={localDate(new Date())} className="field mt-1.5" value={date} onChange={e=>{setDate(e.target.value);setTime('')}}/></label>
+    <div><div className="mb-2 text-[11px] font-semibold text-[#6d6b62]">{professionals.length>1?'4.':'3.'} Horarios disponibles</div>{!publicData.hours.length?<p className="rounded-xl bg-[#f8eae7] p-3 text-[11px] text-[#9c5147]">Este negocio todavía no configuró sus horarios de atención.</p>:!service?<p className="booking-hint rounded-xl bg-[#DCEBE6] p-3 text-[11px] text-[#99968d]">Primero selecciona un servicio.</p>:!hours?.enabled?<p className="rounded-xl bg-[#DCEBE6] p-3 text-[11px] text-[#99968d]">El negocio no atiende ese día. Prueba otra fecha.</p>:slots.length?<div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{slots.map(s=><button key={s} onClick={()=>setTime(s)} className={`rounded-xl border px-2 py-3 text-[12px] font-semibold transition ${time===s?'border-[#172B3A] bg-[#172B3A] text-white':'booking-slot border-[#E2E9E5] bg-white text-[#55564e] hover:border-[#397D78]'}`}>{s}</button>)}</div>:<p className="rounded-xl bg-[#DCEBE6] p-3 text-[11px] text-[#99968d]">No quedan horas disponibles para esta fecha.</p>}</div>
+    <div className="border-t border-[#E2E9E5] pt-5"><div className="mb-3 text-[11px] font-semibold text-[#6d6b62]">{professionals.length>1?'5.':'4.'} Tus datos</div><div className="space-y-3"><input className="field" value={name} onChange={e=>setName(e.target.value)} placeholder="Nombre y apellido"/><input type="tel" inputMode="tel" autoComplete="tel" className="field" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+56912345678" aria-label="Teléfono con código de país"/><p className="text-[10px] leading-5 text-[#718087]">Ingresa tu número con código de país. Ejemplo Chile: +56912345678.</p>{publicData.business.sector==='health'&&<label className="block text-[11px] font-semibold text-[#6d6b62]">RUT<input className="field mt-1.5" value={rut} onChange={e=>setRut(e.target.value)} placeholder="12.345.678-9" autoComplete="off" required/></label>}<textarea className="field" rows={2} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Notas (opcional)"/></div></div>
     {error&&<p className="text-[11px] text-[#a45f52]">{error}</p>}
-    <button disabled={submitting} onClick={submit} className="btn-primary w-full py-3.5 disabled:opacity-60">{submitting?'Guardando...':'Solicitar hora'} <ArrowLeft className="rotate-180" size={14}/></button>
+    <button disabled={submitting||!!publicData.booking_limit_reached} onClick={submit} className="btn-primary w-full py-3.5 disabled:opacity-60">{submitting?'Guardando...':'Solicitar hora'} <ArrowLeft className="rotate-180" size={14}/></button>
     <button onClick={()=>void loadAvailability()} className="w-full text-center text-[10px] text-[#718087] underline">Actualizar horarios disponibles</button>
     <p className="text-center text-[10px] text-[#a09d94]">Tu reserva quedará pendiente hasta que el negocio la confirme.</p>
    </div>}
-  </section><p className="mt-5 text-center text-[10px] text-[#a09d94]">FlowAgenda by FM Digital · Reservas simples</p>
+  </section>{publicData.business.show_branding!==false&&<p className="mt-5 text-center text-[10px] text-[#a09d94]">FM Digital Growth by FM Digital · Agenda online</p>}
  </div></main>
 }
