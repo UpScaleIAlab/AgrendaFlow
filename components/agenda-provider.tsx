@@ -43,8 +43,7 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
       const businessName=String(user.user_metadata?.business_name||'Mi negocio').trim()||'Mi negocio';
       const sector=String(user.user_metadata?.sector||'independent');
       const slugBase=businessName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'negocio';
-      const businessPayload={owner_id:user.id,name:businessName,slug:slugBase,
-        sector,trial_started_at:new Date().toISOString(),trial_ends_at:new Date(Date.now()+15*24*60*60*1000).toISOString()};
+      const businessPayload={owner_id:user.id,name:businessName,slug:slugBase,sector};
       let creation=await supabase.from('businesses').upsert(businessPayload,{onConflict:'owner_id'}).select('id,name,slug,phone,sector,subscription_status,trial_ends_at,subscription_period_end').single();
       // Si el nombre ya está ocupado, agregamos un sufijo corto para conservar unicidad.
       if(creation.error?.code==='23505'){
@@ -54,10 +53,9 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
       business=creation.data;
     }
     if(active)setBusinessId(business.id);
-    const status=String((business as any).subscription_status||'trial');
-    const trialEnd=(business as any).trial_ends_at?new Date((business as any).trial_ends_at).getTime():0;
+    const status=String((business as any).subscription_status||'free');
     const paidEnd=(business as any).subscription_period_end?new Date((business as any).subscription_period_end).getTime():0;
-    const plan:AgendaData['plan']=status==='expired'?'blocked':status==='internal'||(status==='trial'&&trialEnd>Date.now())||(status==='active'&&paidEnd>Date.now())?'premium':'free';
+    const plan:AgendaData['plan']=status==='expired'?'blocked':status==='internal'||((status==='active'||status==='cancelled')&&paidEnd>Date.now())?'premium':'free';
     const {data:professionalRows,error:professionalsError}=await supabase.from('professionals').select('id,name,active,is_default,created_at').eq('business_id',business.id).order('created_at');
     if(professionalsError)throw new Error(`Error al cargar profesionales (${professionalsError.code||'Supabase'}): ${professionalsError.message}`);
     const professionals:Professional[]=((professionalRows||[]) as any[]).map(p=>({id:p.id,name:p.name,active:p.active,isDefault:p.is_default,createdAt:p.created_at}));
