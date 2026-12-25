@@ -15,7 +15,7 @@ const benefits=[
  {icon:ShieldCheck,title:'Tu espacio de trabajo',desc:'Administra la información de tu negocio desde tu propia cuenta.'}
 ];
 const faqs=[
- {q:'¿Qué incluye el plan Free?',a:'Comienzas con Free desde el primer día: hasta 50 reservas nuevas al mes, 3 servicios activos y 1 profesional. No necesitas pasar por una prueba de Premium.'},
+ {q:'¿Qué incluye el plan Free?',a:'Comienzas con Free desde el primer día: hasta 50 reservas nuevas al mes, 3 servicios activos y 1 profesional. Amplía a Premium cuando necesites más capacidad.'},
  {q:'¿Cuándo necesito Premium?',a:'Cuando necesites más de 3 servicios, más de 1 profesional o superar 50 reservas nuevas al mes, puedes contratar Premium por $7.990 CLP al mes. Conservas tus datos al cambiar de plan.'},
  {q:'¿Cuándo se cobra Premium?',a:'Solo cuando decides contratar Premium y autorizas la suscripción en Mercado Pago. Desde entonces, el cobro de $7.990 CLP se renueva automáticamente cada mes hasta que canceles la suscripción.'},
  {q:'¿Mis clientes necesitan instalar una aplicación?',a:'No. Puedes compartir el enlace público de reservas para que lo abran desde el navegador de su teléfono o computador.'},
