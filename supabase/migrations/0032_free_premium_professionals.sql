@@ -1,8 +1,67 @@
 -- FM Digital Growth 0032: Free/Premium entitlements and independent professional calendars.
--- Trial remains Premium for 15 days. After expiry the account keeps operating on Free.
--- Explicit platform-admin "expired" accounts remain blocked.
+-- Every account starts on Free. Premium is granted only by a confirmed paid subscription.
+-- Legacy trial rows become Free. Explicit platform-admin "expired" accounts remain blocked.
 
 begin;
+
+-- Keep the status constraint and database default aligned with the Free-first model.
+alter table public.businesses
+  drop constraint if exists businesses_subscription_status_check;
+
+alter table public.businesses
+  add constraint businesses_subscription_status_check
+  check (subscription_status in ('free', 'trial', 'active', 'past_due', 'cancelled', 'expired', 'internal'));
+
+alter table public.businesses
+  alter column subscription_status set default 'free';
+
+-- Existing 15-day trial accounts transition to Free without deleting business data
+-- or the legacy timestamp columns. Those columns are no longer entitlement inputs.
+update public.businesses
+set subscription_status = 'free'
+where subscription_status = 'trial';
+
+-- Keep the Auth trigger on the same Free-first contract for existing installations.
+create or replace function public.handle_new_agendaflow_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+declare
+  v_name text;
+  v_sector text;
+  v_slug text;
+begin
+  v_name := coalesce(nullif(pg_catalog.btrim(new.raw_user_meta_data->>'business_name'), ''), 'Mi negocio');
+  v_sector := coalesce(nullif(pg_catalog.btrim(new.raw_user_meta_data->>'sector'), ''), 'other');
+  v_slug := pg_catalog.trim(both '-' from pg_catalog.regexp_replace(
+    pg_catalog.lower(v_name), '[^a-z0-9]+', '-', 'g'
+  )) || '-' || pg_catalog.substr(pg_catalog.replace(new.id::text, '-', ''), 1, 6);
+
+  insert into public.businesses (
+    owner_id, name, slug, sector, subscription_status, trial_started_at, trial_ends_at
+  )
+  values (
+    new.id, v_name, v_slug, v_sector, 'free', null, null
+  )
+  on conflict (owner_id) do nothing;
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.handle_new_agendaflow_user()
+  from public, anon, authenticated;
+
+drop policy if exists "owner creates business" on public.businesses;
+create policy "owner creates business" on public.businesses
+  for insert to authenticated with check (
+    owner_id = (select auth.uid())
+    and subscription_status = 'free'
+    and subscription_period_end is null
+    and mp_preapproval_id is null
+  );
 
 -- ---------------------------------------------------------------------------
 -- Plan resolution. Subscription status remains unchanged when a trial expires,
@@ -18,8 +77,8 @@ as $function$
   select case
     when b.subscription_status = 'expired' then 'blocked'
     when b.subscription_status = 'internal' then 'premium'
-    when b.subscription_status = 'trial' and b.trial_ends_at > pg_catalog.now() then 'premium'
-    when b.subscription_status in ('active', 'cancelled') and b.subscription_period_end > pg_catalog.now() then 'premium'
+    when b.subscription_status in ('active', 'cancelled')
+      and b.subscription_period_end > pg_catalog.now() then 'premium'
     else 'free'
   end
   from public.businesses b
@@ -61,7 +120,11 @@ begin
     if tg_op = 'DELETE' then return old; else return new; end if;
   end if;
 
-  v_business_id := coalesce(new.business_id, old.business_id);
+  if tg_op = 'DELETE' then
+    v_business_id := old.business_id;
+  else
+    v_business_id := new.business_id;
+  end if;
   if not exists (
     select 1 from public.businesses b
     where b.id = v_business_id
