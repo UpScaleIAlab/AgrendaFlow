@@ -201,7 +201,7 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
    const {data:created,error}=await supabase.from('appointments').insert({business_id:businessId,professional_id:professionalId,customer_id:customer.id,service_id:a.serviceId,starts_at:startsAt,ends_at:endsAt,status:a.status,notes:a.notes||null}).select('*,customers(full_name,phone,rut)').single();
    if(error)return {ok:false,message:error.message.includes('Horario ocupado')?'Ese horario acaba de ser reservado. Elige otro.':error.message};
    const d=fromIso(created.starts_at);
-   setData(prev=>({...prev,appointments:[...prev.appointments,{...a,professionalId,id:created.id,date:d.date,time:d.time,durationMinutes:service.duration,customer:created.customers?.full_name||a.customer,phone:created.customers?.phone||a.phone,customerRut:created.customers?.rut||a.customerRut||''}]}));
+   setData(prev=>({...prev,bookingCount:prev.bookingCount+1,appointments:[...prev.appointments,{...a,professionalId,id:created.id,date:d.date,time:d.time,durationMinutes:service.duration,customer:created.customers?.full_name||a.customer,phone:created.customers?.phone||a.phone,customerRut:created.customers?.rut||a.customerRut||''}]}));
    return {ok:true};
   },
   updateAppointment:async(id,patch)=>{
@@ -260,8 +260,8 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
     ?await supabase.from('services').update(payload).eq('id',s.id).eq('business_id',businessId).select('*').single()
     :await supabase.from('services').insert(payload).select('*').single();
    if(query.error||!query.data)return {ok:false,message:query.error?.message||'No se pudo guardar el servicio.'};
-   const row=query.data,saved={id:row.id,name:row.name,duration:row.duration_minutes,price:row.price_clp,active:row.active,allowed:data.plan==='premium'||!row.active||data.services.filter(x=>x.active&&x.allowed!==false).length<3};
-   setData(d=>({...d,services:d.services.some(x=>x.id===s.id)?d.services.map(x=>x.id===s.id?saved:x):[...d.services,saved]}));
+   const row=query.data,saved={id:row.id,name:row.name,duration:row.duration_minutes,price:row.price_clp,active:row.active};
+   setData(d=>{const next=d.services.some(x=>x.id===s.id)?d.services.map(x=>x.id===s.id?saved:x):[...d.services,saved];const freeIds=new Set(next.filter(x=>x.active).slice(0,3).map(x=>x.id));return {...d,services:next.map(x=>({...x,allowed:data.plan==='premium'||!x.active||freeIds.has(x.id)}))}});
    notifyTutorialParent('service');
    return {ok:true};
   },
@@ -275,13 +275,13 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
     const {data:updated,error}=await supabase.from('services').update({active:false}).eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
     if(error)return {ok:false,message:error.message};
     if(!updated)return {ok:false,message:'No se encontró el servicio en este negocio.'};
-    setData(d=>({...d,services:d.services.map(s=>s.id===id?{...s,active:false}:s)}));
+    setData(d=>{const next=d.services.map(s=>s.id===id?{...s,active:false}:s);const freeIds=new Set(next.filter(x=>x.active).slice(0,3).map(x=>x.id));return {...d,services:next.map(x=>({...x,allowed:data.plan==='premium'||!x.active||freeIds.has(x.id)}))}});
     return {ok:true};
    }
    const {data:deleted,error}=await supabase.from('services').delete().eq('id',id).eq('business_id',businessId).select('id').maybeSingle();
    if(error)return {ok:false,message:error.message};
    if(!deleted)return {ok:false,message:'No se encontró el servicio en este negocio.'};
-   setData(d=>({...d,services:d.services.filter(s=>s.id!==id)}));
+   setData(d=>{const next=d.services.filter(s=>s.id!==id);const freeIds=new Set(next.filter(x=>x.active).slice(0,3).map(x=>x.id));return {...d,services:next.map(x=>({...x,allowed:data.plan==='premium'||!x.active||freeIds.has(x.id)}))}});
    return {ok:true};
   },
   saveHours:async(h)=>{
