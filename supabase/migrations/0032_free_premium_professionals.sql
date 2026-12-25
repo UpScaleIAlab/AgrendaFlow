@@ -297,7 +297,8 @@ as $function$
 declare
   v_count integer;
 begin
-  if new.active and public.agendaflow_business_plan(new.business_id) = 'free' then
+  if new.active and public.agendaflow_business_plan(new.business_id) = 'free'
+     and (tg_op = 'INSERT' or old.active is distinct from new.active or old.business_id is distinct from new.business_id) then
     select count(*) into v_count
     from public.services s
     where s.business_id = new.business_id
@@ -327,7 +328,8 @@ as $function$
 declare
   v_count integer;
 begin
-  if new.active and public.agendaflow_business_plan(new.business_id) = 'free' then
+  if new.active and public.agendaflow_business_plan(new.business_id) = 'free'
+     and (tg_op = 'INSERT' or old.active is distinct from new.active or old.business_id is distinct from new.business_id or old.is_default is distinct from new.is_default) then
     if new.is_default is not true then
       raise exception 'El plan Free incluye 1 profesional. Activa Premium para crear agendas adicionales.'
         using errcode = '42501';
@@ -373,10 +375,6 @@ begin
   if new.status = 'cancelled' then return new; end if;
   if new.ends_at <= new.starts_at then
     raise exception 'La hora de término debe ser posterior al inicio';
-  end if;
-
-  if new.professional_id is null then
-    perform public.agendaflow_assign_default_professional();
   end if;
 
   if not public.agendaflow_professional_allowed(new.business_id, new.professional_id) then
