@@ -35,9 +35,10 @@ declare
 begin
   v_name := coalesce(nullif(pg_catalog.btrim(new.raw_user_meta_data->>'business_name'), ''), 'Mi negocio');
   v_sector := coalesce(nullif(pg_catalog.btrim(new.raw_user_meta_data->>'sector'), ''), 'other');
-  v_slug := pg_catalog.trim(both '-' from pg_catalog.regexp_replace(
-    pg_catalog.lower(v_name), '[^a-z0-9]+', '-', 'g'
-  )) || '-' || pg_catalog.substr(pg_catalog.replace(new.id::text, '-', ''), 1, 6);
+  v_slug := pg_catalog.regexp_replace(
+    pg_catalog.regexp_replace(pg_catalog.lower(v_name), '[^a-z0-9]+', '-', 'g'),
+    '(^-+|-+$)', '', 'g'
+  ) || '-' || pg_catalog.substr(pg_catalog.replace(new.id::text, '-', ''), 1, 6);
 
   insert into public.businesses (
     owner_id, name, slug, sector, subscription_status, trial_started_at, trial_ends_at
