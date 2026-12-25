@@ -63,7 +63,7 @@ begin
      where b.id = v_business_id
        and b.subscription_status <> 'expired'
   ) then
-    raise exception 'La prueba o suscripción de FM Digital Growth no está vigente.'
+    raise exception 'El acceso de esta cuenta está suspendido. Contacta a soporte.'
       using errcode = '42501';
   end if;
 
