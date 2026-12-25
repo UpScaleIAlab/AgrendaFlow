@@ -31,9 +31,12 @@ declare
 begin
   v_name := coalesce(nullif(pg_catalog.btrim(new.raw_user_meta_data->>'business_name'), ''), 'Mi negocio');
   v_sector := coalesce(nullif(pg_catalog.btrim(new.raw_user_meta_data->>'sector'), ''), 'other');
-  v_slug := pg_catalog.regexp_replace(
-    pg_catalog.regexp_replace(pg_catalog.lower(v_name), '[^a-z0-9]+', '-', 'g'),
-    '(^-+|-+$)', '', 'g'
+  v_slug := coalesce(
+    nullif(pg_catalog.regexp_replace(
+      pg_catalog.regexp_replace(pg_catalog.lower(v_name), '[^a-z0-9]+', '-', 'g'),
+      '(^-+|-+$)', '', 'g'
+    ), ''),
+    'negocio'
   ) || '-' || pg_catalog.substr(pg_catalog.replace(new.id::text, '-', ''), 1, 6);
 
   insert into public.businesses (
