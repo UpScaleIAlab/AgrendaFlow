@@ -3,14 +3,21 @@
 
 begin;
 
--- Add the internal, non-expiring business status while retaining the existing
--- subscription states. The original 0008 migration generated this constraint name.
+-- Add the internal, non-expiring business status while retaining Free and legacy
+-- subscription states. Free must remain accepted after this migration.
 alter table public.businesses
   drop constraint if exists businesses_subscription_status_check;
 
 alter table public.businesses
   add constraint businesses_subscription_status_check
-  check (subscription_status in ('trial', 'active', 'past_due', 'cancelled', 'expired', 'internal'));
+  check (subscription_status in ('free', 'trial', 'active', 'past_due', 'cancelled', 'expired', 'internal'));
+
+alter table public.businesses
+  alter column subscription_status set default 'free';
+
+update public.businesses
+set subscription_status = 'free'
+where subscription_status = 'trial';
 
 -- A permanent internal plan bypasses only the expiry test for its own business.
 -- Ownership is still mandatory, so this does not grant cross-tenant access.
@@ -26,11 +33,7 @@ as $function$
       from public.businesses b
      where b.id = p_business_id
        and b.owner_id = (select auth.uid())
-       and (
-         b.subscription_status = 'internal'
-         or (b.subscription_status = 'trial' and b.trial_ends_at > pg_catalog.now())
-         or (b.subscription_status = 'active' and b.subscription_period_end > pg_catalog.now())
-       )
+       and b.subscription_status <> 'expired'
   );
 $function$;
 
@@ -58,11 +61,7 @@ begin
     select 1
       from public.businesses b
      where b.id = v_business_id
-       and (
-         b.subscription_status = 'internal'
-         or (b.subscription_status = 'trial' and b.trial_ends_at > pg_catalog.now())
-         or (b.subscription_status = 'active' and b.subscription_period_end > pg_catalog.now())
-       )
+       and b.subscription_status <> 'expired'
   ) then
     raise exception 'La prueba o suscripción de FM Digital Growth no está vigente.'
       using errcode = '42501';
@@ -95,12 +94,7 @@ begin
     return null;
   end if;
 
-  if not coalesce(
-    v_business.subscription_status = 'internal'
-    or (v_business.subscription_status = 'trial' and v_business.trial_ends_at > pg_catalog.now())
-    or (v_business.subscription_status = 'active' and v_business.subscription_period_end > pg_catalog.now()),
-    false
-  ) then
+  if v_business.subscription_status = 'expired' then
     return null;
   end if;
 
