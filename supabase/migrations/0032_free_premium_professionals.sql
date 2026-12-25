@@ -19,7 +19,7 @@ as $function$
     when b.subscription_status = 'expired' then 'blocked'
     when b.subscription_status = 'internal' then 'premium'
     when b.subscription_status = 'trial' and b.trial_ends_at > pg_catalog.now() then 'premium'
-    when b.subscription_status = 'active' and b.subscription_period_end > pg_catalog.now() then 'premium'
+    when b.subscription_status in ('active', 'cancelled') and b.subscription_period_end > pg_catalog.now() then 'premium'
     else 'free'
   end
   from public.businesses b
@@ -299,6 +299,7 @@ declare
 begin
   if new.active and public.agendaflow_business_plan(new.business_id) = 'free'
      and (tg_op = 'INSERT' or old.active is distinct from new.active or old.business_id is distinct from new.business_id) then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.business_id::text || ':free-service-limit', 0));
     select count(*) into v_count
     from public.services s
     where s.business_id = new.business_id
@@ -330,6 +331,7 @@ declare
 begin
   if new.active and public.agendaflow_business_plan(new.business_id) = 'free'
      and (tg_op = 'INSERT' or old.active is distinct from new.active or old.business_id is distinct from new.business_id or old.is_default is distinct from new.is_default) then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.business_id::text || ':free-professional-limit', 0));
     if new.is_default is not true then
       raise exception 'El plan Free incluye 1 profesional. Activa Premium para crear agendas adicionales.'
         using errcode = '42501';
@@ -389,6 +391,7 @@ begin
   end if;
 
   if tg_op = 'INSERT' and v_plan = 'free' then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.business_id::text || ':free-monthly-bookings:' || pg_catalog.to_char(pg_catalog.now(), 'YYYY-MM'), 0));
     select count(*) into v_count
     from public.appointments a
     where a.business_id = new.business_id
