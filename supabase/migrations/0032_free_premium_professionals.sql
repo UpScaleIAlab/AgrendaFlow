@@ -110,7 +110,17 @@ alter table public.blocked_times
 alter table public.weekly_blocked_times
   add column if not exists professional_id uuid references public.professionals(id) on delete cascade;
 alter table public.appointments
-  add column if not exists professional_id uuid references public.professionals(id) on delete restrict;
+  add column if not exists professional_id uuid references public.professionals(id) on delete no action;
+
+-- Professionals are soft-deactivated in the application, never hard-deleted.
+-- NO ACTION prevents deleting a professional with appointments, while allowing
+-- a business/account deletion to cascade to both appointments and professionals
+-- in the same database statement.
+alter table public.appointments
+  drop constraint if exists appointments_professional_id_fkey;
+alter table public.appointments
+  add constraint appointments_professional_id_fkey
+  foreign key (professional_id) references public.professionals(id) on delete no action;
 
 update public.working_hours h
 set professional_id = p.id
@@ -158,6 +168,20 @@ with check (public.agendaflow_business_access(business_id));
 drop trigger if exists agendaflow_gate_professionals on public.professionals;
 create trigger agendaflow_gate_professionals
 before insert or update or delete on public.professionals
+for each row execute function public.agendaflow_require_active_business();
+
+-- Weekly blocks are operational business data just like one-off blocks.
+-- The earlier migration only checked ownership; enforce plan/account access too.
+drop policy if exists "owner manages weekly blocked times" on public.weekly_blocked_times;
+drop policy if exists af_weekly_blocked_tenant_access on public.weekly_blocked_times;
+create policy af_weekly_blocked_tenant_access
+on public.weekly_blocked_times for all to authenticated
+using (public.agendaflow_business_access(business_id))
+with check (public.agendaflow_business_access(business_id));
+
+drop trigger if exists agendaflow_gate_weekly_blocked_times on public.weekly_blocked_times;
+create trigger agendaflow_gate_weekly_blocked_times
+before insert or update or delete on public.weekly_blocked_times
 for each row execute function public.agendaflow_require_active_business();
 
 -- New businesses receive a primary professional immediately.
