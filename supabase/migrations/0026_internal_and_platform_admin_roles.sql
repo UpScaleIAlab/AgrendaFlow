@@ -399,7 +399,7 @@ begin
 
   -- Premium must be activated by the verified billing flow. The only
   -- administrative exceptions are permanent internal access and suspension.
-  if p_action not in ('make_internal', 'pause') then
+  if p_action is null or p_action not in ('make_internal', 'pause') then
     raise exception 'Acción administrativa no válida';
   end if;
 
