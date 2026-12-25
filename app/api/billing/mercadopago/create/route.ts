@@ -94,7 +94,7 @@ export async function POST(request: Request) {
   }
 
   if (
-    business.subscription_status === 'active' &&
+    (business.subscription_status === 'active' || business.subscription_status === 'cancelled') &&
     business.subscription_period_end &&
     new Date(business.subscription_period_end).getTime() > Date.now()
   ) {
