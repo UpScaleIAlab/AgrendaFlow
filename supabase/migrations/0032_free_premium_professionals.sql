@@ -462,7 +462,7 @@ declare
   v_plan text;
   v_count integer;
 begin
-  if new.status = 'cancelled' then return new; end if;
+  if tg_op = 'UPDATE' and new.status = 'cancelled' then return new; end if;
   if new.ends_at <= new.starts_at then
     raise exception 'La hora de término debe ser posterior al inicio';
   end if;
@@ -1016,7 +1016,7 @@ begin
 
   -- Premium must be activated by the verified billing flow. The only
   -- administrative exceptions are permanent internal access and suspension.
-  if p_action not in ('make_internal', 'pause') then
+  if p_action is null or p_action not in ('make_internal', 'pause') then
     raise exception 'Acción administrativa no válida';
   end if;
 
