@@ -65,8 +65,8 @@ create policy "owner creates business" on public.businesses
   );
 
 -- ---------------------------------------------------------------------------
--- Plan resolution. Subscription status remains unchanged when a trial expires,
--- so existing trial-expiry notices can still be delivered.
+-- Plan resolution. Legacy trial states are treated as Free; only paid active periods
+-- grant Premium. Account access remains available unless explicitly suspended.
 -- ---------------------------------------------------------------------------
 create or replace function public.agendaflow_business_plan(p_business_id uuid)
 returns text
@@ -937,6 +937,62 @@ revoke all on function public.create_public_appointment(
 ) from public;
 grant execute on function public.create_public_appointment(
   text, uuid, uuid, timestamp with time zone, text, text, text, text
+) to anon, authenticated;
+
+-- Backwards-compatible seven-argument RPC for browser sessions that have not
+-- refreshed yet. It routes old requests through the new per-professional rules.
+create or replace function public.create_public_appointment(
+  p_slug text,
+  p_service_id uuid,
+  p_starts_at timestamp with time zone,
+  p_full_name text,
+  p_phone text,
+  p_rut text default null,
+  p_notes text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+declare
+  v_business_id uuid;
+  v_professional_id uuid;
+begin
+  select b.id
+    into v_business_id
+    from public.businesses b
+   where b.slug = p_slug
+   limit 1;
+
+  if not found then
+    raise exception 'Negocio no encontrado';
+  end if;
+
+  select p.id
+    into v_professional_id
+    from public.professionals p
+   where p.business_id = v_business_id
+     and p.active = true
+   order by p.is_default desc, p.created_at, p.id
+   limit 1;
+
+  if not found then
+    raise exception 'El negocio no tiene una agenda disponible';
+  end if;
+
+  return public.create_public_appointment(
+    p_slug, p_service_id, v_professional_id, p_starts_at,
+    p_full_name, p_phone, p_rut, p_notes
+  );
+end;
+$function$;
+
+revoke all on function public.create_public_appointment(
+  text, uuid, timestamp with time zone, text, text, text, text
+) from public;
+grant execute on function public.create_public_appointment(
+  text, uuid, timestamp with time zone, text, text, text, text
 ) to anon, authenticated;
 
 -- The public booking client uses this wrapper to get a single-use notification
