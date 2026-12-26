@@ -1,5 +1,5 @@
 -- Read-only structural verification for FMDG migration 0033.
--- Run only after 0033 has been applied to a NON-PRODUCTION test database.
+-- Run after 0033 has been applied to the target Supabase project. This script is read-only.
 -- This file performs no INSERT, UPDATE, DELETE, DDL, or migration-history changes.
 
 do $verify$
