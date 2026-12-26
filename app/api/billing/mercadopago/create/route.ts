@@ -61,6 +61,18 @@ function safeCheckoutUrl(value?: string) {
 }
 
 export async function POST(request: Request) {
+  // Browser-origin check protects this cookie-authenticated state-changing route
+  // against cross-site request forgery. The external Mercado Pago webhook has
+  // its own signature validation and is intentionally not subject to this check.
+  const origin = request.headers.get('origin');
+  try {
+    if (!origin || new URL(origin).origin !== new URL(request.url).origin) {
+      return NextResponse.json({ error: 'Solicitud no válida.' }, { status: 403 });
+    }
+  } catch {
+    return NextResponse.json({ error: 'Solicitud no válida.' }, { status: 403 });
+  }
+
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim();
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
