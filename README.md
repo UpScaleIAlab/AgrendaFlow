@@ -68,7 +68,7 @@ La migración 0026 habilita el estado `internal` para mantener un negocio de pru
 
 - La migración incremental `0028_billing_account_whatsapp.sql` añade idempotencia para pagos confirmados, preferencias de avisos por WhatsApp y estados de entrega.
 - `0029_notification_account_deletion_hardening.sql` crea el registro reanudable de eliminación de cuentas y endurece la autorización de avisos.
-- `0030_trial_expiry_email_notifications.sql` crea una bandeja de salida idempotente para los correos de vencimiento de prueba.
+- `0030_trial_expiry_email_notifications.sql` conserva la bandeja de salida heredada; no se usa con el alta Free-first.
 - El checkout usa la API de Suscripciones de Mercado Pago para crear una suscripción pendiente asociada al ID del negocio. El acceso no se habilita al volver del checkout; solo se activa después de que el webhook verifica un pago aprobado.
 - `supabase/SECURITY_RLS_TEST.sql` contiene una prueba de aislamiento entre dos negocios para ejecutar con dos usuarios de prueba.
 - `/dashboard/configuracion` permite definir el número de WhatsApp destino y el consentimiento de avisos.
