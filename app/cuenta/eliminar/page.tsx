@@ -44,13 +44,10 @@ export default function DeleteAccountPage() {
     setBusy(true);
     try {
       const supabase = createClient();
-      const { error: reauthError } = await supabase.auth.signInWithPassword({ email, password });
-      if (reauthError) throw new Error('La contraseña no es correcta. No se eliminó ningún dato.');
-
       const response = await fetch('/api/account/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmation }),
+        body: JSON.stringify({ confirmation, password }),
       });
       const result = await response.json().catch(() => ({}));
 
