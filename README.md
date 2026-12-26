@@ -80,9 +80,10 @@ Las integraciones externas permanecen deshabilitadas hasta completar la configur
 
 ## Estado de migraciones y seguridad (26-12-2026)
 
-- Supabase registra actualmente las versiones `20261226141337` (Free/Premium), `20261226141839` (helper de disponibilidad privado) y `20261226145337` (hardening de seguridad).
+- Supabase registra actualmente las versiones `20261226141337` (Free/Premium), `20261226141839` (helper de disponibilidad privado) y `20261226145337` (hardening de seguridad) y `20261226150456` (privilegios predeterminados seguros).
 - Las migraciones históricas `0001–0032` no figuran en el historial de Supabase. Esto no significa que todos sus objetos falten: gran parte del esquema y sus funciones ya existen. No marques ese tramo como aplicado sin reconciliarlo con una línea base del esquema real.
 - El repositorio tiene huecos `0019–0021` y dos archivos con versión `0009`; deben resolverse antes de reconstruir el historial histórico.
 - `supabase/SECURITY_RLS_TEST.sql` y `supabase/SECURITY_HARDENING_VERIFY.sql` son pruebas de lectura y rollback; no aplican cambios permanentes.
 - `supabase/migrations/20261226145337_advanced_security_hardening.sql` mueve la autorización por negocio a `private`, retira helpers internos de la API pública, moderniza las comprobaciones de rol y limita MIME types del bucket público de logos.
+- `supabase/migrations/20261226150456_secure_future_object_privileges.sql` elimina privilegios predeterminados inseguros en futuros objetos del esquema `public`.
 - La protección contra contraseñas filtradas debe activarse en Supabase Auth Dashboard; no se habilita desde una migración SQL.
