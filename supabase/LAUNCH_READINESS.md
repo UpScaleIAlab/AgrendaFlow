@@ -29,6 +29,7 @@ supabase/migrations/20261226141337_free_first_entitlements_referrals_fix.sql
 supabase/migrations/20261226141839_restrict_public_availability_helper.sql
 supabase/migrations/20261226145337_advanced_security_hardening.sql
 supabase/migrations/20261226150456_secure_future_object_privileges.sql
+supabase/migrations/20261226150832_secure_future_service_role_table_privileges.sql
 ```
 
 Antes de ejecutar cualquier otra migración histórica, primero debe generarse una línea base a partir del esquema real y conciliar los huecos/duplicidades. No uses `migration repair` para inventar historial.
@@ -37,6 +38,7 @@ Antes de ejecutar cualquier otra migración histórica, primero debe generarse u
 
 - `supabase/SECURITY_HARDENING_VERIFY.sql`: comprobación estructural de RLS, ACL, funciones, extensiones, bucket y privilegios predeterminados; es de solo lectura.
 - La migración 036 elimina grants predeterminados de navegador/PUBLIC sobre tablas, secuencias y funciones futuras en `public`.
+- La migración 037 también elimina los grants destructivos predeterminados de `service_role` para tablas futuras; cualquier tabla que el backend requiera debe tener permisos explícitos.
 - La Preview de Vercel compiló y se verificaron CSP nonce y headers; producción no se ha actualizado. Los endpoints `/` y `/login` responden 200; `/api/account/delete` rechaza GET con 405.
 - Vercel WAF limita `POST /api/account/delete` a 5 solicitudes por IP cada 10 minutos. Activar OWASP Core Ruleset en modo bloqueo requiere habilitar una opción de facturación; la petición recibió 402 y no se cambió el plan.
 - `supabase/SECURITY_RLS_TEST.sql`: prueba bidireccional de aislamiento entre dos negocios; crea solo tablas temporales y termina con `ROLLBACK`.
