@@ -7,7 +7,7 @@
 
 ## 1. Registro real de migraciones en Supabase
 
-El historial remoto contiene estas tres versiones:
+El historial remoto contiene estas cinco versiones:
 
 | Versión registrada | Migración |
 |---|---|
@@ -16,7 +16,6 @@ El historial remoto contiene estas tres versiones:
 | 20261226145337 | Hardening de seguridad de base de datos (035) |
 | 20261226150456 | Privilegios predeterminados seguros para objetos futuros (036) |
 | 20261226150832 | Sin grants destructivos automáticos para service_role en tablas futuras (037) |
-| 20261226150456 | Privilegios predeterminados seguros para objetos futuros (036) |
 
 **Ninguna versión 0001–0032 aparece registrada** en \`supabase_migrations.schema_migrations\`. Esto no demuestra que las migraciones no se hayan ejecutado: el esquema real contiene efectos de muchas de ellas. Significa que no existe una trazabilidad fiable por versión para el tramo histórico.
 
