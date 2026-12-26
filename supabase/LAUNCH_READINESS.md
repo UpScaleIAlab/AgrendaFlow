@@ -34,13 +34,14 @@ Antes de ejecutar cualquier otra migración histórica, primero debe generarse u
 
 ### Verificación de seguridad
 
-- `supabase/SECURITY_HARDENING_VERIFY.sql`: comprobación estructural de RLS, ACL, funciones, extensiones y bucket; es de solo lectura.
+- `supabase/SECURITY_HARDENING_VERIFY.sql`: comprobación estructural de RLS, ACL, funciones, extensiones, bucket y privilegios predeterminados; es de solo lectura.
+- La migración 036 elimina grants predeterminados de navegador/PUBLIC sobre tablas, secuencias y funciones futuras en `public`.
 - `supabase/SECURITY_RLS_TEST.sql`: prueba bidireccional de aislamiento entre dos negocios; crea solo tablas temporales y termina con `ROLLBACK`.
 - La activación de pagos y la entrega de créditos siguen reservadas a `service_role`. No llames esas funciones desde el navegador.
 - Los RPC públicos de consulta y creación de reservas permanecen disponibles intencionalmente. Los helpers internos no deben exponerse como RPC.
 - Las tablas de pagos, tareas de eliminación, avisos heredados y administración mantienen RLS sin políticas de navegador y sin grants para `anon`/`authenticated`; es deny-by-default intencional.
 
-La auditoría estructural y las pruebas de aislamiento ya pasaron en el proyecto actual. Sigue pendiente habilitar la protección de contraseñas filtradas en Supabase Auth Dashboard.
+La auditoría estructural y las pruebas de aislamiento ya pasaron en el proyecto actual. Sigue pendiente habilitar la protección de contraseñas filtradas en Supabase Auth Dashboard. Vercel Firewall tiene una regla de 5 intentos por IP cada 10 minutos en el endpoint de eliminación. La activación de OWASP Core Ruleset en modo bloqueo requiere una acción de facturación del titular del equipo; no se habilitó automáticamente.
 ## 2. Variables de entorno en Vercel
 
 Mantener estas variables solo del lado servidor:
