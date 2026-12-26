@@ -16,14 +16,14 @@ FM Digital Growth, desarrollado por FM Digital, ofrece una agenda profesional pa
 - Demo interactiva con datos ficticios.
 
 ## Estado de esta entrega
-El registro y login se conectan a Supabase Auth. Los nuevos registros crean un negocio con rubro y fechas de prueba de 15 días. La agenda autenticada carga y sincroniza servicios, horarios, bloqueos y reservas con Supabase. El formulario público obtiene los servicios y la disponibilidad mediante una función RPC que no expone datos personales. La creación de reservas públicas utiliza una función transaccional que valida horarios, bloqueos y solapamientos, y guarda el cliente y la reserva. El panel actualiza las reservas periódicamente.
+El registro y login se conectan a Supabase Auth. Los nuevos registros crean un negocio directamente en el plan Free, sin período de prueba ni tarjeta. La agenda autenticada carga y sincroniza servicios, horarios, bloqueos y reservas con Supabase. El formulario público obtiene los servicios y la disponibilidad mediante una función RPC que no expone datos personales. La creación de reservas públicas utiliza una función transaccional que valida horarios, bloqueos y solapamientos, y guarda el cliente y la reserva. El panel actualiza las reservas periódicamente.
 
-La demo interactiva usa datos ficticios en el navegador y no modifica cuentas reales. La migración 0008 aplica el vencimiento de prueba en RLS y en operaciones de base de datos; el panel redirige a una pantalla de cuenta pausada. El checkout mensual de CLP 7.990 y el webhook de Mercado Pago están integrados: el acceso solo se activa cuando el backend verifica un pago aprobado. La migración 0030 y Vercel Schedules preparan dos avisos por correo calculados por la hora real del vencimiento: día 14 (cuando restan 24 horas o menos) y día 15 (después de expirar la prueba). La eliminación de cuenta cancela primero la suscripción vinculada y elimina los datos de negocio y el usuario Auth. Antes de producción aún deben probarse RLS, pagos, correos y eliminación con cuentas de prueba.
+La demo interactiva usa datos ficticios en el navegador y no modifica cuentas reales. El checkout mensual de CLP 7.990 y el webhook de Mercado Pago están integrados: el acceso solo se activa cuando el backend verifica un pago aprobado. Las tablas y funciones históricas de avisos de prueba se conservan por compatibilidad, pero el modelo actual comienza directamente en Free. La eliminación de cuenta reautentica la contraseña en el servidor, confirma la cancelación de la suscripción vinculada y elimina los datos del negocio y el usuario Auth.
 
 ## Configuración
 1. Crea un proyecto Supabase.
 2. Copia `.env.example` a `.env.local` y completa `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-3. Ejecuta los archivos SQL de `supabase/migrations` en orden numérico desde Supabase SQL Editor. Esta rama contiene migraciones desde `0001` hasta `0018` y luego desde `0022` hasta `0030`; no existen archivos `0019`, `0020` ni `0021`. Antes de ejecutar, contrasta cada cambio con el esquema real para no repetir migraciones aplicadas manualmente. Para estas mejoras, las migraciones `0028_billing_account_whatsapp.sql`, `0029_notification_account_deletion_hardening.sql` y `0030_trial_expiry_email_notifications.sql` deben quedar aplicadas en ese orden, junto con sus dependencias anteriores.
+3. No ejecutes en bloque la cadena histórica de migraciones. El historial remoto actual solo registra las migraciones correctivas 033–035; las versiones 0001–0032 no aparecen registradas, aunque gran parte de sus efectos existe. Faltan los archivos 0019–0021 y hay dos archivos con prefijo 0009. Reconciliar el esquema real y el historial antes de aplicar cualquier migración antigua.
 4. En Authentication > URL Configuration configura la URL local y la de producción.
 5. Ejecuta `npm install` y `npm run dev`.
 
@@ -75,7 +75,7 @@ La migración 0026 habilita el estado `internal` para mantener un negocio de pru
 - `/cuenta/eliminar` requiere contraseña y confirmación expresa. El servidor cancela la suscripción vinculada, limpia los archivos del bucket de logos y elimina el usuario Auth con sus datos asociados.
 - `supabase/LAUNCH_READINESS.md` contiene los pasos manuales para completar credenciales, webhooks, plantilla de WhatsApp y pruebas de salida.
 
-Las integraciones externas permanecen deshabilitadas hasta completar la configuración de secretos y credenciales en Vercel y los respectivos paneles de Mercado Pago y Meta. Para los correos de prueba configura `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (remitente verificado en Resend) y `CRON_SECRET` en Vercel. El schedule invoca `/api/cron/trial-notifications` cada 15 minutos en `America/Santiago`.
+Las integraciones externas permanecen deshabilitadas hasta completar la configuración de secretos y credenciales en Vercel y los respectivos paneles de Mercado Pago y Meta. Los avisos de vencimiento de prueba permanecen como funcionalidad heredada y no deben reactivarse en el modelo Free-first.
 
 
 ## Estado de migraciones y seguridad (26-12-2026)
