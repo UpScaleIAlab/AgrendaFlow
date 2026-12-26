@@ -67,7 +67,14 @@ El historial remoto contiene estas tres versiones:
 
 Las pruebas de alta, reserva y pago se ejecutaron dentro de transacciones terminadas en \`ROLLBACK\`. No dejaron datos de prueba persistentes.
 
-## 4. Advertencias que permanecen
+## 4. Protección perimetral Vercel
+
+- Firewall de Vercel habilitado.
+- Regla específica para `POST /api/account/delete`: máximo 5 solicitudes por IP en una ventana de 10 minutos; las excedentes se deniegan.
+- Esta es la única regla de rate limit del plan Hobby. Vercel incluye 1 millón de solicitudes permitidas; el uso por encima de ese nivel puede generar cobro variable de US$0,50 por millón de solicitudes permitidas. `<Cite ref="turn304435view0"/>`
+- La configuración de reglas administradas OWASP/CRS no pudo elevarse de `log` a `deny`: la API devolvió `402 payment_required` porque el conjunto OWASP Core Ruleset requiere una opción de facturación habilitada. No se cambió el plan ni se generó un cargo. Las reglas `sqli`, `xss` y `rce` quedan en registro, no en bloqueo.
+
+## 5. Advertencias que permanecen
 
 ### Advertencias intencionales del asesor
 
@@ -81,11 +88,11 @@ El asesor informa que la protección contra contraseñas filtradas está desacti
 
 ### Controles operativos pendientes
 
-- Configurar límites de tasa / protección de bots en el perímetro para registro, login y creación pública de reservas. No se ha demostrado aún una política de rate limiting IP/WAF activa en Vercel.
+- La regla de rate limit aplicada protege la eliminación de cuentas; registro, login y reservas públicas todavía no tienen cuotas por endpoint a nivel WAF. El Firewall mantiene la mitigación DDoS predeterminada de Vercel.
 - Decidir si se exigirá MFA para operadores con permisos administrativos.
 - Terminar de verificar el despliegue Preview y las rutas en navegador con la CSP activa.
 - Reconciliar el historial 0001–0032 antes de considerar la cadena de migraciones completamente trazable.
 
-## 5. Alcance
+## 6. Alcance
 
 La seguridad absoluta no existe. La arquitectura actual añade defensa en profundidad en RLS, permisos SQL, funciones privilegiadas, validación de origen, CSP, webhook de pagos y reautenticación de borrado. Esta auditoría no sustituye una prueba de penetración externa ni una revisión de configuración de Auth, WAF, secretos y monitoreo.
