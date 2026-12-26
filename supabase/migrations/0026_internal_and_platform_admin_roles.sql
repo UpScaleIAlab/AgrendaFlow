@@ -3,21 +3,14 @@
 
 begin;
 
--- Add the internal, non-expiring business status while retaining Free and legacy
--- subscription states. Free must remain accepted after this migration.
+-- Add the internal, non-expiring business status while retaining the existing
+-- subscription states. The original 0008 migration generated this constraint name.
 alter table public.businesses
   drop constraint if exists businesses_subscription_status_check;
 
 alter table public.businesses
   add constraint businesses_subscription_status_check
-  check (subscription_status in ('free', 'trial', 'active', 'past_due', 'cancelled', 'expired', 'internal'));
-
-alter table public.businesses
-  alter column subscription_status set default 'free';
-
-update public.businesses
-set subscription_status = 'free'
-where subscription_status = 'trial';
+  check (subscription_status in ('trial', 'active', 'past_due', 'cancelled', 'expired', 'internal'));
 
 -- A permanent internal plan bypasses only the expiry test for its own business.
 -- Ownership is still mandatory, so this does not grant cross-tenant access.
@@ -33,7 +26,11 @@ as $function$
       from public.businesses b
      where b.id = p_business_id
        and b.owner_id = (select auth.uid())
-       and b.subscription_status <> 'expired'
+       and (
+         b.subscription_status = 'internal'
+         or (b.subscription_status = 'trial' and b.trial_ends_at > pg_catalog.now())
+         or (b.subscription_status = 'active' and b.subscription_period_end > pg_catalog.now())
+       )
   );
 $function$;
 
@@ -61,9 +58,13 @@ begin
     select 1
       from public.businesses b
      where b.id = v_business_id
-       and b.subscription_status <> 'expired'
+       and (
+         b.subscription_status = 'internal'
+         or (b.subscription_status = 'trial' and b.trial_ends_at > pg_catalog.now())
+         or (b.subscription_status = 'active' and b.subscription_period_end > pg_catalog.now())
+       )
   ) then
-    raise exception 'El acceso de esta cuenta está suspendido. Contacta a soporte.'
+    raise exception 'La prueba o suscripción de FM Digital Growth no está vigente.'
       using errcode = '42501';
   end if;
 
@@ -94,7 +95,12 @@ begin
     return null;
   end if;
 
-  if v_business.subscription_status = 'expired' then
+  if not coalesce(
+    v_business.subscription_status = 'internal'
+    or (v_business.subscription_status = 'trial' and v_business.trial_ends_at > pg_catalog.now())
+    or (v_business.subscription_status = 'active' and v_business.subscription_period_end > pg_catalog.now()),
+    false
+  ) then
     return null;
   end if;
 
@@ -208,7 +214,12 @@ begin
     raise exception 'Negocio no encontrado';
   end if;
 
-  if v_business.subscription_status = 'expired' then
+  if not coalesce(
+    v_business.subscription_status = 'internal'
+    or (v_business.subscription_status = 'trial' and v_business.trial_ends_at > pg_catalog.now())
+    or (v_business.subscription_status = 'active' and v_business.subscription_period_end > pg_catalog.now()),
+    false
+  ) then
     raise exception 'El negocio no está disponible para reservas'
       using errcode = '42501';
   end if;
@@ -392,9 +403,7 @@ begin
       using errcode = '42501';
   end if;
 
-  -- Premium must be activated by the verified billing flow. The only
-  -- administrative exceptions are permanent internal access and suspension.
-  if p_action is null or p_action not in ('make_internal', 'pause') then
+  if p_action not in ('make_internal', 'activate_30_days', 'reset_trial_15_days', 'pause') then
     raise exception 'Acción administrativa no válida';
   end if;
 
@@ -414,6 +423,20 @@ begin
            subscription_period_end = null
      where id = p_business_id;
     v_new_status := 'internal';
+  elsif p_action = 'activate_30_days' then
+    update public.businesses
+       set subscription_status = 'active',
+           subscription_period_end = pg_catalog.now() + interval '30 days'
+     where id = p_business_id;
+    v_new_status := 'active';
+  elsif p_action = 'reset_trial_15_days' then
+    update public.businesses
+       set subscription_status = 'trial',
+           trial_started_at = pg_catalog.now(),
+           trial_ends_at = pg_catalog.now() + interval '15 days',
+           subscription_period_end = null
+     where id = p_business_id;
+    v_new_status := 'trial';
   else
     update public.businesses
        set subscription_status = 'expired',
