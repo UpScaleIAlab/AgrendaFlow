@@ -97,6 +97,24 @@ begin
     raise exception 'FAIL: existen privilegios predeterminados de navegador/PUBLIC para objetos futuros en public.';
   end if;
 
+
+  if exists (
+    select 1
+      from pg_catalog.pg_default_acl d
+      cross join lateral pg_catalog.aclexplode(d.defaclacl) a
+     where d.defaclrole = 'postgres'::regrole
+       and d.defaclnamespace = 'public'::regnamespace
+       and d.defaclobjtype = 'r'
+       and a.grantee in (
+         0::oid,
+         'anon'::regrole::oid,
+         'authenticated'::regrole::oid,
+         'service_role'::regrole::oid
+       )
+  ) then
+    raise exception 'FAIL: privileges browser/service_role predeterminados para futuras tablas de public.';
+  end if;
+
   if not exists (
     select 1 from pg_catalog.pg_extension e
     join pg_catalog.pg_namespace n on n.oid=e.extnamespace
