@@ -14,6 +14,7 @@ El historial remoto contiene estas tres versiones:
 | 20261226141337 | Free-first / Premium, referidos y compatibilidad de reservas (033) |
 | 20261226141839 | Restricción del helper de disponibilidad (034) |
 | 20261226145337 | Hardening de seguridad de base de datos (035) |
+| 20261226150456 | Privilegios predeterminados seguros para objetos futuros (036) |
 
 **Ninguna versión 0001–0032 aparece registrada** en \`supabase_migrations.schema_migrations\`. Esto no demuestra que las migraciones no se hayan ejecutado: el esquema real contiene efectos de muchas de ellas. Significa que no existe una trazabilidad fiable por versión para el tramo histórico.
 
@@ -32,6 +33,7 @@ El historial remoto contiene estas tres versiones:
 ### Base de datos
 
 - RLS está habilitado en las 16 tablas de aplicación del esquema public revisadas.
+- La migración 036 revocó privilegios predeterminados de escritura, truncado, referencia, trigger y ejecución para PUBLIC, anon y authenticated sobre futuros objetos creados por el rol postgres en public. Se creó y descartó una tabla de prueba dentro de la migración para verificar que anon/authenticated no reciban SELECT, TRUNCATE, TRIGGER ni MAINTAIN.
 - Los helpers de autorización por negocio se movieron a un esquema \`private\` no expuesto por la API.
 - Las políticas de negocios, clientes, servicios, citas, profesionales, horarios y bloqueos utilizan el helper privado.
 - Se revocó el acceso directo de clientes a helpers internos de plan, profesional, servicio y disponibilidad.
@@ -55,7 +57,7 @@ El historial remoto contiene estas tres versiones:
 
 | Prueba | Resultado |
 |---|---|
-| Verificación estructural 033–035 | PASS |
+| Verificación estructural 033–036 | PASS |
 | Aislamiento RLS entre dos negocios, dos direcciones y nueve tablas por identidad | 18/18 PASS |
 | Alta nueva Free y creación de profesional predeterminado | PASS |
 | Registro de referido durante el alta | PASS |
@@ -71,7 +73,7 @@ Las pruebas de alta, reserva y pago se ejecutaron dentro de transacciones termin
 
 - Firewall de Vercel habilitado.
 - Regla específica para `POST /api/account/delete`: máximo 5 solicitudes por IP en una ventana de 10 minutos; las excedentes se deniegan.
-- Esta es la única regla de rate limit del plan Hobby. Vercel incluye 1 millón de solicitudes permitidas; el uso por encima de ese nivel puede generar cobro variable de US$0,50 por millón de solicitudes permitidas. `<Cite ref="turn304435view0"/>`
+- Esta es la única regla de rate limit del plan Hobby. Vercel incluye 1 millón de solicitudes permitidas; el uso por encima de ese nivel puede generar cobro variable de US$0,50 por millón de solicitudes permitidas. (documentación de Vercel: https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)
 - La configuración de reglas administradas OWASP/CRS no pudo elevarse de `log` a `deny`: la API devolvió `402 payment_required` porque el conjunto OWASP Core Ruleset requiere una opción de facturación habilitada. No se cambió el plan ni se generó un cargo. Las reglas `sqli`, `xss` y `rce` quedan en registro, no en bloqueo.
 
 ## 5. Advertencias que permanecen
@@ -90,7 +92,9 @@ El asesor informa que la protección contra contraseñas filtradas está desacti
 
 - La regla de rate limit aplicada protege la eliminación de cuentas; registro, login y reservas públicas todavía no tienen cuotas por endpoint a nivel WAF. El Firewall mantiene la mitigación DDoS predeterminada de Vercel.
 - Decidir si se exigirá MFA para operadores con permisos administrativos.
-- Terminar de verificar el despliegue Preview y las rutas en navegador con la CSP activa.
+- La Preview ya compiló y respondió 200 en `/`, `/login` y `/cuenta/eliminar`; se comprobaron nonces diferentes por solicitud y los headers de seguridad.
+- Activar la protección contra contraseñas filtradas en Supabase Auth Dashboard; establecer ahí mínimo de 12 caracteres.
+- Evaluar, con autorización de facturación del titular del equipo, habilitar OWASP Core Ruleset en modo bloqueo. Vercel devolvió 402 al intentar cambiar las reglas administradas CRS; no se alteró el plan.
 - Reconciliar el historial 0001–0032 antes de considerar la cadena de migraciones completamente trazable.
 
 ## 6. Alcance
