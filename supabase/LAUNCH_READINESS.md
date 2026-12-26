@@ -37,7 +37,7 @@ Antes de ejecutar cualquier otra migración histórica, primero debe generarse u
 
 - `supabase/SECURITY_HARDENING_VERIFY.sql`: comprobación estructural de RLS, ACL, funciones, extensiones, bucket y privilegios predeterminados; es de solo lectura.
 - La migración 036 elimina grants predeterminados de navegador/PUBLIC sobre tablas, secuencias y funciones futuras en `public`.
-- La Preview de Vercel compiló y se verificaron CSP nonce y headers; producción no se ha actualizado.
+- La Preview de Vercel compiló y se verificaron CSP nonce y headers; producción no se ha actualizado. Los endpoints `/` y `/login` responden 200; `/api/account/delete` rechaza GET con 405.
 - Vercel WAF limita `POST /api/account/delete` a 5 solicitudes por IP cada 10 minutos. Activar OWASP Core Ruleset en modo bloqueo requiere habilitar una opción de facturación; la petición recibió 402 y no se cambió el plan.
 - `supabase/SECURITY_RLS_TEST.sql`: prueba bidireccional de aislamiento entre dos negocios; crea solo tablas temporales y termina con `ROLLBACK`.
 - La activación de pagos y la entrega de créditos siguen reservadas a `service_role`. No llames esas funciones desde el navegador.
