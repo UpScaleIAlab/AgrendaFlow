@@ -1,0 +1,91 @@
+# FM Digital Growth — auditoría de migraciones y seguridad
+
+**Fecha:** 26 de diciembre de 2026  
+**Rama revisada:** \`fix/free-premium-reconciliation-0033\`  
+**Proyecto Supabase:** AgendaFlow  
+**Producción Vercel:** sin cambios por esta revisión
+
+## 1. Registro real de migraciones en Supabase
+
+El historial remoto contiene estas tres versiones:
+
+| Versión registrada | Migración |
+|---|---|
+| 20261226141337 | Free-first / Premium, referidos y compatibilidad de reservas (033) |
+| 20261226141839 | Restricción del helper de disponibilidad (034) |
+| 20261226145337 | Hardening de seguridad de base de datos (035) |
+
+**Ninguna versión 0001–0032 aparece registrada** en \`supabase_migrations.schema_migrations\`. Esto no demuestra que las migraciones no se hayan ejecutado: el esquema real contiene efectos de muchas de ellas. Significa que no existe una trazabilidad fiable por versión para el tramo histórico.
+
+### Anomalías del repositorio
+
+- Están presentes los archivos 0001–0018 y 0022–0032.
+- No existen archivos 0019, 0020 ni 0021.
+- Hay dos migraciones distintas con prefijo 0009: \`0009_rls_tenant_hardening.sql\` y \`0009_trial_period_fifteen_days.sql\`.
+- El archivo 0026 se restauró en la rama al contenido original. Los cambios posteriores del modelo Free se mantienen en migraciones nuevas.
+- La migración 0032 refleja solo parte de su contenido en la base: la estructura de profesionales, las agendas individuales, los RPC de reserva y algunos límites estaban presentes, pero las reglas Free-first no estaban completas antes de 033.
+
+**Recomendación de reconciliación:** no insertar versiones 0001–0032 en el registro de forma especulativa. Primero se necesita una línea base del esquema remoto y una comparación de cada archivo histórico con sus efectos reales. Los huecos y el duplicado 0009 deben resolverse en el repositorio sin reescribir migraciones que ya se utilizaron.
+
+## 2. Controles de seguridad aplicados
+
+### Base de datos
+
+- RLS está habilitado en las 16 tablas de aplicación del esquema public revisadas.
+- Los helpers de autorización por negocio se movieron a un esquema \`private\` no expuesto por la API.
+- Las políticas de negocios, clientes, servicios, citas, profesionales, horarios y bloqueos utilizan el helper privado.
+- Se revocó el acceso directo de clientes a helpers internos de plan, profesional, servicio y disponibilidad.
+- Los checks de rol en funciones privilegiadas se modernizaron para validar el claim firmado \`auth.jwt() ->> 'role'\`, en vez de \`auth.role()\`.
+- Las funciones SECURITY DEFINER mantienen \`search_path\` explícito.
+- La extensión \`btree_gist\` se movió de public a extensions.
+- El bucket público de logos conserva lectura pública, pero solo admite PNG, JPEG y WebP; se retiró SVG de los tipos aceptados.
+- Los datos de pago, tareas de eliminación, administración y avisos heredados permanecen con RLS y sin grants de lectura/escritura para anon o authenticated.
+
+### Aplicación web y APIs
+
+- CSP con nonce aleatorio por solicitud en Proxy de Next.js; se eliminó el uso de \`unsafe-inline\` para scripts.
+- Se mantiene HSTS, \`X-Content-Type-Options: nosniff\`, \`X-Frame-Options: DENY\`, Referrer Policy y Permissions Policy.
+- Se deshabilitó el encabezado \`X-Powered-By\`.
+- El endpoint de eliminación comprueba la contraseña en servidor, además de requerir sesión, origen válido y confirmación escrita.
+- El endpoint de creación de checkout Mercado Pago valida el origen de la petición.
+- El webhook de Mercado Pago mantiene verificación de firma y activación de plan solamente tras comprobar un pago aprobado.
+- La interfaz de registro requiere ahora contraseñas de al menos 12 caracteres.
+
+## 3. Pruebas ejecutadas
+
+| Prueba | Resultado |
+|---|---|
+| Verificación estructural 033–035 | PASS |
+| Aislamiento RLS entre dos negocios, dos direcciones y nueve tablas por identidad | 18/18 PASS |
+| Alta nueva Free y creación de profesional predeterminado | PASS |
+| Registro de referido durante el alta | PASS |
+| Reserva pública por RPC legado | PASS |
+| Reserva pública por RPC con profesional explícito | PASS |
+| Primer pago confirmado en función de base de datos | PASS |
+| Segundo procesamiento del mismo pago | Rechazado sin duplicar el ledger ni el crédito |
+| Comprobación de limpieza de pruebas | Cero usuarios, clientes, citas y pagos de prueba persistentes |
+
+Las pruebas de alta, reserva y pago se ejecutaron dentro de transacciones terminadas en \`ROLLBACK\`. No dejaron datos de prueba persistentes.
+
+## 4. Advertencias que permanecen
+
+### Advertencias intencionales del asesor
+
+Supabase sigue señalando cinco funciones SECURITY DEFINER accesibles a anon/authenticated: \`get_public_booking_data\`, los dos overloads de \`create_public_appointment\` y los dos overloads de \`create_public_appointment_with_notification_token\`. Son los RPC públicos del proceso de reserva. Se mantienen expresamente para que los clientes puedan consultar disponibilidad y reservar. No se debe ocultar esa advertencia revocando el acceso y rompiendo la reserva pública.
+
+Cinco tablas de uso exclusivo de service_role aparecen como RLS habilitado sin políticas. Es el comportamiento deny-by-default previsto: los roles de navegador tampoco tienen grants sobre esas tablas.
+
+### Acción manual pendiente en Supabase Auth
+
+El asesor informa que la protección contra contraseñas filtradas está desactivada. Debe habilitarse en Supabase Dashboard, sección Authentication / Password Security. También debe configurarse allí una longitud mínima de contraseña de 12 caracteres para que la política se aplique en el servidor y no solo en el formulario web.
+
+### Controles operativos pendientes
+
+- Configurar límites de tasa / protección de bots en el perímetro para registro, login y creación pública de reservas. No se ha demostrado aún una política de rate limiting IP/WAF activa en Vercel.
+- Decidir si se exigirá MFA para operadores con permisos administrativos.
+- Terminar de verificar el despliegue Preview y las rutas en navegador con la CSP activa.
+- Reconciliar el historial 0001–0032 antes de considerar la cadena de migraciones completamente trazable.
+
+## 5. Alcance
+
+La seguridad absoluta no existe. La arquitectura actual añade defensa en profundidad en RLS, permisos SQL, funciones privilegiadas, validación de origen, CSP, webhook de pagos y reautenticación de borrado. Esta auditoría no sustituye una prueba de penetración externa ni una revisión de configuración de Auth, WAF, secretos y monitoreo.
