@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
+import { createClient as createSupabaseAdmin, createClient as createSupabaseAuth } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
@@ -130,8 +130,9 @@ export async function POST(request: Request) {
   }
 
   const payload = await request.json().catch(() => ({}));
-  if (payload.confirmation !== 'ELIMINAR') {
-    return NextResponse.json({ error: 'Escribe ELIMINAR para confirmar la solicitud.' }, { status: 400 });
+  const password = typeof payload.password === 'string' ? payload.password : '';
+  if (payload.confirmation !== 'ELIMINAR' || password.length < 6 || password.length > 256) {
+    return NextResponse.json({ error: 'Confirma la acción y vuelve a introducir tu contraseña actual.' }, { status: 400 });
   }
 
   const supabase = await createClient();
@@ -141,10 +142,28 @@ export async function POST(request: Request) {
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceKey) {
+  if (!supabaseUrl || !publishableKey || !serviceKey || !user.email) {
     return NextResponse.json({ error: 'La eliminación segura de cuentas no está configurada. Contacta a soporte.' }, { status: 503 });
   }
+
+  // Reauthenticate at the server boundary. A client-side password check alone
+  // can be bypassed by calling this destructive endpoint directly.
+  const reauthClient = createSupabaseAuth(supabaseUrl, publishableKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+  const { data: reauthData, error: reauthError } = await reauthClient.auth.signInWithPassword({
+    email: user.email,
+    password,
+  });
+  if (reauthError || reauthData.user?.id !== user.id) {
+    await reauthClient.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    return NextResponse.json({ error: 'La contraseña no es correcta. No se eliminó ningún dato.' }, { status: 401 });
+  }
+  await reauthClient.auth.signOut({ scope: 'local' }).catch(() => undefined);
 
   const admin = createSupabaseAdmin(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
