@@ -58,7 +58,7 @@ El historial remoto contiene estas cinco versiones:
 
 | Prueba | Resultado |
 |---|---|
-| Verificación estructural 033–036 | PASS |
+| Verificación estructural 033–037 | PASS |
 | Aislamiento RLS entre dos negocios, dos direcciones y nueve tablas por identidad | 18/18 PASS |
 | Alta nueva Free y creación de profesional predeterminado | PASS |
 | Registro de referido durante el alta | PASS |
