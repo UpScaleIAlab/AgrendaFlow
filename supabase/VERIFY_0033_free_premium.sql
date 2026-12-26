@@ -113,6 +113,19 @@ begin
     raise exception 'FAIL: falta una pieza del flujo de referidos, pagos o eliminación de cuenta';
   end if;
 
+
+  if has_function_privilege(
+    'anon',
+    'public.agendaflow_public_professional_availability(uuid,uuid)',
+    'EXECUTE'
+  ) or has_function_privilege(
+    'authenticated',
+    'public.agendaflow_public_professional_availability(uuid,uuid)',
+    'EXECUTE'
+  ) then
+    raise exception 'FAIL: la función auxiliar de disponibilidad quedó expuesta directamente';
+  end if;
+
   if not exists (
     select 1 from pg_catalog.pg_policies
      where schemaname='public' and tablename='businesses'
