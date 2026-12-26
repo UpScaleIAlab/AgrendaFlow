@@ -38,22 +38,25 @@ La carpeta `supabase/migrations/` está vacía de SQL intencionalmente. Ejecutar
 supabase db pull --remote
 ```
 
-Usar el motor pg-delta por defecto; no activar `--use-migra`. Revisar el destino que imprime CLI y el prompt antes de confirmar. El comando compara la base sombra construida desde la carpeta local vacía con el esquema remoto y genera el SQL de baseline.
+Usar el motor pg-delta por defecto; no activar `--use-migra`. Revisar el destino que imprime CLI y el prompt antes de confirmar. Con el directorio local vacío de SQL, el pull inicial captura el esquema existente y crea una migración de baseline.
 
-**Este comando también registra una nueva versión en `supabase_migrations.schema_migrations` cuando se confirma la actualización del historial remoto.** Por tratarse de la base compartida, no confirmar ese prompt sin autorización explícita para esa modificación de metadatos.
+El baseline debe incorporar las tablas, columnas, tipos, secuencias, constraints, índices, funciones, triggers, permisos, RLS, políticas, personalizaciones a `auth.users` y políticas sobre `storage.objects` que formen parte del esquema actual. La guía oficial confirma que el motor pg-delta captura los triggers personalizados sobre tablas gestionadas como `auth.users` y las políticas RLS de Storage en el pull normal:
+[Supabase — Local database migrations](https://supabase.com/docs/guides/local-development/database-migrations).
+
+**Este comando puede actualizar el historial remoto al confirmar el pull.** Por tratarse de la base compartida, no confirmar el prompt sin autorización explícita para esa modificación de metadatos.
 
 Conservar todos los archivos generados si el CLI produce más de una migración por límites transaccionales. No cambiar manualmente sus timestamps.
 
-## 4. Incorporar la configuración de Storage
+## 4. Incorporar el bucket de Storage
 
-El pull del esquema no reconstruye de manera fiel las definiciones de buckets de Storage. Se verificó en la base remota:
+Las políticas de `storage.objects` se capturan en el baseline con pg-delta, pero las filas de buckets no son parte del esquema SQL. Se verificó en la base remota:
 
 - Bucket: `business-logos`
 - Público: `true`
 - Límite: `3145728` bytes (3 MiB)
 - MIME permitidos: `image/png`, `image/jpeg`, `image/webp`
 
-El SQL idempotente con la configuración y las cuatro políticas actuales está en `supabase/bootstrap/business_logos_storage.sql`.
+El SQL idempotente que recrea únicamente esta configuración está en `supabase/bootstrap/business_logos_storage.sql`.
 
 Después de generar el baseline, crear una migración timestamped con:
 
@@ -61,11 +64,11 @@ Después de generar el baseline, crear una migración timestamped con:
 supabase migration new restore_business_logos_storage
 ```
 
-Copiar el contenido de `supabase/bootstrap/business_logos_storage.sql` al archivo recién generado. Esta migración restaura la fila del bucket y las políticas de `storage.objects`; las políticas se eliminan y recrean con sus definiciones actuales, por lo que el paso también es idempotente si pg-delta ya las incluyó en el baseline.
+Copiar el contenido de `supabase/bootstrap/business_logos_storage.sql` al archivo recién generado. Esta migración crea o actualiza la fila del bucket; no modifica las políticas que ya se capturaron en el baseline.
 
 ## 5. Validar reconstrucción local desde cero
 
-Con Docker disponible, iniciar el stack local y aplicar las migraciones únicamente en esa base local:
+Con Docker disponible, iniciar el stack y aplicar las migraciones únicamente en esa base local:
 
 ```sh
 supabase start
@@ -81,7 +84,11 @@ En el SQL Editor local o con `supabase db query` (sin `--remote`), ejecutar los 
 - `supabase/VERIFY_0033_free_premium.sql`
 
 Ambos deben terminar sin excepciones. Verificar además que exista el bucket `business-logos` con sus límites y MIME esperados y que estén presentes las políticas:
-`af_business_logos_owner_delete`, `af_business_logos_owner_insert`, `af_business_logos_owner_update` y `af_business_logos_public_read`.
+
+- `af_business_logos_owner_delete`
+- `af_business_logos_owner_insert`
+- `af_business_logos_owner_update`
+- `af_business_logos_public_read`
 
 `SECURITY_RLS_TEST.sql` necesita dos negocios con propietarios distintos; no es un test de esquema vacío y debe ejecutarse por separado en una base con fixtures adecuados. No copiar datos productivos para satisfacerlo.
 
@@ -102,7 +109,7 @@ supabase migration repair --status applied <VERSION_STORAGE> --remote
 supabase migration list --remote
 ```
 
-La versión de baseline debe aparecer aplicada porque `db pull --remote` la registró al crearla. El resultado esperado es que todas las migraciones locales canónicas coincidan con las versiones remotas y no queden versiones antiguas sin archivo local.
+La versión de baseline debe aparecer aplicada porque `db pull --remote` la registra al crearla. El resultado esperado es que todas las migraciones locales canónicas coincidan con las versiones remotas y no queden versiones antiguas sin archivo local.
 
 **No ejecutar estas reparaciones remotas sin autorización explícita.** Son cambios de historial en la base compartida, aunque no alteran tablas ni datos.
 
@@ -111,6 +118,6 @@ La versión de baseline debe aparecer aplicada porque `db pull --remote` la regi
 - No ejecutar `supabase db push --remote`.
 - No ejecutar `supabase db reset --remote`.
 - No ejecutar manualmente archivos desde `supabase/migration-archive/`.
-- No insertar filas a mano en `supabase_migrations.schema_migrations`.
+- No insertar ni borrar filas manualmente en `supabase_migrations.schema_migrations`.
 - No marcar 0001–0032 como aplicadas en bloque.
 - No crear el usuario QA hasta terminar el baseline, la revisión de Preview y la normalización del historial.
