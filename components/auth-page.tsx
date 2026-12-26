@@ -139,8 +139,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
               <CheckCircle2 className="mb-2 text-[#A9D1C7]" size={20} />
-              <p className="text-xs font-semibold">{t('15 días de prueba')}</p>
-              <p className="mt-1 text-[10px] leading-5 text-white/55">{t('Conoce el producto.')}</p>
+              <p className="text-xs font-semibold">{t('Plan Free desde el primer día')}</p>
+              <p className="mt-1 text-[10px] leading-5 text-white/55">{t('Empieza a organizar tus reservas.')}</p>
             </div>
           </div>
         </div>
@@ -158,10 +158,10 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <div className="auth-card rounded-[24px] border border-[#DDE7E2] bg-white/90 p-5 shadow-xl shadow-[#172B3A0b] sm:rounded-[28px] sm:p-9">
             <BrandLogo compact className="mb-6 lg:hidden" />
             <div className="eyebrow">{register ? 'Crea tu espacio de trabajo' : 'Qué bueno verte de nuevo'}</div>
-            <h2 className="mt-2 text-[32px] font-semibold tracking-[-.05em]">{register ? 'Comienza tu demo de 15 días' : 'Iniciar sesión'}</h2>
+            <h2 className="mt-2 text-[32px] font-semibold tracking-[-.05em]">{register ? 'Comienza gratis con el plan Free' : 'Iniciar sesión'}</h2>
             <p className="mt-2 text-[13px] leading-6 text-[#718087]">
               {register
-                ? 'Prueba FM Digital Growth gratis por 15 días. Después, $7.990 CLP al mes, con cobro automático mensual mediante Mercado Pago al contratar. No necesitas pagar manualmente cada renovación; puedes cancelar y evitar futuros cobros.'
+                ? 'Comienza gratis con FM Digital Growth. El plan Free incluye una agenda, hasta 3 servicios activos y 50 reservas nuevas al mes. Activa Premium por $7.990 CLP mensuales cuando necesites más capacidad.'
                 : 'Ingresa a tu cuenta para revisar tus reservas y mantener tu negocio en orden.'}
             </p>
 
@@ -220,7 +220,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               {notice && <p role="status" className="rounded-xl bg-[#DCEBE6] p-3 text-[11px] text-[#24514E]">{notice}</p>}
 
               <button disabled={busy} className="btn-primary w-full py-3.5 disabled:opacity-60">
-                {busy ? 'Un momento...' : register ? 'Comenzar demo por 15 días' : 'Entrar'} <ArrowUpRight size={15} />
+                {busy ? 'Un momento...' : register ? 'Crear mi agenda gratis' : 'Entrar'} <ArrowUpRight size={15} />
               </button>
             </form>
 
@@ -232,7 +232,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             </p>
 
             <p className="mt-5 text-center text-[10px] leading-5 text-[#9aa4a3]">
-              15 días de demo sin costo. Luego $7.990 CLP al mes, con cobro automático mediante Mercado Pago al contratar. Puedes cancelar y evitar futuras renovaciones. La configuración online la realizas tú; implementación presencial, aparte.
+              Tu cuenta comienza en Free, sin tarjeta ni período de prueba. Premium cuesta $7.990 CLP al mes y se activa después de confirmar el pago. Puedes cancelar futuras renovaciones.
             </p>
           </div>
         </div>
