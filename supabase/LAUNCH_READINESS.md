@@ -9,7 +9,7 @@ Este documento registra lo que ya está preparado en la rama y los pasos externo
 - El webhook no habilita una cuenta solamente porque Mercado Pago haya autorizado un medio de pago. Debe consultar el pago y verificar `status = approved`.
 - La migración 0028 incorpora protección contra webhooks repetidos, preferencias de WhatsApp y estado de entrega de notificaciones.
 - La migración 0029 agrega un proceso reanudable de eliminación de cuenta con checkpoints; la eliminación se detiene si no puede verificarse la cancelación de Mercado Pago.
-- La migración 0030 agrega una bandeja de salida idempotente para el aviso del día 14 y el aviso del día 15 de la prueba.
+- Las funciones de avisos de prueba son heredadas y no deben activarse con el modelo Free-first.
 - El flujo de eliminación exige contraseña y confirmación escrita, intenta cancelar la suscripción vinculada, elimina archivos de Storage y luego elimina el usuario de Supabase Auth.
 - La página de configuración permite guardar el número destino y el consentimiento para los avisos de nuevas reservas por WhatsApp.
 - La reserva pública intenta iniciar el aviso de WhatsApp después de guardar la cita. Un fallo del proveedor nunca revierte ni bloquea la reserva.
