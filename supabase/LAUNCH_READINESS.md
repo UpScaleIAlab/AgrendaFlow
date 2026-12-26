@@ -16,48 +16,31 @@ Este documento registra lo que ya está preparado en la rama y los pasos externo
 
 ## 1. Supabase
 
-Ejecutar en SQL Editor solo las migraciones que aún no estén aplicadas, respetando sus dependencias. El tramo de endurecimiento, pagos, eliminación y avisos contiene:
+**No ejecutes en bloque las migraciones históricas 0001–0032.** La auditoría del 26-12-2026 confirmó que ninguna de esas versiones figura en el historial de migraciones de Supabase, aunque gran parte de sus tablas, políticas y funciones sí existe en la base actual. No se debe interpretar la ausencia de registro como ausencia total de cambios, ni marcar versiones antiguas como aplicadas por suposición.
 
+Problemas del historial Git:
+- No hay archivos de migración 0019, 0020 ni 0021.
+- Hay dos archivos diferentes con prefijo 0009.
+- La migración 0026 se restauró a su versión original en la rama de trabajo; el cambio Free-first quedó en una migración incremental nueva.
+
+Migraciones correctivas que sí aparecen registradas actualmente en Supabase:
 ```
-supabase/migrations/0022_public_booking_access_and_weekly_blocks.sql
-supabase/migrations/0023_preserve_service_history.sql
-supabase/migrations/0024_business_update_requires_active_subscription.sql
-supabase/migrations/0025_harden_public_booking_rpcs.sql
-supabase/migrations/0026_internal_and_platform_admin_roles.sql
-supabase/migrations/0027_referral_program.sql
-supabase/migrations/0028_billing_account_whatsapp.sql
-supabase/migrations/0029_notification_account_deletion_hardening.sql
-supabase/migrations/0030_trial_expiry_email_notifications.sql
+supabase/migrations/20261226141337_free_first_entitlements_referrals_fix.sql
+supabase/migrations/20261226141839_restrict_public_availability_helper.sql
+supabase/migrations/20261226145337_advanced_security_hardening.sql
 ```
 
-No ejecutes una migración si sus cambios ya están presentes en la base. Compara antes el esquema real con cada archivo; parte de esta configuración se pudo aplicar manualmente y no se debe asumir que existe el historial de Supabase CLI.
+Antes de ejecutar cualquier otra migración histórica, primero debe generarse una línea base a partir del esquema real y conciliar los huecos/duplicidades. No uses `migration repair` para inventar historial.
 
-Luego comprobar que existen:
-- `public.agendaflow_claim_due_trial_notifications_for_business(uuid,timestamptz,integer)` (RPC de Preview limitada a un negocio de prueba)
-- `businesses.mp_last_payment_id`
-- `businesses.whatsapp_notification_phone`
-- `businesses.whatsapp_notifications_enabled`
-- `appointment_notifications.whatsapp_status`
-- `public.agendaflow_apply_confirmed_subscription_payment(uuid,text,text,timestamptz)`
-- `public.business_subscription_payments` (registro único de pagos ya aplicados)
-- `public.account_deletion_jobs` (checkpoints y reintentos de eliminación)
-- `public.business_trial_notifications` (estado idempotente de cada aviso de prueba)
-- `public.agendaflow_claim_due_trial_notifications(timestamptz,integer)` (RPC exclusiva de `service_role`)
+### Verificación de seguridad
 
-La función de activación de pago está restringida a `service_role`. No debe llamarse desde el navegador.
+- `supabase/SECURITY_HARDENING_VERIFY.sql`: comprobación estructural de RLS, ACL, funciones, extensiones y bucket; es de solo lectura.
+- `supabase/SECURITY_RLS_TEST.sql`: prueba bidireccional de aislamiento entre dos negocios; crea solo tablas temporales y termina con `ROLLBACK`.
+- La activación de pagos y la entrega de créditos siguen reservadas a `service_role`. No llames esas funciones desde el navegador.
+- Los RPC públicos de consulta y creación de reservas permanecen disponibles intencionalmente. Los helpers internos no deben exponerse como RPC.
+- Las tablas de pagos, tareas de eliminación, avisos heredados y administración mantienen RLS sin políticas de navegador y sin grants para `anon`/`authenticated`; es deny-by-default intencional.
 
-### Prueba de aislamiento RLS
-
-Usa dos cuentas de prueba diferentes, con negocios activos o internos, y reemplaza los UUID en `supabase/SECURITY_RLS_TEST.sql`. Ejecuta el archivo en SQL Editor.
-
-Resultado esperado:
-- Cada cuenta ve su propio negocio y sus propios datos.
-- Cada consulta cruzada devuelve cero filas.
-- Los intentos de actualizar datos del otro negocio devuelven cero filas.
-- El script termina con ROLLBACK, sin conservar cambios.
-
-No reemplaza una auditoría formal, pero permite detectar regresiones comunes de aislamiento entre tenants.
-
+La auditoría estructural y las pruebas de aislamiento ya pasaron en el proyecto actual. Sigue pendiente habilitar la protección de contraseñas filtradas en Supabase Auth Dashboard.
 ## 2. Variables de entorno en Vercel
 
 Mantener estas variables solo del lado servidor:
@@ -131,25 +114,16 @@ Documentación:
 - https://www.postman.com/meta/whatsapp-business-platform/request/o65u5m5/send-message-template-text
 - https://developers.facebook.com/docs/graph-api/guides/versioning
 
-## 5. Avisos de vencimiento de prueba por correo
+## 5. Avisos heredados de vencimiento de prueba
 
-La migración 0030 y la ruta `/api/cron/trial-notifications` gestionan los avisos con una bandeja de salida persistente:
-- Día 14: correo cuando quedan 24 horas o menos para el vencimiento, informando que queda un día de prueba y ofreciendo continuidad por $7.990 CLP mensuales.
-- Día 15: correo después de cumplirse `trial_ends_at`, informando que la prueba terminó, que la agenda está pausada y que puede activarse la suscripción mediante Mercado Pago.
-- Los avisos solo se generan para negocios cuyo estado siga siendo `trial`. Si la cuenta pasa a `active` o `internal`, se omiten los avisos pendientes.
-- La combinación negocio/tipo de aviso es única; el backend registra estados y utiliza una clave de idempotencia al enviar con Resend.
+El producto vigente crea todas las cuentas nuevas en Free, sin prueba de 15 días. Las tablas y funciones históricas 0030/0031 se conservan por compatibilidad; no deben reactivarse ni configurarse para nuevos usuarios. El dashboard muestra el plan vigente y no depende de correos de vencimiento de prueba.
 
-Vercel Schedules ejecuta el proceso cada 15 minutos en `America/Santiago`; la ejecución real puede desplazarse por la ventana de jitter del plan. Para activarlo, configura `RESEND_API_KEY`, `RESEND_FROM_EMAIL` y `CRON_SECRET` en el entorno Preview correspondiente y despliega esta rama. El remitente debe pertenecer al dominio verificado en Resend. La ruta rechaza llamadas sin el secreto.
-
-En Preview, configura obligatoriamente `TRIAL_NOTIFICATION_TEST_BUSINESS_ID` y `TRIAL_NOTIFICATION_TEST_EMAIL`. Preview usa exclusivamente `agendaflow_claim_due_trial_notifications_for_business`, que reclama avisos de un solo negocio y envía los mensajes solo a la bandeja de prueba indicada. No envía a la dirección del dueño. Esta protección permite probar desde Preview aunque la URL Supabase apunte temporalmente al proyecto compartido. No manipules fechas de negocios con suscripciones activas ni con `mp_preapproval_id`.
-
-Para probarlo, usa un negocio de prueba dedicado y ajusta su `trial_ends_at` para que falten menos de 24 horas; ejecuta el endpoint y verifica el correo del día 14 y el registro `sent`. Para el día 15, usa otra cuenta de prueba cuyo `trial_ends_at` haya vencido hace menos de una hora y cuyo estado sea `trial`. La hora exacta de término se muestra en el correo; no alteres fechas de cuentas reales.
-
+No configures nuevos schedules ni variables de Resend para esta función heredada.
 ## 6. Eliminación de cuenta
 
 El flujo requiere:
 - Sesión válida.
-- Reautenticación con contraseña.
+- Reautenticación de contraseña verificada en el servidor, no solo en la interfaz.
 - Confirmación escrita `ELIMINAR`.
 - Cancelación de una suscripción vinculada antes de borrar la cuenta.
 - Eliminación de los archivos del bucket `business-logos`.
@@ -169,7 +143,7 @@ Prueba primero con una cuenta de prueba, nunca con una cuenta que contenga infor
 - Probar una reserva desde otro dispositivo.
 - Probar WhatsApp solo después de aprobar plantilla y configurar token.
 - Probar eliminación de una cuenta de prueba sin datos que deban conservarse y verificar la cancelación recurrente en Mercado Pago cuando corresponda.
-- Probar los dos correos de vencimiento con negocios de prueba y confirmar que no se repitan.
+- Confirmar que los avisos de prueba heredados continúan desactivados.
 - Revisar móvil/desktop y tema claro/oscuro.
 - Resolver la dependencia entre PR #4 y PR #7 antes de fusionar.
 - No promover a producción hasta cerrar las pruebas de pago y borrado.
