@@ -15,6 +15,7 @@ El historial remoto contiene estas tres versiones:
 | 20261226141839 | Restricción del helper de disponibilidad (034) |
 | 20261226145337 | Hardening de seguridad de base de datos (035) |
 | 20261226150456 | Privilegios predeterminados seguros para objetos futuros (036) |
+| 20261226150456 | Privilegios predeterminados seguros para objetos futuros (036) |
 
 **Ninguna versión 0001–0032 aparece registrada** en \`supabase_migrations.schema_migrations\`. Esto no demuestra que las migraciones no se hayan ejecutado: el esquema real contiene efectos de muchas de ellas. Significa que no existe una trazabilidad fiable por versión para el tramo histórico.
 
@@ -96,6 +97,8 @@ El asesor informa que la protección contra contraseñas filtradas está desacti
 - Activar la protección contra contraseñas filtradas en Supabase Auth Dashboard; establecer ahí mínimo de 12 caracteres.
 - Evaluar, con autorización de facturación del titular del equipo, habilitar OWASP Core Ruleset en modo bloqueo. Vercel devolvió 402 al intentar cambiar las reglas administradas CRS; no se alteró el plan.
 - Reconciliar el historial 0001–0032 antes de considerar la cadena de migraciones completamente trazable.
+- Habilitar protección contra contraseñas filtradas y longitud mínima 12 en Supabase Auth Dashboard.
+- OWASP Core Ruleset en bloqueo requiere habilitar una opción de facturación; quedó sin activar después de una respuesta `402 payment_required`.
 
 ## 6. Alcance
 
