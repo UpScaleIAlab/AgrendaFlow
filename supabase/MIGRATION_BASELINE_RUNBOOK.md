@@ -10,110 +10,114 @@ Crear una historia nueva y reproducible desde el esquema real de Supabase, sin r
 
 Trabajar sobre `fix/free-premium-reconciliation-0033` y sincronizar la rama. Confirmar que el árbol de trabajo esté limpio.
 
-En el equipo local deben estar instalados Supabase CLI v3 y Docker Desktop (o un daemon Docker en ejecución). La operación `db pull` levanta una base Postgres sombra y requiere Docker.
+En el equipo local deben estar instalados Supabase CLI v3 y Docker Desktop (o un daemon Docker en ejecución). `db pull` y `db dump` ejecutan herramientas de base dentro de contenedores.
 
-La rama no contiene actualmente `supabase/config.toml` ni `supabase/config.jsonc`. Ejecutar `supabase init` desde la raíz para crear la configuración con la versión actual del CLI. Supabase CLI v3.4.0+ crea `supabase/config.jsonc` por defecto.
+La rama no contiene actualmente `supabase/config.toml` ni `supabase/config.jsonc`. Ejecutar `npx supabase init` desde la raíz para crear la configuración con la versión actual del CLI.
 
 Comprobar:
 
-```sh
-supabase --version
+```powershell
+npx --yes supabase@latest --version
 docker info
 ```
 
 ## 2. Enlazar y verificar destino
 
-```sh
-supabase link --project-ref gigkxcytzwtueuixpzeo
-supabase migration list --remote
+```powershell
+npx supabase link --project-ref gigkxcytzwtueuixpzeo
+npx supabase migration list --remote
 ```
 
 Antes de continuar, verificar que el proyecto y la referencia sean `AgendaFlow / gigkxcytzwtueuixpzeo`. El historial remoto esperado al corte de esta auditoría son las cinco versiones documentadas en `MIGRATION_RECONCILIATION.md`.
 
-## 3. Generar baseline desde el esquema remoto
+## 3. Limpiar el historial remoto obsoleto (solo metadatos)
 
-La carpeta `supabase/migrations/` está vacía de SQL intencionalmente. Ejecutar:
+Como los 35 SQL previos fueron archivados fuera de `supabase/migrations/`, y ninguno de los cinco archivos timestamped coincide con una migración activa local, primero se retiran las cinco entradas remotas obsoletas del historial. **Esto no ejecuta SQL inverso ni revierte el esquema: solo elimina esas cinco filas de metadatos.**
 
-```sh
-supabase db pull --remote
+Ejecutar esta orden solo después de obtener aprobación explícita para modificar el historial del proyecto compartido:
+
+```powershell
+npx supabase migration repair 20261226141337 20261226141839 20261226145337 20261226150456 20261226150832 --status reverted --remote
 ```
 
-Usar el motor pg-delta por defecto; no activar `--use-migra`. Revisar el destino que imprime CLI y el prompt antes de confirmar. Con el directorio local vacío de SQL, el pull inicial captura el esquema existente y crea una migración de baseline.
+El CLI debe mostrar como destino `AgendaFlow (gigkxcytzwtueuixpzeo)` y pedir confirmación antes de modificar las cinco entradas. Si el nombre del proyecto o el número de versiones no coincide, responder No y detenerse.
 
-El baseline debe incorporar las tablas, columnas, tipos, secuencias, constraints, índices, funciones, triggers, permisos, RLS, políticas, personalizaciones a `auth.users` y políticas sobre `storage.objects` que formen parte del esquema actual. La guía oficial confirma que el motor pg-delta captura los triggers personalizados sobre tablas gestionadas como `auth.users` y las políticas RLS de Storage en el pull normal:
+Verificar la salida:
+
+```powershell
+npx supabase migration list --remote
+```
+
+En este punto el historial remoto debe quedar sin las cinco versiones antiguas. No ejecutar ni restaurar los archivos archivados.
+
+## 4. Generar baseline desde el esquema remoto
+
+Con la carpeta `supabase/migrations/` sin SQL histórico activo y el historial remoto despejado:
+
+```powershell
+npx supabase db pull --remote
+```
+
+Usar el motor pg-delta por defecto; no activar `--use-migra`. Revisar el destino y el prompt. El comando compara la base sombra con el esquema remoto y genera el SQL de baseline; al confirmar también registra la nueva versión como aplicada en el historial remoto.
+
+La guía oficial confirma que pg-delta captura las personalizaciones propias en esquemas gestionados, incluidos triggers sobre `auth.users` que llaman funciones de `public` y políticas en `storage.objects`. Los objetos que pertenecen a extensiones y los datos de buckets no se exportan como DDL. Revisar toda advertencia del CLI y el archivo generado antes de continuar:
 [Supabase — Local database migrations](https://supabase.com/docs/guides/local-development/database-migrations).
-
-**Este comando puede actualizar el historial remoto al confirmar el pull.** Por tratarse de la base compartida, no confirmar el prompt sin autorización explícita para esa modificación de metadatos.
 
 Conservar todos los archivos generados si el CLI produce más de una migración por límites transaccionales. No cambiar manualmente sus timestamps.
 
-## 4. Incorporar el bucket de Storage
+## 5. Incorporar la fila del bucket Storage
 
-Las políticas de `storage.objects` se capturan en el baseline con pg-delta, pero las filas de buckets no son parte del esquema SQL. Se verificó en la base remota:
+Las políticas de `storage.objects` deben venir en el baseline pg-delta. La fila del bucket es dato y no se captura como DDL. Se verificó en la base remota:
 
 - Bucket: `business-logos`
 - Público: `true`
 - Límite: `3145728` bytes (3 MiB)
 - MIME permitidos: `image/png`, `image/jpeg`, `image/webp`
 
-El SQL idempotente que recrea únicamente esta configuración está en `supabase/bootstrap/business_logos_storage.sql`.
+El SQL idempotente está en `supabase/bootstrap/business_logos_storage.sql`.
 
 Después de generar el baseline, crear una migración timestamped con:
 
-```sh
-supabase migration new restore_business_logos_storage
+```powershell
+npx supabase migration new restore_business_logos_storage
 ```
 
-Copiar el contenido de `supabase/bootstrap/business_logos_storage.sql` al archivo recién generado. Esta migración crea o actualiza la fila del bucket; no modifica las políticas que ya se capturaron en el baseline.
+Copiar el contenido de `supabase/bootstrap/business_logos_storage.sql` al archivo recién generado. Esta migración crea o actualiza únicamente la fila del bucket; no debe duplicar las políticas capturadas en el baseline.
 
-## 5. Validar reconstrucción local desde cero
+## 6. Validar reconstrucción local desde cero
 
 Con Docker disponible, iniciar el stack y aplicar las migraciones únicamente en esa base local:
 
-```sh
-supabase start
-supabase db reset
-supabase migration list
+```powershell
+npx supabase start
+npx supabase db reset
+npx supabase migration list
 ```
 
-No añadir `--remote` a `db reset`. Confirmar que el comando apunta al stack local.
+No añadir `--remote` a `db reset`. Confirmar que el comando apunta al stack local. La reconstrucción debe crear todas las tablas, funciones, triggers, grants, RLS y políticas sin errores.
 
-En el SQL Editor local o con `supabase db query` (sin `--remote`), ejecutar los verificadores versionados:
+Ejecutar los verificadores versionados en la base local:
 
 - `supabase/SECURITY_HARDENING_VERIFY.sql`
 - `supabase/VERIFY_0033_free_premium.sql`
 
-Ambos deben terminar sin excepciones. Verificar además que exista el bucket `business-logos` con sus límites y MIME esperados y que estén presentes las políticas:
+Ambos deben terminar sin excepciones. Verificar además que exista el bucket `business-logos` con sus límites y MIME esperados y las políticas:
+`af_business_logos_owner_delete`, `af_business_logos_owner_insert`, `af_business_logos_owner_update` y `af_business_logos_public_read`.
 
-- `af_business_logos_owner_delete`
-- `af_business_logos_owner_insert`
-- `af_business_logos_owner_update`
-- `af_business_logos_public_read`
+`SECURITY_RLS_TEST.sql` necesita dos negocios con propietarios distintos; debe ejecutarse por separado con fixtures seguros y no copiando datos productivos.
 
-`SECURITY_RLS_TEST.sql` necesita dos negocios con propietarios distintos; no es un test de esquema vacío y debe ejecutarse por separado en una base con fixtures adecuados. No copiar datos productivos para satisfacerlo.
+## 7. Registrar la migración de Storage como aplicada en remoto
 
-## 6. Normalizar el historial remoto (operación separada)
+El bucket ya existe en la base remota y conserva la configuración verificada. Después de validar el reset local, no ejecutar la migración de Storage contra el proyecto remoto; marcar solo su versión como aplicada para sincronizar metadatos:
 
-Una vez que el baseline y la migración Storage hayan pasado la reconstrucción local, el objetivo remoto es que el historial refleje solo las migraciones canónicas nuevas.
-
-La secuencia anterior contiene cinco versiones que no deben volver a ejecutarse. La reparación solo elimina esas filas de metadatos y no revierte SQL:
-
-```sh
-supabase migration repair --status reverted 20261226141337 20261226141839 20261226145337 20261226150456 20261226150832 --remote
+```powershell
+npx supabase migration repair <VERSION_STORAGE> --status applied --remote
+npx supabase migration list --remote
 ```
 
-Luego, la migración de Storage ya está presente en la base real y se marca como aplicada, sin ejecutarla de nuevo:
+El resultado final esperado es que todas las migraciones locales canónicas (baseline y Storage) tengan la misma versión registrada en remoto, sin entradas remotas obsoletas ni migraciones locales pendientes.
 
-```sh
-supabase migration repair --status applied <VERSION_STORAGE> --remote
-supabase migration list --remote
-```
-
-La versión de baseline debe aparecer aplicada porque `db pull --remote` la registra al crearla. El resultado esperado es que todas las migraciones locales canónicas coincidan con las versiones remotas y no queden versiones antiguas sin archivo local.
-
-**No ejecutar estas reparaciones remotas sin autorización explícita.** Son cambios de historial en la base compartida, aunque no alteran tablas ni datos.
-
-## 7. Prohibiciones durante esta fase
+## 8. Prohibiciones durante esta fase
 
 - No ejecutar `supabase db push --remote`.
 - No ejecutar `supabase db reset --remote`.
