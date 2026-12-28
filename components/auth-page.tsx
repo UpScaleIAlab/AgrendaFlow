@@ -196,7 +196,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
               <label className="block text-[11px] font-semibold text-[#294553]">
                 {t('Contraseña')}
-                <input required type="password" name="password" minLength={12} autoComplete={register ? 'new-password' : 'current-password'} className="field mt-1.5" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo 12 caracteres" />
+                <input required type="password" name="password" minLength={6} autoComplete={register ? 'new-password' : 'current-password'} className="field mt-1.5" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" />
               </label>
 
               {!register && (
