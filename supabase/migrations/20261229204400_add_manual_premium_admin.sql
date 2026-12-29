@@ -48,6 +48,21 @@ revoke all on public.manual_payment_requests from anon, authenticated;
 grant all on public.platform_settings to service_role;
 grant all on public.manual_payment_requests to service_role;
 
+alter table public.platform_admin_audit_log
+  drop constraint if exists platform_admin_audit_log_action_check;
+alter table public.platform_admin_audit_log
+  add constraint platform_admin_audit_log_action_check
+  check (
+    action = any (array[
+      'make_internal',
+      'activate_30_days',
+      'reset_trial_15_days',
+      'pause',
+      'manual_premium_approved',
+      'manual_premium_rejected'
+    ]::text[])
+  );
+
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'manual-payment-proofs',
