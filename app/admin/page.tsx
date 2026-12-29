@@ -1,7 +1,11 @@
 import { redirect } from 'next/navigation';
+import { getPlatformAdminContext } from '@/lib/admin';
+import { AdminPanel } from '@/components/admin-panel';
 
-// Platform-wide administration is not part of the normal Agenda workflow.
-// Permanent testing access is provided by the owner's internal business status.
-export default function AdminPage() {
-  redirect('/dashboard');
+export const dynamic = 'force-dynamic';
+
+export default async function AdminPage() {
+  const context = await getPlatformAdminContext();
+  if (!context.user || !context.admin) redirect('/dashboard');
+  return <AdminPanel />;
 }
