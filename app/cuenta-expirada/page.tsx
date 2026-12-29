@@ -4,32 +4,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { CalendarDays, LockKeyhole, CreditCard, LogOut, MessageCircle, Phone } from 'lucide-react';
+import { CalendarDays, LockKeyhole, LogOut, MessageCircle, Phone } from 'lucide-react';
 import { buildWhatsAppContactHref, CALL_CONTACT_DISPLAY, CALL_CONTACT_HREF, WHATSAPP_CONTACT_DISPLAY } from '@/lib/contact';
+import { PremiumUpgradeCard } from '@/components/premium-upgrade-card';
 
 export default function ExpiredAccountPage() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [paymentBusy, setPaymentBusy] = useState(false);
   const whatsappUrl = buildWhatsAppContactHref('Hola, tengo dudas sobre la activación de mi suscripción a FM Digital Growth.');
-  const startPayment = async () => {
-    setPaymentBusy(true);
-    setError('');
-    try {
-      const response = await fetch('/api/billing/mercadopago/create', { method: 'POST' });
-      const result = await response.json();
-      if (!response.ok || !result.checkoutUrl) {
-        setError(result.error || 'No pudimos iniciar el pago. Intenta nuevamente.');
-        setPaymentBusy(false);
-        return;
-      }
-      window.location.assign(result.checkoutUrl);
-    } catch {
-      setError('No pudimos conectar con Mercado Pago. Revisa tu conexión e intenta nuevamente.');
-      setPaymentBusy(false);
-    }
-  };
   const logout = async () => {
     setBusy(true);
     setError('');
@@ -51,9 +34,9 @@ export default function ExpiredAccountPage() {
       <p className="mt-3 text-sm leading-6 text-[#718087]">Tus datos se conservan. Para volver a gestionar reservas, activa tu suscripción mensual de FM Digital Growth.</p>
       <div className="expired-price-card mt-5 rounded-xl bg-[#DCEBE6] p-4 text-left">
         <p className="expired-price-title text-sm font-semibold text-[#24514E]">$7.990 CLP / mes</p>
-        <p className="expired-price-description mt-1 text-xs text-[#718087]">Activa tu suscripción mensual de $7.990 CLP para recuperar el acceso. El cobro se renueva automáticamente cada mes mediante Mercado Pago; no es manual. Puedes cancelar y evitar futuras renovaciones.</p>
+        <p className="expired-price-description mt-1 text-xs text-[#718087]">Paga mediante el enlace de suscripción de Mercado Pago y adjunta tu comprobante. Administración revisará el pago y restablecerá tu acceso por 30 días.</p>
       </div>
-      <button onClick={startPayment} disabled={paymentBusy} className="btn-primary mt-5 w-full"><CreditCard size={15}/> {paymentBusy ? 'Abriendo Mercado Pago...' : 'Activar suscripción'}</button>
+      <div className="mt-5 text-left"><PremiumUpgradeCard /></div>
       <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label={'WhatsApp ' + WHATSAPP_CONTACT_DISPLAY} className="btn-secondary mt-3 w-full"><MessageCircle size={15}/> WhatsApp · {WHATSAPP_CONTACT_DISPLAY}</a>
       <a href={CALL_CONTACT_HREF} aria-label={'Llamar al ' + CALL_CONTACT_DISPLAY} className="btn-secondary mt-2 w-full"><Phone size={15}/> Llamar · {CALL_CONTACT_DISPLAY}</a>
       <button onClick={logout} disabled={busy} className="btn-secondary mt-3 w-full"><LogOut size={14}/>{busy ? 'Cerrando sesión...' : 'Cerrar sesión'}</button>
