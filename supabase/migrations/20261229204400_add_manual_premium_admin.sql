@@ -196,4 +196,82 @@ revoke all on function public.platform_admin_review_manual_payment(uuid,uuid,tex
 grant execute on function public.platform_admin_review_manual_payment(uuid,uuid,text,text)
   to service_role;
 
+
+create or replace function public.agendaflow_confirm_referral_first_payment(p_referred_business_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+declare
+  v_referral_id uuid;
+  v_referrer_business_id uuid;
+  v_referrer_status text;
+  v_referrer_period_end timestamptz;
+  v_referrer_mp_preapproval_id text;
+  v_period_start timestamptz;
+  v_period_end timestamptz;
+begin
+  if coalesce((auth.jwt() ->> 'role'), '') <> 'service_role' then
+    raise exception 'Operación reservada al servidor de pagos'
+      using errcode = '42501';
+  end if;
+
+  select r.id, r.referrer_business_id
+    into v_referral_id, v_referrer_business_id
+    from public.business_referrals r
+    join public.businesses referred
+      on referred.id = r.referred_business_id
+   where r.referred_business_id = p_referred_business_id
+     and r.status = 'registered'
+     and referred.subscription_status = 'active'
+     and referred.subscription_period_end > now()
+   for update of r;
+
+  if v_referral_id is null then
+    return false;
+  end if;
+
+  update public.business_referrals
+     set status = 'qualified',
+         qualified_at = now()
+   where id = v_referral_id;
+
+  insert into public.business_referral_credits (
+    referral_id, referrer_business_id, months, status
+  )
+  values (v_referral_id, v_referrer_business_id, 1, 'available')
+  on conflict (referral_id) do nothing;
+
+  select b.subscription_status, b.subscription_period_end, b.mp_preapproval_id
+    into v_referrer_status, v_referrer_period_end, v_referrer_mp_preapproval_id
+    from public.businesses b
+   where b.id = v_referrer_business_id
+   for update;
+
+  if v_referrer_status <> 'internal'
+     and v_referrer_mp_preapproval_id is null then
+    v_period_start := greatest(coalesce(v_referrer_period_end, now()), now());
+    v_period_end := v_period_start + interval '30 days';
+
+    update public.businesses
+       set subscription_status = 'active',
+           subscription_period_end = v_period_end
+     where id = v_referrer_business_id;
+
+    update public.business_referral_credits
+       set status = 'applied',
+           applied_at = now()
+     where referral_id = v_referral_id;
+  end if;
+
+  return true;
+end;
+$function$;
+
+revoke all on function public.agendaflow_confirm_referral_first_payment(uuid)
+  from public, anon, authenticated;
+grant execute on function public.agendaflow_confirm_referral_first_payment(uuid)
+  to service_role;
+
 commit;
