@@ -1,0 +1,47 @@
+import { NextResponse } from 'next/server';
+import { getPlatformAdminContext } from '@/lib/admin';
+
+export const runtime = 'nodejs';
+
+function validateMercadoPagoUrl(value: string) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    const allowed = host === 'mercadopago.cl' || host.endsWith('.mercadopago.cl') ||
+      host === 'mercadopago.com' || host.endsWith('.mercadopago.com') ||
+      host === 'mercadopago.com.ar' || host.endsWith('.mercadopago.com.ar');
+    return url.protocol === 'https:' && allowed ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function PUT(request: Request) {
+  const context = await getPlatformAdminContext();
+  if (!context.user || !context.admin) {
+    return NextResponse.json({ error: context.error || 'No autorizado.' }, { status: 403 });
+  }
+
+  const body = await request.json().catch(() => null);
+  const raw = String(body?.mercadopagoSubscriptionUrl || '').trim();
+  const url = raw ? validateMercadoPagoUrl(raw) : null;
+  if (raw && !url) {
+    return NextResponse.json({ error: 'Introduce un enlace HTTPS válido de Mercado Pago Chile.' }, { status: 400 });
+  }
+
+  const { error } = await context.admin
+    .from('platform_settings')
+    .upsert({
+      id: 1,
+      mercadopago_subscription_url: url,
+      updated_by: context.user.id,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'id' });
+
+  if (error) {
+    console.error('Admin payment link update failed:', error);
+    return NextResponse.json({ error: 'No pudimos guardar el enlace de suscripción.' }, { status: 500 });
+  }
+
+  return NextResponse.json({ success: true, mercadopagoSubscriptionUrl: url });
+}
