@@ -116,11 +116,11 @@ export function AdminPanel() {
   const pending = data?.requests.filter((item: any) => item.status === 'pending') || [];
 
   const tabs = [
-    { id: 'overview', label: 'Resumen', icon: ShieldCheck },
-    { id: 'payments', label: 'Pagos y comprobantes', icon: Wallet, count: stats?.pendingPayments },
-    { id: 'businesses', label: 'Negocios', icon: Building2 },
-    { id: 'referrals', label: 'Referidos', icon: Gift },
-    { id: 'audit', label: 'Historial', icon: History },
+    { id: 'overview', label: 'Resumen', icon: ShieldCheck, count: 0 },
+    { id: 'payments', label: 'Pagos y comprobantes', icon: Wallet, count: stats?.pendingPayments || 0 },
+    { id: 'businesses', label: 'Negocios', icon: Building2, count: 0 },
+    { id: 'referrals', label: 'Referidos', icon: Gift, count: 0 },
+    { id: 'audit', label: 'Historial', icon: History, count: 0 },
   ] as const;
 
   return (
