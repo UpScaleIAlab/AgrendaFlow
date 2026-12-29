@@ -1,0 +1,184 @@
+import { randomUUID } from 'node:crypto';
+import { NextResponse } from 'next/server';
+import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
+import { createClient as createServerClient } from '@/lib/supabase/server';
+
+export const runtime = 'nodejs';
+
+const BUCKET = 'manual-payment-proofs';
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+function createAdminClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) throw new Error('La configuración de almacenamiento no está disponible.');
+  return createSupabaseAdmin(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
+
+async function getCurrentBusiness() {
+  const session = await createServerClient();
+  const { data: { user }, error: authError } = await session.auth.getUser();
+  if (authError || !user) return { error: 'Inicia sesión para continuar.', status: 401 as const };
+
+  const admin = createAdminClient();
+  const { data: business, error } = await admin
+    .from('businesses')
+    .select('id,name,subscription_status,subscription_period_end')
+    .eq('owner_id', user.id)
+    .maybeSingle();
+
+  if (error || !business) return { error: 'No encontramos tu negocio.', status: 404 as const };
+  return { user, business, admin };
+}
+
+export async function GET() {
+  try {
+    const context = await getCurrentBusiness();
+    if ('error' in context) return NextResponse.json({ error: context.error }, { status: context.status });
+
+    const [{ data: settings, error: settingsError }, { data: requests, error: requestError }] = await Promise.all([
+      context.admin.from('platform_settings').select('mercadopago_subscription_url').eq('id', 1).maybeSingle(),
+      context.admin
+        .from('manual_payment_requests')
+        .select('id,status,amount_clp,currency_code,created_at,reviewed_at,admin_note,approved_period_end')
+        .eq('business_id', context.business.id)
+        .order('created_at', { ascending: false })
+        .limit(5),
+    ]);
+
+    if (settingsError || requestError) {
+      return NextResponse.json({ error: 'No pudimos consultar el estado de tu solicitud.' }, { status: 500 });
+    }
+
+    const latestRequest = requests?.[0] || null;
+    const periodEnd = context.business.subscription_period_end
+      ? new Date(context.business.subscription_period_end).getTime()
+      : 0;
+    const premiumActive = context.business.subscription_status === 'internal' ||
+      (context.business.subscription_status === 'active' && periodEnd > Date.now());
+
+    return NextResponse.json({
+      subscriptionUrl: settings?.mercadopago_subscription_url || null,
+      latestRequest,
+      requests: requests || [],
+      premiumActive,
+      planStatus: context.business.subscription_status,
+    });
+  } catch (error) {
+    console.error('Manual payment status lookup failed:', error);
+    return NextResponse.json({ error: 'No pudimos cargar las opciones de Premium.' }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  let admin: ReturnType<typeof createAdminClient> | null = null;
+  let uploadedPath: string | null = null;
+
+  try {
+    const context = await getCurrentBusiness();
+    if ('error' in context) return NextResponse.json({ error: context.error }, { status: context.status });
+    admin = context.admin;
+
+    if (context.business.subscription_status === 'internal') {
+      return NextResponse.json({ error: 'Esta cuenta tiene acceso interno permanente.' }, { status: 409 });
+    }
+
+    const periodEnd = context.business.subscription_period_end
+      ? new Date(context.business.subscription_period_end).getTime()
+      : 0;
+    if (context.business.subscription_status === 'active' && periodEnd > Date.now()) {
+      return NextResponse.json({ error: 'Tu cuenta ya tiene Premium vigente.' }, { status: 409 });
+    }
+
+    const { data: settings, error: settingsError } = await admin
+      .from('platform_settings')
+      .select('mercadopago_subscription_url')
+      .eq('id', 1)
+      .maybeSingle();
+
+    if (settingsError || !settings?.mercadopago_subscription_url) {
+      return NextResponse.json({ error: 'El enlace de pago todavía no está configurado. Contacta a soporte.' }, { status: 503 });
+    }
+
+    const { data: pending, error: pendingError } = await admin
+      .from('manual_payment_requests')
+      .select('id')
+      .eq('business_id', context.business.id)
+      .eq('status', 'pending')
+      .maybeSingle();
+
+    if (pendingError) return NextResponse.json({ error: 'No pudimos comprobar tus solicitudes anteriores.' }, { status: 500 });
+    if (pending) return NextResponse.json({ error: 'Ya tienes un comprobante pendiente de revisión.' }, { status: 409 });
+
+    const formData = await request.formData();
+    const proof = formData.get('proof');
+    const paymentReference = String(formData.get('paymentReference') || '').trim().slice(0, 120);
+    const customerNote = String(formData.get('customerNote') || '').trim().slice(0, 500);
+
+    if (!(proof instanceof File)) {
+      return NextResponse.json({ error: 'Adjunta una captura del comprobante de pago.' }, { status: 400 });
+    }
+    const extension = EXTENSIONS[proof.type];
+    if (!extension) {
+      return NextResponse.json({ error: 'El comprobante debe ser JPG, PNG o WEBP.' }, { status: 400 });
+    }
+    if (proof.size <= 0 || proof.size > MAX_FILE_SIZE) {
+      return NextResponse.json({ error: 'La imagen debe pesar como máximo 5 MB.' }, { status: 400 });
+    }
+
+    const requestId = randomUUID();
+    uploadedPath = `${context.business.id}/${requestId}.${extension}`;
+    const bytes = Buffer.from(await proof.arrayBuffer());
+    const { error: uploadError } = await admin.storage.from(BUCKET).upload(uploadedPath, bytes, {
+      contentType: proof.type,
+      cacheControl: '3600',
+      upsert: false,
+    });
+
+    if (uploadError) {
+      console.error('Payment proof upload failed:', uploadError);
+      uploadedPath = null;
+      return NextResponse.json({ error: 'No pudimos guardar el comprobante. Intenta nuevamente.' }, { status: 500 });
+    }
+
+    const { data: created, error: insertError } = await admin
+      .from('manual_payment_requests')
+      .insert({
+        id: requestId,
+        business_id: context.business.id,
+        owner_id: context.user.id,
+        amount_clp: 7990,
+        currency_code: 'CLP',
+        payment_method: 'mercadopago_subscription',
+        proof_bucket: BUCKET,
+        proof_path: uploadedPath,
+        payment_reference: paymentReference || null,
+        customer_note: customerNote || null,
+      })
+      .select('id,status,amount_clp,created_at')
+      .single();
+
+    if (insertError || !created) {
+      await admin.storage.from(BUCKET).remove([uploadedPath]);
+      uploadedPath = null;
+      if (insertError?.code === '23505') {
+        return NextResponse.json({ error: 'Ya existe un comprobante pendiente de revisión.' }, { status: 409 });
+      }
+      console.error('Payment request insert failed:', insertError);
+      return NextResponse.json({ error: 'No pudimos registrar tu comprobante.' }, { status: 500 });
+    }
+
+    return NextResponse.json({ request: created }, { status: 201 });
+  } catch (error) {
+    if (admin && uploadedPath) await admin.storage.from(BUCKET).remove([uploadedPath]).catch(() => undefined);
+    console.error('Manual premium request failed:', error);
+    return NextResponse.json({ error: 'No pudimos enviar tu comprobante. Intenta nuevamente.' }, { status: 500 });
+  }
+}
