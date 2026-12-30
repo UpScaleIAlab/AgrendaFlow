@@ -31,10 +31,10 @@ export default function ExpiredAccountPage() {
       <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-[#f5eddd] text-[#a38a60]"><LockKeyhole size={22}/></div>
       <p className="eyebrow">Acceso suspendido</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Tu agenda está pausada</h1>
-      <p className="mt-3 text-sm leading-6 text-[#718087]">Tus datos se conservan. Para volver a gestionar reservas, activa tu suscripción mensual de FM Digital Growth.</p>
+      <p className="mt-3 text-sm leading-6 text-[#718087]">Tus datos se conservan. Elige el plan mensual o anual para recuperar el acceso a tu agenda.</p>
       <div className="expired-price-card mt-5 rounded-xl bg-[#DCEBE6] p-4 text-left">
-        <p className="expired-price-title text-sm font-semibold text-[#24514E]">$7.990 CLP / mes</p>
-        <p className="expired-price-description mt-1 text-xs text-[#718087]">Paga mediante el enlace de suscripción de Mercado Pago y adjunta tu comprobante. Administración revisará el pago y restablecerá tu acceso por 30 días.</p>
+        <p className="expired-price-title text-sm font-semibold text-[#24514E]">$7.990 CLP / mes · $90.000 CLP / año</p>
+        <p className="expired-price-description mt-1 text-xs text-[#718087]">Selecciona tu plan, paga mediante Mercado Pago y adjunta el comprobante. Administración validará el pago y restablecerá tu acceso por 30 días o 12 meses, según el plan elegido.</p>
       </div>
       <div className="mt-5 text-left"><PremiumUpgradeCard /></div>
       <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label={'WhatsApp ' + WHATSAPP_CONTACT_DISPLAY} className="btn-secondary mt-3 w-full"><MessageCircle size={15}/> WhatsApp · {WHATSAPP_CONTACT_DISPLAY}</a>
