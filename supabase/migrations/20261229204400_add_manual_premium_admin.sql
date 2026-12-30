@@ -64,6 +64,7 @@ create policy platform_admins_read_own
 revoke all on public.platform_settings from anon, authenticated;
 revoke all on public.manual_payment_requests from anon, authenticated;
 grant all on public.platform_settings to service_role;
+grant select on table public.businesses to service_role;
 grant all on public.manual_payment_requests to service_role;
 
 alter table public.platform_admin_audit_log
