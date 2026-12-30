@@ -30,8 +30,8 @@ const dateTime = (value: string) => new Intl.DateTimeFormat('es-CL', {
 }).format(new Date(value));
 
 const PLAN_DETAILS = {
-  monthly: { label: 'Mensual', amount: 7990, amountLabel: '$7.990', discount: '20% OFF', duration: '30 días' },
-  annual: { label: 'Anual', amount: 90000, amountLabel: '$90.000', discount: '6% OFF', duration: '12 meses' },
+  monthly: { label: 'Mensual', amount: 7990, amountLabel: '$7.990', discount: '20,1% OFF', duration: '30 días' },
+  annual: { label: 'Anual', amount: 90000, amountLabel: '$90.000', discount: '6,2% OFF', duration: '12 meses' },
 } as const;
 
 export function PremiumUpgradeCard() {
@@ -136,7 +136,7 @@ export function PremiumUpgradeCard() {
           className={'premium-plan-card text-left ' + (selectedPlan === 'monthly' ? 'premium-plan-selected' : '')}>
           <div className="flex items-center justify-between gap-2">
             <span className="text-[13px] font-semibold text-[#172B3A]">Plan mensual</span>
-            <span className="premium-discount-chip">20% OFF</span>
+            <span className="premium-discount-chip">20,1% OFF</span>
           </div>
           <div className="mt-4 flex items-baseline gap-2">
             <span className="text-[13px] text-[#8a9693] line-through">$10.000</span>
@@ -156,7 +156,7 @@ export function PremiumUpgradeCard() {
             <span className="text-[13px] font-semibold text-[#172B3A]">Plan anual</span>
             <div className="flex items-center gap-1.5">
               <span className="premium-recommended-chip">Recomendado</span>
-              <span className="premium-discount-chip">6% OFF</span>
+              <span className="premium-discount-chip">6,2% OFF</span>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-baseline gap-2">
@@ -202,8 +202,8 @@ export function PremiumUpgradeCard() {
 
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <button type="button" onClick={openCheckout} disabled={!selectedUrl}
-              className="btn-primary justify-center disabled:cursor-not-allowed disabled:opacity-45">
-              <ExternalLink size={14}/> Pagar plan {selectedPlan === 'annual' ? 'anual' : 'mensual'} en Mercado Pago
+              className="btn-primary premium-rainbow-cta justify-center disabled:cursor-not-allowed disabled:opacity-45">
+              <ExternalLink size={14}/> Activar Premium · pagar plan {selectedPlan === 'annual' ? 'anual' : 'mensual'}
             </button>
             <button type="button" onClick={() => inputRef.current?.click()} className="btn-secondary justify-center">
               <UploadCloud size={14}/> Adjuntar comprobante
