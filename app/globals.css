@@ -540,3 +540,192 @@
     linear-gradient(110deg,#101c25 0%,#274b5a 50%,#101c25 100%) padding-box,
     linear-gradient(115deg,#f472b6 0%,#f59e0b 17%,#a3e635 34%,#2dd4bf 51%,#60a5fa 68%,#a78bfa 84%,#f472b6 100%) border-box!important;
 }
+
+/* Global accessibility baseline: legible secondary text, visible focus and generous controls. */
+:root:not(.theme-dark) [class*="text-[#718087]"],
+:root:not(.theme-dark) [class*="text-[#8a9693]"],
+:root:not(.theme-dark) [class*="text-[#6d7b7d]"]{
+  color:#596B70!important;
+}
+.btn-primary,.btn-secondary{
+  min-height:44px;
+  font-size:13px;
+}
+.field{
+  min-height:44px;
+  font-size:14px;
+}
+:where(a,button,summary,input,select,textarea,[tabindex]):focus-visible{
+  outline:2px solid #286B58;
+  outline-offset:3px;
+}
+.theme-dark :where(a,button,summary,input,select,textarea,[tabindex]):focus-visible{
+  outline-color:#91D6C5;
+}
+.theme-dark .btn-primary:not(.premium-rainbow-cta){
+  background:#397D78;
+  color:#fff;
+  border:1px solid #78C8B9;
+}
+.theme-dark .btn-primary:not(.premium-rainbow-cta):hover{
+  background:#2D6F6A;
+}
+
+/* Premium surfaces and semantic states stay dark in the dark appearance. */
+.premium-discount-chip,.premium-recommended-chip{
+  font-size:11px;
+  line-height:1.35;
+}
+.premium-plan-card{
+  min-height:164px;
+}
+.premium-plan-card:focus-visible{
+  outline:3px solid #286B58;
+  outline-offset:3px;
+}
+.mobile-bottom-nav-link,.mobile-more-trigger{
+  min-height:52px;
+  text-align:center;
+}
+.mobile-bottom-nav-link:focus-visible,.mobile-more-trigger:focus-visible,.mobile-more-link:focus-visible{
+  outline:2px solid #286B58;
+  outline-offset:2px;
+}
+.mobile-more summary::-webkit-details-marker{display:none}
+.mobile-more-menu{
+  max-height:min(70vh,420px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.mobile-more-link{white-space:nowrap}
+@media(max-width:360px){
+  .mobile-bottom-nav-link,.mobile-more-trigger{font-size:10px;gap:3px;padding-inline:2px}
+}
+.theme-dark .mobile-bottom-nav{
+  background:#1B2B36!important;
+  border-color:#405965!important;
+}
+.theme-dark .mobile-bottom-nav-link,.theme-dark .mobile-more-trigger{
+  color:#C5D4DA!important;
+}
+.theme-dark .mobile-bottom-nav-link[aria-current="page"],
+.theme-dark .mobile-more-trigger[aria-current="page"],
+.theme-dark .mobile-more-link[aria-current="page"]{
+  background:#24443F!important;
+  color:#DFF7EF!important;
+}
+.theme-dark .mobile-more-menu{
+  background:#1B2B36!important;
+  border-color:#405965!important;
+  box-shadow:0 12px 36px #0007;
+}
+.theme-dark .mobile-more-link{color:#C5D4DA!important}
+.theme-dark .mobile-more-link:hover{background:#263D48!important;color:#fff!important}
+.theme-dark .mobile-more-link.premium-nav-mobile{
+  background:linear-gradient(110deg,#4b3547 0%,#51402f 22%,#28483d 44%,#294357 66%,#40375d 84%,#4b3547 100%)!important;
+  color:#F5F1FF!important;
+}
+
+/* Premium checkout panels: balance status colors and form surfaces in both themes. */
+.theme-dark .premium-upgrade-card [class*="bg-[#F7F9F7]"],
+.theme-dark .premium-upgrade-card [class*="bg-[#FBF7ED]"],
+.theme-dark .premium-upgrade-card [class*="bg-[#F2F8F5]"]{
+  background:#203640!important;
+  border-color:#405965!important;
+  color:#E8F0F2!important;
+}
+.theme-dark .premium-upgrade-card [class*="bg-[#FBF3F1]"]{
+  background:#4A302F!important;
+  border-color:#80514B!important;
+  color:#F7D0C9!important;
+}
+.theme-dark .premium-upgrade-card [class*="text-[#53666A]"],
+.theme-dark .premium-upgrade-card [class*="text-[#55676E]"],
+.theme-dark .premium-upgrade-card [class*="text-[#596B70]"],
+.theme-dark .premium-upgrade-card [class*="text-[#8a9693]"]{
+  color:#B9C9D0!important;
+}
+.theme-dark .premium-upgrade-card [class*="text-[#80653D]"],
+.theme-dark .premium-upgrade-card [class*="text-[#705B3C]"],
+.theme-dark .premium-upgrade-card [class*="text-[#786B53]"]{
+  color:#F1D79C!important;
+}
+.theme-dark .premium-upgrade-card [class*="text-[#9c5147]"]{
+  color:#F0C0B7!important;
+}
+.theme-dark .premium-upgrade-card [class*="text-[#286B58]"]{
+  color:#A9E3D4!important;
+}
+.theme-dark .premium-upgrade-card [class*="border-[#E8CFC8]"]{
+  border-color:#80514B!important;
+}
+.theme-dark .premium-upgrade-card .field{
+  background:#142630!important;
+  color:#EDF4F6!important;
+  border-color:#405965!important;
+}
+.theme-dark .premium-upgrade-card .field::placeholder{
+  color:#AEBFC7!important;
+}
+
+/* Administration: readable payment setup, review states and form labels in dark mode. */
+.admin-panel label{
+  font-size:12px;
+  line-height:1.5;
+}
+.admin-panel [class*="text-[10px]"]{font-size:12px!important;line-height:1.5}
+.admin-panel [class*="text-[9px]"]{font-size:11px!important;line-height:1.4}
+.admin-panel button{min-height:44px}
+.theme-dark .admin-panel [class*="bg-[#F7F9F7]"],
+.theme-dark .admin-panel [class*="bg-[#F5FAF7]"],
+.theme-dark .admin-panel [class*="bg-[#E8F4EE]"],
+.theme-dark .admin-panel [class*="bg-[#F2F8F5]"]{
+  background:#203640!important;
+  border-color:#405965!important;
+  color:#E8F0F2!important;
+}
+.theme-dark .admin-panel [class*="bg-[#DCEBE6]"]{
+  background:#24443F!important;
+  color:#DFF7EF!important;
+}
+.theme-dark .admin-panel [class*="bg-[#F5EDDD]"]{
+  background:#493B25!important;
+  color:#FFE8B4!important;
+}
+.theme-dark .admin-panel [class*="bg-[#FBF3F1]"],
+.theme-dark .admin-panel [class*="bg-[#E8CFC8]"]{
+  background:#4A302F!important;
+  border-color:#80514B!important;
+  color:#F7D0C9!important;
+}
+.theme-dark .admin-panel [class*="text-[#53666A]"],
+.theme-dark .admin-panel [class*="text-[#55676E]"],
+.theme-dark .admin-panel [class*="text-[#596B70]"],
+.theme-dark .admin-panel [class*="text-[#6d7b7d]"]{
+  color:#B9C9D0!important;
+}
+.theme-dark .admin-panel [class*="text-[#286B58]"],
+.theme-dark .admin-panel [class*="text-[#24514E]"]{
+  color:#A9E3D4!important;
+}
+.theme-dark .admin-panel [class*="text-[#80653D]"]{
+  color:#F1D79C!important;
+}
+.theme-dark .admin-panel [class*="text-[#9c5147]"]{
+  color:#F0C0B7!important;
+}
+.theme-dark .admin-panel [class*="border-[#D7E5DF]"],
+.theme-dark .admin-panel [class*="border-[#BBD9CE]"],
+.theme-dark .admin-panel [class*="border-[#E8CFC8]"]{
+  border-color:#405965!important;
+}
+.theme-dark .admin-panel .field{
+  background:#142630!important;
+  color:#EDF4F6!important;
+  border-color:#405965!important;
+}
+.theme-dark .admin-panel .field::placeholder{color:#AEBFC7!important}
+.theme-dark .admin-panel .btn-primary{background:#397D78!important;color:#fff!important}
+@media(prefers-reduced-motion:reduce){
+  .mobile-more-menu{scroll-behavior:auto}
+}
