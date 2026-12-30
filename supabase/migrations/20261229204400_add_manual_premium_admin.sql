@@ -36,6 +36,13 @@ create index if not exists manual_payment_requests_business_created_idx
   on public.manual_payment_requests (business_id, created_at desc);
 create index if not exists manual_payment_requests_status_created_idx
   on public.manual_payment_requests (status, created_at desc);
+
+create index if not exists manual_payment_requests_owner_id_idx
+  on public.manual_payment_requests (owner_id);
+create index if not exists manual_payment_requests_reviewed_by_idx
+  on public.manual_payment_requests (reviewed_by);
+create index if not exists platform_settings_updated_by_idx
+  on public.platform_settings (updated_by);
 create unique index if not exists manual_payment_requests_one_pending_per_business
   on public.manual_payment_requests (business_id)
   where status = 'pending' and business_id is not null;
