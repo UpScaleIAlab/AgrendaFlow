@@ -112,6 +112,36 @@ export function AdminPanel() {
     }
   };
 
+  const activatePremiumManually = async (business: any) => {
+    const currentEnd = business.subscription_period_end ? new Date(business.subscription_period_end) : null;
+    const isPremiumCurrent = business.subscription_status === 'active' && currentEnd && currentEnd.getTime() > Date.now();
+    const actionLabel = isPremiumCurrent ? 'extender 30 días de Premium' : 'activar Premium por 30 días';
+    const confirmed = window.confirm(
+      '¿Confirmas ' + actionLabel + ' para ' + business.name + '? Esta acción no valida un pago ni un comprobante; es una concesión manual de administración.'
+    );
+    if (!confirmed) return;
+
+    setWorkingId(business.id);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/admin/businesses/' + business.id + '/premium', {
+        method: 'POST',
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'No pudimos activar Premium.');
+      setNotice(
+        'Premium concedido manualmente a ' + business.name +
+        ' hasta ' + dateTime(result.result?.period_end) + '.'
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos activar Premium.');
+    } finally {
+      setWorkingId('');
+    }
+  };
+
   const stats = data?.stats;
   const pending = data?.requests.filter((item: any) => item.status === 'pending') || [];
 
@@ -248,13 +278,36 @@ export function AdminPanel() {
                   <label className="relative w-full sm:max-w-xs"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a9693]"/><input className="field pl-9" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar negocio o correo"/></label>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] text-left text-[11px]">
-                    <thead className="bg-[#F7F9F7] text-[#718087]"><tr><th className="p-3 font-semibold">Negocio</th><th className="p-3 font-semibold">Propietario</th><th className="p-3 font-semibold">Plan / estado</th><th className="p-3 font-semibold">Vencimiento</th><th className="p-3 font-semibold">Registro</th></tr></thead>
+                  <table className="w-full min-w-[930px] text-left text-[11px]">
+                    <thead className="bg-[#F7F9F7] text-[#718087]"><tr><th className="p-3 font-semibold">Negocio</th><th className="p-3 font-semibold">Propietario</th><th className="p-3 font-semibold">Plan / estado</th><th className="p-3 font-semibold">Vencimiento</th><th className="p-3 font-semibold">Registro</th><th className="p-3 font-semibold">Acción manual</th></tr></thead>
                     <tbody className="divide-y divide-[#E2E9E5]">
                       {filteredBusinesses.map((business: any) => {
                         const end = business.subscription_period_end;
-                        const status = business.subscription_status === 'internal' ? 'Interno' : business.subscription_status === 'active' && end && new Date(end).getTime()>Date.now() ? 'Premium' : business.subscription_status === 'expired' ? 'Suspendido' : 'Free';
-                        return <tr key={business.id} className="text-[#53666A]"><td className="p-3"><div className="font-semibold text-[#172B3A]">{business.name}</div><div className="mt-1 text-[9px] text-[#8a9693]">{business.slug}</div></td><td className="p-3 break-all">{business.email || '—'}</td><td className="p-3">{status}</td><td className="p-3">{dateTime(end)}</td><td className="p-3">{dateTime(business.created_at)}</td></tr>;
+                        const isPremiumCurrent = business.subscription_status === 'active' && end && new Date(end).getTime() > Date.now();
+                        const status = business.subscription_status === 'internal' ? 'Interno' : isPremiumCurrent ? 'Premium' : business.subscription_status === 'expired' ? 'Vencido' : 'Free';
+                        const isInternal = business.subscription_status === 'internal';
+                        return <tr key={business.id} className="text-[#53666A]">
+                          <td className="p-3"><div className="font-semibold text-[#172B3A]">{business.name}</div><div className="mt-1 text-[9px] text-[#8a9693]">{business.slug}</div></td>
+                          <td className="p-3 break-all">{business.email || '—'}</td>
+                          <td className="p-3">{status}</td>
+                          <td className="p-3">{dateTime(end)}</td>
+                          <td className="p-3">{dateTime(business.created_at)}</td>
+                          <td className="p-3">
+                            {isInternal ? (
+                              <span className="text-[10px] text-[#8a9693]">Acceso interno</span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => void activatePremiumManually(business)}
+                                disabled={workingId === business.id}
+                                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#172B3A] px-3 py-2 text-[10px] font-semibold text-white hover:bg-[#24465A] disabled:opacity-50"
+                              >
+                                {workingId === business.id ? <LoaderCircle size={12} className="animate-spin"/> : <CheckCircle2 size={12}/>}
+                                {isPremiumCurrent ? 'Extender 30 días' : 'Activar Premium · 30 días'}
+                              </button>
+                            )}
+                          </td>
+                        </tr>;
                       })}
                     </tbody>
                   </table>
