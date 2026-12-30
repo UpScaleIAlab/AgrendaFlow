@@ -36,7 +36,7 @@ export async function getPlatformAdminContext() {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !serviceKey) {
-    return { user: null, admin: null, error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en Vercel Preview.' };
+    return { user: membership.user, admin: null, error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en Vercel Preview.' };
   }
 
   const admin = createSupabaseAdmin(url, serviceKey, {
