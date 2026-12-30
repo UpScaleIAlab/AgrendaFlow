@@ -868,3 +868,28 @@
 :root:not(.theme-dark) [class*="text-[#946C2C]"]{
   color:#79551B!important;
 }
+
+/* Web Push controls remain readable in both app themes. */
+.theme-dark .push-notifications-control{
+  background:#203640!important;
+  border-color:#405965!important;
+}
+.theme-dark .push-notifications-control [class*="text-[#172B3A]"]{
+  color:#E8F0F2!important;
+}
+.theme-dark .push-notifications-control [class*="text-[#55676E]"],
+.theme-dark .push-notifications-control [class*="text-[#294553]"]{
+  color:#B9C9D0!important;
+}
+.theme-dark .push-notifications-control [class*="bg-[#DCEBE6]"]{
+  background:#24443F!important;
+}
+.theme-dark .push-notifications-control [class*="text-[#286B58]"]{
+  color:#A9E3D4!important;
+}
+.theme-dark .push-notifications-control [class*="border-[#D7E5DF]"]{
+  border-color:#405965!important;
+}
+.theme-dark .push-notifications-control [class*="bg-white"]{
+  background:#1B2B36!important;
+}
