@@ -23,25 +23,36 @@ export async function PUT(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
-  const raw = String(body?.mercadopagoSubscriptionUrl || '').trim();
-  const url = raw ? validateMercadoPagoUrl(raw) : null;
-  if (raw && !url) {
-    return NextResponse.json({ error: 'Introduce un enlace HTTPS válido de Mercado Pago Chile.' }, { status: 400 });
+  const monthlyRaw = String(body?.mercadopagoSubscriptionUrl || '').trim();
+  const annualRaw = String(body?.mercadopagoAnnualSubscriptionUrl || '').trim();
+  const monthlyUrl = monthlyRaw ? validateMercadoPagoUrl(monthlyRaw) : null;
+  const annualUrl = annualRaw ? validateMercadoPagoUrl(annualRaw) : null;
+
+  if (monthlyRaw && !monthlyUrl) {
+    return NextResponse.json({ error: 'El enlace mensual debe ser una URL HTTPS válida de Mercado Pago Chile.' }, { status: 400 });
+  }
+  if (annualRaw && !annualUrl) {
+    return NextResponse.json({ error: 'El enlace anual debe ser una URL HTTPS válida de Mercado Pago Chile.' }, { status: 400 });
   }
 
   const { error } = await context.admin
     .from('platform_settings')
     .upsert({
       id: 1,
-      mercadopago_subscription_url: url,
+      mercadopago_subscription_url: monthlyUrl,
+      mercadopago_annual_subscription_url: annualUrl,
       updated_by: context.user.id,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'id' });
 
   if (error) {
-    console.error('Admin payment link update failed:', error);
-    return NextResponse.json({ error: 'No pudimos guardar el enlace de suscripción.' }, { status: 500 });
+    console.error('Admin payment links update failed:', error);
+    return NextResponse.json({ error: 'No pudimos guardar los enlaces de suscripción.' }, { status: 500 });
   }
 
-  return NextResponse.json({ success: true, mercadopagoSubscriptionUrl: url });
+  return NextResponse.json({
+    success: true,
+    mercadopagoSubscriptionUrl: monthlyUrl,
+    mercadopagoAnnualSubscriptionUrl: annualUrl,
+  });
 }
