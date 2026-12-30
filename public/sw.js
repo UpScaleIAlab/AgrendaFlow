@@ -12,13 +12,18 @@ self.addEventListener('push', event => {
     data = { body: event.data ? event.data.text() : '' };
   }
 
-  const title = data.title || 'FM Digital Growth';
+  const title = data.title || 'Nueva reserva pendiente';
   const options = {
-    body: data.body || 'Tienes una nueva notificación en tu agenda.',
+    body: data.body || 'Tienes una nueva solicitud. Revisa y confirma desde tu agenda.',
     icon: '/pwa-192.png',
     badge: '/pwa-192.png',
     tag: data.tag || 'fmdg-notification',
     renotify: Boolean(data.tag),
+    lang: 'es-CL',
+    dir: 'ltr',
+    timestamp: Number.isFinite(data.timestamp) ? data.timestamp : Date.now(),
+    vibrate: [150, 80, 150],
+    actions: [{ action: 'view-booking', title: 'Ver reserva' }],
     data: { url: typeof data.url === 'string' ? data.url : '/dashboard' },
   };
   event.waitUntil(self.registration.showNotification(title, options));
