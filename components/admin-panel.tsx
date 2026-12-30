@@ -13,7 +13,7 @@ type AdminData = {
   requests: any[];
   referrals: any[];
   audit: any[];
-  settings: { mercadopago_subscription_url?: string | null };
+  settings: { mercadopago_subscription_url?: string | null; mercadopago_annual_subscription_url?: string | null };
 };
 
 const dateTime = (value?: string | null) => value
@@ -27,6 +27,7 @@ export function AdminPanel() {
   const [tab, setTab] = useState<'overview'|'payments'|'businesses'|'referrals'|'audit'>('overview');
   const [search, setSearch] = useState('');
   const [subscriptionUrl, setSubscriptionUrl] = useState('');
+  const [annualSubscriptionUrl, setAnnualSubscriptionUrl] = useState('');
   const [savingSettings, setSavingSettings] = useState(false);
   const [workingId, setWorkingId] = useState('');
   const [loading, setLoading] = useState(true);
@@ -42,6 +43,7 @@ export function AdminPanel() {
       if (!response.ok) throw new Error(result.error || 'No pudimos cargar el panel.');
       setData(result);
       setSubscriptionUrl(result.settings?.mercadopago_subscription_url || '');
+      setAnnualSubscriptionUrl(result.settings?.mercadopago_annual_subscription_url || '');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar datos.');
     } finally {
@@ -68,7 +70,7 @@ export function AdminPanel() {
       const response = await fetch('/api/admin/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mercadopagoSubscriptionUrl: subscriptionUrl }),
+        body: JSON.stringify({ mercadopagoSubscriptionUrl: subscriptionUrl, mercadopagoAnnualSubscriptionUrl: annualSubscriptionUrl }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No pudimos guardar el enlace.');
@@ -101,8 +103,10 @@ export function AdminPanel() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No pudimos procesar la solicitud.');
+      const reviewedRequest = data?.requests.find((item: any) => item.id === id);
+      const grantedTerm = reviewedRequest?.plan_period === 'annual' ? '12 meses' : '30 días';
       setNotice(action === 'approve'
-        ? 'Pago aprobado. La cuenta ya tiene Premium por 30 días.'
+        ? `Pago aprobado. La cuenta ya tiene Premium por ${grantedTerm}.`
         : 'Comprobante rechazado. El motivo quedó registrado.');
       await load();
     } catch (err) {
@@ -202,14 +206,33 @@ export function AdminPanel() {
             {tab === 'overview' && (
               <div className="grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
                 <section className="panel p-5 sm:p-6">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[#172B3A]"><Wallet size={17}/> Enlace de suscripción de Mercado Pago</div>
-                  <p className="mt-2 text-[11px] leading-5 text-[#718087]">Pega aquí el enlace de tu plan/suscripción mensual de $7.990 CLP creado en Mercado Pago. Los negocios lo verán al pulsar «Pasar a Premium». Tras realizar el pago, adjuntan su comprobante y tú validas la operación desde este panel.</p>
-                  <label className="mt-4 block text-[10px] font-semibold text-[#6d7b7d]">URL de suscripción
-                    <input className="field mt-1.5" value={subscriptionUrl} onChange={event => setSubscriptionUrl(event.target.value)} placeholder="https://www.mercadopago.cl/subscriptions/checkout?..."/>
-                  </label>
-                  <button type="button" onClick={() => void saveSettings()} disabled={savingSettings} className="btn-primary mt-3 disabled:opacity-50">{savingSettings?<LoaderCircle size={14} className="animate-spin"/>:<Check size={14}/>} Guardar enlace</button>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#172B3A]"><Wallet size={17}/> Enlaces de suscripción de Mercado Pago</div>
+                  <p className="mt-2 text-[11px] leading-5 text-[#718087]">Crea dos planes en Mercado Pago y pega aquí sus enlaces. Cada modalidad debe tener su propio importe y frecuencia de cobro.</p>
+                  <div className="mt-4 rounded-xl border border-[#DDE7E2] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-[12px] font-semibold text-[#172B3A]">Plan mensual</div>
+                      <span className="rounded-full bg-[#E8F4EE] px-2.5 py-1 text-[10px] font-bold text-[#286B58]">20% OFF</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#718087]"><span className="line-through">$10.000</span> <strong className="text-[#172B3A]">$7.990 CLP / mes</strong></p>
+                    <label className="mt-3 block text-[10px] font-semibold text-[#6d7b7d]">Enlace del plan mensual
+                      <input className="field mt-1.5" value={subscriptionUrl} onChange={event => setSubscriptionUrl(event.target.value)} placeholder="Pega aquí el link mensual de Mercado Pago"/>
+                    </label>
+                  </div>
+                  <div className="mt-3 rounded-xl border-2 border-[#BBD9CE] bg-[#F5FAF7] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-[12px] font-semibold text-[#172B3A]">Plan anual <span className="ml-1 rounded-full bg-[#DCEBE6] px-2 py-1 text-[9px] text-[#24514E]">Recomendado</span></div>
+                      <span className="rounded-full bg-[#E8F4EE] px-2.5 py-1 text-[10px] font-bold text-[#286B58]">6% OFF</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#718087]"><span className="line-through">$95.990</span> <strong className="text-[#172B3A]">$90.000 CLP / año</strong> · $7.500 al mes equivalente</p>
+                    <label className="mt-3 block text-[10px] font-semibold text-[#6d7b7d]">Enlace del plan anual
+                      <input className="field mt-1.5" value={annualSubscriptionUrl} onChange={event => setAnnualSubscriptionUrl(event.target.value)} placeholder="Pega aquí el link anual de Mercado Pago"/>
+                    </label>
+                    <p className="mt-2 text-[10px] font-medium text-[#397D78]">Ahorro de $5.880 frente a doce pagos mensuales de $7.990.</p>
+                  </div>
+                  <button type="button" onClick={() => void saveSettings()} disabled={savingSettings} className="btn-primary mt-4 disabled:opacity-50">{savingSettings?<LoaderCircle size={14} className="animate-spin"/>:<Check size={14}/>} Guardar enlaces</button>
                   <div className="mt-4 rounded-xl bg-[#F7F9F7] p-3 text-[10px] leading-5 text-[#718087]">
-                    <strong>Importante:</strong> la aprobación manual concede 30 días de Premium desde la fecha de validación. Los períodos siguientes también requieren revisar el nuevo comprobante. Este panel no consulta automáticamente el estado de Mercado Pago.
+                    <strong>Cómo obtener los enlaces:</strong> en Mercado Pago abre «Planes de suscripción» → «Crear plan». Configura el mensual en $7.990 con frecuencia mensual y el anual en $90.000 con frecuencia anual. Copia el link de cada plan y pégalo arriba.
+                    <br/><strong>Validación:</strong> el negocio adjunta su comprobante. Al aprobarlo, el sistema concede 30 días para el plan mensual o 12 meses para el anual. La renovación de acceso sigue siendo manual.
                   </div>
                 </section>
                 <section className="panel p-5 sm:p-6">
@@ -249,7 +272,7 @@ export function AdminPanel() {
                             <h3 className="text-sm font-semibold text-[#172B3A]">{item.business?.name || 'Negocio sin asociación'}</h3>
                             <span className={'rounded-full px-2.5 py-1 text-[9px] font-semibold '+(item.status==='approved'?'bg-[#DCEBE6] text-[#24514E]':item.status==='rejected'?'bg-[#F8EAE7] text-[#9c5147]':'bg-[#F5EDDD] text-[#80653D]')}>{item.status==='approved'?'Aprobado':item.status==='rejected'?'Rechazado':'Pendiente'}</span>
                           </div>
-                          <p className="mt-1 break-all text-[10px] text-[#718087]">{item.owner_email || 'Correo no disponible'} · {money(item.amount_clp)} · {dateTime(item.created_at)}</p>
+                          <p className="mt-1 break-all text-[10px] text-[#718087]">{item.owner_email || 'Correo no disponible'} · {item.plan_period === 'annual' ? 'Plan anual' : 'Plan mensual'} · {money(item.amount_clp)} · {dateTime(item.created_at)}</p>
                           {item.payment_reference && <p className="mt-1 text-[10px] text-[#53666A]">Operación: {item.payment_reference}</p>}
                           {item.customer_note && <p className="mt-1 text-[10px] text-[#53666A]">Nota: {item.customer_note}</p>}
                           {item.admin_note && <p className="mt-1 text-[10px] text-[#9c5147]">Motivo: {item.admin_note}</p>}
