@@ -729,3 +729,26 @@
 @media(prefers-reduced-motion:reduce){
   .mobile-more-menu{scroll-behavior:auto}
 }
+.theme-dark [class*="text-[#8a9693]"],
+.theme-dark [class*="text-[#6d7b7d]"]{
+  color:#B9C9D0!important;
+}
+.theme-dark .premium-upgrade-card [class*="bg-[#DCEBE6]"]{
+  background:#24443F!important;
+  color:#DFF7EF!important;
+}
+.theme-dark .premium-upgrade-card [class*="text-[#24514E]"]{
+  color:#A9E3D4!important;
+}
+.theme-dark .premium-upgrade-card [class*="text-[#6d7b7d]"]{
+  color:#B9C9D0!important;
+}
+.theme-dark .premium-upgrade-card [class*="text-[#805d56]"]{
+  color:#F0C0B7!important;
+}
+.theme-dark .admin-panel{
+  background:#101C25!important;
+}
+.theme-dark .premium-nav-mobile{
+  font-size:11px!important;
+}
