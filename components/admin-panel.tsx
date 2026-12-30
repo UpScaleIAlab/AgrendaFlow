@@ -74,7 +74,7 @@ export function AdminPanel() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No pudimos guardar el enlace.');
-      setNotice('Enlace de suscripción guardado. Ya está disponible para los negocios Free.');
+      setNotice('Enlaces de suscripción guardados. Ya están disponibles para los negocios Free.');
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos guardar la configuración.');
@@ -85,10 +85,12 @@ export function AdminPanel() {
 
   const review = async (id: string, action: 'approve'|'reject') => {
     let rejectionReason = '';
+    const requestToReview = data?.requests.find((item: any) => item.id === id);
+    const requestedTerm = requestToReview?.plan_period === 'annual' ? '12 meses' : '30 días';
     if (action === 'reject') {
       rejectionReason = window.prompt('Motivo del rechazo (se mostrará al negocio):', '')?.trim() || '';
       if (!rejectionReason) return;
-    } else if (!window.confirm('¿Confirmas el pago y activas 30 días de Premium para este negocio?')) {
+    } else if (!window.confirm(`¿Confirmas el pago y activas ${requestedTerm} de Premium para este negocio?`)) {
       return;
     }
 
