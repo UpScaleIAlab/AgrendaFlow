@@ -210,17 +210,17 @@ export function PremiumUpgradeCard() {
             </button>
           </div>
           {!selectedUrl && (
-            <p className="mt-2 text-[10px] text-[#a45f52]">
+            <p role="status" className="mt-2 text-[12px] text-[#9c5147]">
               El enlace del plan {selectedPlan === 'annual' ? 'anual' : 'mensual'} aún no ha sido configurado por administración.
             </p>
           )}
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="block text-[10px] font-semibold text-[#6d7b7d]">
+            <label className="block text-[12px] font-semibold text-[#596B70]">
               Número de operación (opcional)
               <input className="field mt-1.5" value={paymentReference} onChange={event => setPaymentReference(event.target.value)} maxLength={120} placeholder="ID de la operación"/>
             </label>
-            <label className="block text-[10px] font-semibold text-[#6d7b7d]">
+            <label className="block text-[12px] font-semibold text-[#596B70]">
               Nota (opcional)
               <input className="field mt-1.5" value={customerNote} onChange={event => setCustomerNote(event.target.value)} maxLength={500} placeholder="Nombre del titular, referencia..."/>
             </label>
@@ -249,14 +249,14 @@ export function PremiumUpgradeCard() {
 
       {latest?.status === 'rejected' && (
         <div className="mt-3 rounded-xl border border-[#E8CFC8] bg-[#FBF3F1] p-3">
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-[#9c5147]"><AlertCircle size={14}/> Comprobante rechazado</div>
-          <p className="mt-1 text-[11px] leading-5 text-[#805d56]">{latest.admin_note || 'No fue posible validar el comprobante. Puedes enviar uno nuevo.'}</p>
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#9c5147]"><AlertCircle size={16}/> Comprobante rechazado</div>
+          <p className="mt-1 text-[13px] leading-6 text-[#805d56]">{latest.admin_note || 'No fue posible validar el comprobante. Puedes enviar uno nuevo.'}</p>
         </div>
       )}
       {latest?.status === 'approved' && (
         <div className="mt-3 rounded-xl border border-[#D7E5DF] bg-[#F2F8F5] p-3">
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-[#286B58]"><CheckCircle2 size={14}/> Pago aprobado</div>
-          {latest.approved_period_end && <p className="mt-1 text-[11px] text-[#53666A]">Premium vigente hasta {dateTime(latest.approved_period_end)}.</p>}
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#286B58]"><CheckCircle2 size={16}/> Pago aprobado</div>
+          {latest.approved_period_end && <p className="mt-1 text-[13px] text-[#53666A]">Premium vigente hasta {dateTime(latest.approved_period_end)}.</p>}
         </div>
       )}
       {success && <p role="status" aria-live="polite" className="mt-3 text-[13px] text-[#286B58]">{success}</p>}
