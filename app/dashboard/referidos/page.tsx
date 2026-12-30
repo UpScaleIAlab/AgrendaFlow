@@ -119,7 +119,7 @@ export default function ReferralsPage() {
 
   const shareWhatsApp = useCallback(() => {
     if (!referralUrl) return;
-    const message = 'Te recomiendo FM Digital Growth para organizar las reservas de tu negocio. Prueba nuestra agenda online durante 15 días gratis y conoce todo lo que puedes hacer: ' + referralUrl;
+    const message = 'Te recomiendo FM Digital Growth para organizar las reservas de tu negocio. Comienza con nuestro plan Free y conoce todo lo que puedes hacer: ' + referralUrl;
     window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
   }, [referralUrl]);
 
@@ -195,7 +195,7 @@ export default function ReferralsPage() {
                     </div>
                   </div>
                   <div className="mt-4 rounded-xl border border-white/15 bg-white/[.06] p-3 text-[11px] leading-5 text-white/75">
-                    {pendingCount} referido(s) en prueba o esperando su primer pago.
+                    {pendingCount} referido(s) en Free o esperando su primer pago.
                   </div>
                 </div>
               </div>
@@ -209,7 +209,7 @@ export default function ReferralsPage() {
               </div>
               <div className="panel p-4 sm:p-5">
                 <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#DCEBE6] text-[#397D78]"><Users size={18}/></div>
-                <h3 className="text-sm font-semibold text-[#172B3A]">2. Tu invitado prueba 15 días gratis</h3>
+                <h3 className="text-sm font-semibold text-[#172B3A]">2. Tu invitado comienza con Free</h3>
                 <p className="mt-1 text-xs leading-5 text-[#718087]">Tu invitado se registra con tu enlace y comienza a utilizar nuestra agenda con el plan Free.</p>
               </div>
               <div className="panel p-4 sm:p-5">
@@ -232,7 +232,7 @@ export default function ReferralsPage() {
                   <ol className="mt-3 space-y-3">
                     <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">1</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Invita a un negocio nuevo.</strong> Comparte tu enlace personal con alguien que todavía no haya creado su cuenta.</p></li>
                     <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">2</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Debe registrarse desde ese enlace.</strong> El código se guarda en el momento de crear la cuenta. Si la persona se registra sin tu enlace, no se puede asociar después desde esta pantalla.</p></li>
-                    <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">3</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Tu invitado recibe 15 días de prueba.</strong> Durante ese periodo puede configurar su negocio y probar la agenda. La invitación todavía no genera una recompensa.</p></li>
+                    <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">3</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Tu invitado comienza con el plan Free.</strong> Puede configurar su negocio y probar la agenda. La invitación todavía no genera una recompensa.</p></li>
                     <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#DCEBE6] text-[10px] font-bold text-[#397D78]">4</span><p className="text-[10px] leading-5 text-[#53666A]"><strong>Se confirma su primer pago.</strong> Cuando Mercado Pago verifica el primer pago aprobado, el referido pasa a “Primer pago confirmado” y recibes un mes gratis.</p></li>
                   </ol>
                 </div>
@@ -240,7 +240,7 @@ export default function ReferralsPage() {
                 <div className="rounded-xl border border-[#DDE7E2] bg-white p-4">
                   <h3 className="text-xs font-semibold text-[#172B3A]">Condiciones y aplicación del beneficio</h3>
                   <ul className="mt-3 space-y-2 text-[10px] leading-5 text-[#53666A]">
-                    <li>• Tu propia cuenta debe tener una prueba vigente o una suscripción activa cuando el invitado se registra.</li>
+                    <li>• Tu propia cuenta debe estar activa cuando el invitado se registra.</li>
                     <li>• No se aceptan autorreferidos ni invitaciones con el mismo correo electrónico.</li>
                     <li>• Cada negocio invitado solo puede quedar asociado a un código de referido.</li>
                     <li>• Puedes recomendar a tantos negocios como quieras; no hay un límite de referidos válidos.</li>
@@ -259,7 +259,7 @@ export default function ReferralsPage() {
               <div className="mt-4 rounded-xl border border-[#E8DCC4] bg-[#FBF7ED] p-3">
                 <h3 className="text-[10px] font-bold text-[#80683F]">Cómo leer el estado de tus invitaciones</h3>
                 <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                  <div><span className="inline-flex rounded-full bg-[#F5EDDD] px-2 py-1 text-[9px] font-semibold text-[#80653D]">En prueba</span><p className="mt-1 text-[9px] leading-4 text-[#786B53]">Se registró con tu enlace, pero aún no confirma su primer pago.</p></div>
+                  <div><span className="inline-flex rounded-full bg-[#F5EDDD] px-2 py-1 text-[9px] font-semibold text-[#80653D]" >En Free</span><p className="mt-1 text-[9px] leading-4 text-[#786B53]">Se registró con tu enlace, pero aún no confirma su primer pago.</p></div>
                   <div><span className="inline-flex rounded-full bg-[#DCEBE6] px-2 py-1 text-[9px] font-semibold text-[#24514E]">Primer pago confirmado</span><p className="mt-1 text-[9px] leading-4 text-[#786B53]">El pago fue aprobado y tu mes gratis quedó generado.</p></div>
                   <div><span className="inline-flex rounded-full bg-[#F8EAE7] px-2 py-1 text-[9px] font-semibold text-[#9c5147]">No elegible</span><p className="mt-1 text-[9px] leading-4 text-[#786B53]">La invitación no cumple las condiciones del programa.</p></div>
                 </div>
@@ -307,7 +307,7 @@ export default function ReferralsPage() {
                 <div className="min-w-0 flex-1">
                   <h3 className="text-xs font-semibold text-[#172B3A]">Sobre la aplicación de tus meses gratis</h3>
                   <p className="mt-1 text-[11px] leading-5 text-[#718087]">
-                    Si tu cuenta está en periodo de prueba, el mes se agrega automáticamente. Si ya tienes una suscripción con cobro recurrente, el crédito queda registrado y coordinamos su aplicación para evitar que Mercado Pago genere un cobro durante el beneficio.
+                    Si tu cuenta está en Free, el beneficio la convierte automáticamente en Premium por 30 días. Si ya tienes Premium con activación manual, extiende su vencimiento 30 días. Si aún conservas una suscripción externa recurrente, el crédito queda disponible para coordinar su aplicación.
                   </p>
                   {availableMonths > 0 && (
                     <a href={buildWhatsAppContactHref('Hola, tengo ' + availableMonths + ' mes(es) gratis disponible(s) por el programa de referidos de FM Digital Growth. Quiero coordinar su aplicación a mi suscripción.')} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl bg-[#172B3A] px-4 py-2 text-[11px] font-semibold text-white transition hover:bg-[#24465A]">
