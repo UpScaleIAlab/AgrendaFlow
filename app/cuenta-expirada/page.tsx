@@ -38,7 +38,7 @@ export default function ExpiredAccountPage() {
       </div>
       <div className="mt-5 text-left"><PremiumUpgradeCard /></div>
       <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label={'WhatsApp ' + WHATSAPP_CONTACT_DISPLAY} className="btn-secondary mt-3 w-full"><MessageCircle size={15}/> WhatsApp · {WHATSAPP_CONTACT_DISPLAY}</a>
-      <a href={CALL_CONTACT_HREF} aria-label={'Llamar al ' + CALL_CONTACT_DISPLAY} className="btn-secondary mt-2 w-full"><Phone size={15}/> Llamar · {CALL_CONTACT_DISPLAY}</a>
+      <a href={CALL_CONTACT_HREF} className="btn-secondary mt-2 w-full"><Phone size={15}/> Llamar · {CALL_CONTACT_DISPLAY}</a>
       <button onClick={logout} disabled={busy} className="btn-secondary mt-3 w-full"><LogOut size={14}/>{busy ? 'Cerrando sesión...' : 'Cerrar sesión'}</button>
       {error && <p role="alert" className="mt-3 text-xs text-[#a45f52]">{error}</p>}
       <Link href="/cuenta/eliminar" className="mt-5 block text-xs text-[#a45f52] underline">Eliminar mi cuenta y mis datos</Link>
