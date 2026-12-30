@@ -131,7 +131,7 @@ export default function ReferralsPage() {
   const statusLabel = (status: Referral['status']) => {
     if (status === 'qualified') return 'Primer pago confirmado';
     if (status === 'rejected') return 'No elegible';
-    return 'En prueba o esperando su primer pago';
+    return 'En Free o esperando su primer pago';
   };
 
   return (
@@ -141,7 +141,7 @@ export default function ReferralsPage() {
           <div className="eyebrow">Recomienda FM Digital Growth</div>
           <h1 className="mt-2 text-[30px] font-semibold tracking-[-.045em] sm:text-[36px]">Recomienda nuestra agenda y gana 1 mes gratis</h1>
           <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[#718087]">
-            Invita a otro negocio a probar nuestra agenda online. Si completa sus 15 días de prueba y paga su primera suscripción, tú recibes 1 mes gratis de FM Digital Growth: un ahorro equivalente a $7.990 CLP.
+            Invita a otro negocio a probar nuestra agenda online. Cuando contrate Premium y validemos su primer pago, recibirás 1 mes gratis de FM Digital Growth: un ahorro equivalente a $7.990 CLP.
           </p>
         </div>
 
@@ -161,7 +161,7 @@ export default function ReferralsPage() {
                   </div>
                   <h2 className="mt-4 text-xl font-semibold tracking-tight text-[#172B3A] sm:text-2xl">Gana 1 mes gratis por recomendar nuestra agenda</h2>
                   <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#718087]">
-                    Comparte tu enlace personal. Tu invitado tendrá 15 días para probar FM Digital Growth. Cuando decida contratar y se confirme su primer pago, recibes 1 mes gratis de nuestra agenda, equivalente a $7.990 CLP. ¡No hay límite de referidos válidos!
+                    Comparte tu enlace personal. Tu invitado comienza con el plan Free. Cuando contrate Premium y validemos su primer pago, recibes 1 mes gratis de nuestra agenda, equivalente a $7.990 CLP. ¡No hay límite de referidos válidos!
                   </p>
                   <div className="mt-5 flex flex-col gap-2 sm:flex-row">
                     <div className="min-w-0 flex-1 rounded-xl border border-[#DDE7E2] bg-[#F7F9F7] px-4 py-3">
@@ -210,12 +210,12 @@ export default function ReferralsPage() {
               <div className="panel p-4 sm:p-5">
                 <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#DCEBE6] text-[#397D78]"><Users size={18}/></div>
                 <h3 className="text-sm font-semibold text-[#172B3A]">2. Tu invitado prueba 15 días gratis</h3>
-                <p className="mt-1 text-xs leading-5 text-[#718087]">Tu invitado se registra con tu enlace y utiliza nuestra agenda durante 15 días sin pagar.</p>
+                <p className="mt-1 text-xs leading-5 text-[#718087]">Tu invitado se registra con tu enlace y comienza a utilizar nuestra agenda con el plan Free.</p>
               </div>
               <div className="panel p-4 sm:p-5">
                 <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#DCEBE6] text-[#397D78]"><Gift size={18}/></div>
                 <h3 className="text-sm font-semibold text-[#172B3A]">3. Gana 1 mes gratis ($7.990)</h3>
-                <p className="mt-1 text-xs leading-5 text-[#718087]">Cuando termine su prueba, contrate y pague su primera suscripción, recibes 1 mes gratis de FM Digital Growth.</p>
+                <p className="mt-1 text-xs leading-5 text-[#718087]">Cuando contrate Premium y se valide su primer pago, recibes 1 mes gratis de FM Digital Growth.</p>
               </div>
             </section>
 
@@ -246,12 +246,12 @@ export default function ReferralsPage() {
                     <li>• Puedes recomendar a tantos negocios como quieras; no hay un límite de referidos válidos.</li>
                   </ul>
                   <div className="mt-4 rounded-xl bg-[#EAF3EF] p-3">
-                    <div className="text-[10px] font-bold text-[#286B58]">Si estás en periodo de prueba</div>
-                    <p className="mt-1 text-[10px] leading-5 text-[#365C55]">El mes de beneficio se aplica automáticamente y extiende tu prueba 30 días adicionales.</p>
+                    <div className="text-[10px] font-bold text-[#286B58]">Si estás en el plan Free</div>
+                    <p className="mt-1 text-[10px] leading-5 text-[#365C55]">El mes de beneficio se aplica automáticamente y convierte tu cuenta Free en Premium por 30 días.</p>
                   </div>
                   <div className="mt-2 rounded-xl bg-[#F7F9F7] p-3">
-                    <div className="text-[10px] font-bold text-[#294553]">Si ya tienes una suscripción activa</div>
-                    <p className="mt-1 text-[10px] leading-5 text-[#718087]">El mes queda como crédito disponible. Solicita su aplicación por WhatsApp para coordinar el ajuste del siguiente cobro y evitar que Mercado Pago cobre durante el beneficio.</p>
+                    <div className="text-[10px] font-bold text-[#294553]">Si ya tienes Premium</div>
+                    <p className="mt-1 text-[10px] leading-5 text-[#718087]">El mes se suma automáticamente a tu fecha de vencimiento cuando tu suscripción es de activación manual. Si aún tienes una renovación externa asociada, el crédito queda disponible para coordinar su aplicación.</p>
                   </div>
                 </div>
               </div>
