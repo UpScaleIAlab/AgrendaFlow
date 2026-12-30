@@ -20,6 +20,12 @@ function validToken(value: unknown): value is string {
 
 function formatBookingDate(value: string) {
   const date = new Date(value);
+  const formattedDay = new Intl.DateTimeFormat('es-CL', {
+    timeZone: 'America/Santiago',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(date).replace(/\\./g, '');
   return {
     day: new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Santiago',
@@ -27,6 +33,7 @@ function formatBookingDate(value: string) {
       month: '2-digit',
       day: '2-digit',
     }).format(date),
+    dateLabel: formattedDay.charAt(0).toUpperCase() + formattedDay.slice(1),
     time: new Intl.DateTimeFormat('es-CL', {
       timeZone: 'America/Santiago',
       hour: '2-digit',
@@ -100,12 +107,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ sent: false, reason: 'no_subscribers' }, { status: 202 });
     }
 
-    const { day, time } = formatBookingDate(claimed.starts_at);
+    const { day, dateLabel, time } = formatBookingDate(claimed.starts_at);
     const payload = JSON.stringify({
-      title: 'Nueva solicitud de reserva',
-      body: 'Tienes una nueva solicitud de reserva para las ' + time + ' hrs. Abre tu agenda para ver los detalles.',
+      title: 'Nueva reserva pendiente',
+      body: 'Solicitud para ' + dateLabel + ' a las ' + time + ' h. Revisa los detalles y confirma desde tu agenda.',
       url: '/dashboard?date=' + encodeURIComponent(day) + '&appointment=' + encodeURIComponent(appointmentId),
       tag: 'booking-' + appointmentId,
+      timestamp: Date.now(),
     });
 
     const results = await Promise.allSettled(subscriptions.map(subscription => (
