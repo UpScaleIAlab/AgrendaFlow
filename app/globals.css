@@ -761,3 +761,98 @@
 .theme-dark .premium-nav-mobile{
   font-size:11px!important;
 }
+
+
+/* Consistent WCAG AA accent text in light appearance. */
+:root:not(.theme-dark) [class*="text-[#397D78]"]{
+  color:#286B58!important;
+}
+
+/* Additional text tokens used by the marketing, authentication and demo surfaces. */
+.theme-dark [class*="text-[#53666A]"],
+.theme-dark [class*="text-[#53666B]"],
+.theme-dark [class*="text-[#53636A]"],
+.theme-dark [class*="text-[#4E6C6A]"],
+.theme-dark [class*="text-[#52666B]"]{
+  color:#B9C9D0!important;
+}
+.theme-dark [class*="text-[#a45f52]"],
+.theme-dark [class*="text-[#A45F52]"]{
+  color:#F0C0B7!important;
+}
+.theme-dark [class*="text-[#8B7042]"],
+.theme-dark [class*="text-[#946C2C]"]{
+  color:#F1D79C!important;
+}
+.theme-dark [class*="text-[#8A9693]"],
+.theme-dark [class*="text-[#9aa4a3]"]{
+  color:#B9C9D0!important;
+}
+
+/* Demo UI: every pale surface has a deliberate dark equivalent. */
+.theme-dark .demo-page{
+  background:#101C25!important;
+  color:#E8F0F2;
+}
+.theme-dark .demo-page .panel{
+  background:#1B2B36!important;
+  border-color:#405965!important;
+}
+.theme-dark .demo-page [class*="bg-white"]{
+  background:#1B2B36!important;
+}
+.theme-dark .demo-page [class*="bg-[#F7FAF8]"],
+.theme-dark .demo-page [class*="bg-[#F8FBF9]"],
+.theme-dark .demo-page [class*="bg-[#F5F7F4]"]{
+  background:#203640!important;
+  border-color:#405965!important;
+}
+.theme-dark .demo-page [class*="bg-[#DCEBE6]"]{
+  background:#24443F!important;
+  color:#DFF7EF!important;
+}
+.theme-dark .demo-page [class*="bg-[#F5EDDD]"],
+.theme-dark .demo-page [class*="bg-[#FFF2D9]"]{
+  background:#493B25!important;
+  color:#FFE8B4!important;
+}
+.theme-dark .demo-page [class*="text-[#53666A]"],
+.theme-dark .demo-page [class*="text-[#53636A]"],
+.theme-dark .demo-page [class*="text-[#4E6C6A]"]{
+  color:#B9C9D0!important;
+}
+.theme-dark .demo-page [class*="text-[#8B7042]"],
+.theme-dark .demo-page [class*="text-[#946C2C]"]{
+  color:#F1D79C!important;
+}
+.theme-dark .demo-page [class*="text-[#397D78]"]{
+  color:#91D6C5!important;
+}
+.theme-dark .demo-page [class*="border-[#E2E9E5]"],
+.theme-dark .demo-page [class*="border-[#DDE7E2]"],
+.theme-dark .demo-page [class*="border-[#C8DDD6]"],
+.theme-dark .demo-page [class*="border-[#C8D7D1]"]{
+  border-color:#405965!important;
+}
+
+/* Marketing carousel: readable surfaces and visible controls in both themes. */
+.theme-dark .booking-examples [class*="bg-[#F5F7F4]"]{
+  background:#203640!important;
+}
+.theme-dark .booking-examples [class*="bg-[#F5EDDD]"]{
+  background:#493B25!important;
+}
+.theme-dark .booking-examples [class*="text-[#8A9693]"]{
+  color:#B9C9D0!important;
+}
+.theme-dark .booking-examples [class*="text-[#8B7042]"]{
+  color:#F1D79C!important;
+}
+.theme-dark .booking-examples [class*="border-[#DDE7E2]"],
+.theme-dark .booking-examples [class*="border-[#E2E9E5]"],
+.theme-dark .booking-examples [class*="border-[#D7E5DF]"]{
+  border-color:#405965!important;
+}
+.theme-dark .booking-examples button:focus-visible{
+  outline-color:#91D6C5!important;
+}
