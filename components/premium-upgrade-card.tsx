@@ -54,6 +54,7 @@ export function PremiumUpgradeCard() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No pudimos cargar la información de Premium.');
       setState(result);
+      setSelectedPlan(result.annualSubscriptionUrl ? 'annual' : 'monthly');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos cargar la información.');
     } finally {
