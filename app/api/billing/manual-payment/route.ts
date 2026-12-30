@@ -13,6 +13,11 @@ const EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
 };
 
+const PRICING = {
+  monthly: { amount: 7990, label: 'Mensual' },
+  annual: { amount: 90000, label: 'Anual' },
+} as const;
+
 function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -44,16 +49,21 @@ export async function GET() {
     if ('error' in context) return NextResponse.json({ error: context.error }, { status: context.status });
 
     const [{ data: settings, error: settingsError }, { data: requests, error: requestError }] = await Promise.all([
-      context.admin.from('platform_settings').select('mercadopago_subscription_url').eq('id', 1).maybeSingle(),
+      context.admin
+        .from('platform_settings')
+        .select('mercadopago_subscription_url,mercadopago_annual_subscription_url')
+        .eq('id', 1)
+        .maybeSingle(),
       context.admin
         .from('manual_payment_requests')
-        .select('id,status,amount_clp,currency_code,created_at,reviewed_at,admin_note,approved_period_end')
+        .select('id,status,amount_clp,plan_period,currency_code,created_at,reviewed_at,admin_note,approved_period_end')
         .eq('business_id', context.business.id)
         .order('created_at', { ascending: false })
         .limit(5),
     ]);
 
     if (settingsError || requestError) {
+      console.error('Manual payment GET query failed:', { settingsError, requestError });
       return NextResponse.json({ error: 'No pudimos consultar el estado de tu solicitud.' }, { status: 500 });
     }
 
@@ -66,6 +76,7 @@ export async function GET() {
 
     return NextResponse.json({
       subscriptionUrl: settings?.mercadopago_subscription_url || null,
+      annualSubscriptionUrl: settings?.mercadopago_annual_subscription_url || null,
       latestRequest,
       requests: requests || [],
       premiumActive,
@@ -97,14 +108,34 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Tu cuenta ya tiene Premium vigente.' }, { status: 409 });
     }
 
+    const formData = await request.formData();
+    const planPeriod = String(formData.get('planPeriod') || 'monthly');
+    if (planPeriod !== 'monthly' && planPeriod !== 'annual') {
+      return NextResponse.json({ error: 'Selecciona un plan mensual o anual.' }, { status: 400 });
+    }
+
+    const pricing = PRICING[planPeriod];
     const { data: settings, error: settingsError } = await admin
       .from('platform_settings')
-      .select('mercadopago_subscription_url')
+      .select('mercadopago_subscription_url,mercadopago_annual_subscription_url')
       .eq('id', 1)
       .maybeSingle();
 
-    if (settingsError || !settings?.mercadopago_subscription_url) {
-      return NextResponse.json({ error: 'El enlace de pago todavía no está configurado. Contacta a soporte.' }, { status: 503 });
+    if (settingsError) {
+      console.error('Manual payment settings lookup failed:', settingsError);
+      return NextResponse.json({ error: 'No pudimos consultar los enlaces de pago.' }, { status: 500 });
+    }
+
+    const selectedSubscriptionUrl = planPeriod === 'annual'
+      ? settings?.mercadopago_annual_subscription_url
+      : settings?.mercadopago_subscription_url;
+
+    if (!selectedSubscriptionUrl) {
+      return NextResponse.json({
+        error: planPeriod === 'annual'
+          ? 'El enlace del plan anual todavía no está configurado. Contacta a soporte.'
+          : 'El enlace del plan mensual todavía no está configurado. Contacta a soporte.',
+      }, { status: 503 });
     }
 
     const { data: pending, error: pendingError } = await admin
@@ -117,13 +148,12 @@ export async function POST(request: Request) {
     if (pendingError) return NextResponse.json({ error: 'No pudimos comprobar tus solicitudes anteriores.' }, { status: 500 });
     if (pending) return NextResponse.json({ error: 'Ya tienes un comprobante pendiente de revisión.' }, { status: 409 });
 
-    const formData = await request.formData();
     const proof = formData.get('proof');
     const paymentReference = String(formData.get('paymentReference') || '').trim().slice(0, 120);
     const customerNote = String(formData.get('customerNote') || '').trim().slice(0, 500);
 
     if (!(proof instanceof File)) {
-      return NextResponse.json({ error: 'Adjunta una captura del comprobante de pago.' }, { status: 400 });
+      return NextResponse.json({ error: 'Adjunta la captura del comprobante de pago.' }, { status: 400 });
     }
     const extension = EXTENSIONS[proof.type];
     if (!extension) {
@@ -154,7 +184,8 @@ export async function POST(request: Request) {
         id: requestId,
         business_id: context.business.id,
         owner_id: context.user.id,
-        amount_clp: 7990,
+        amount_clp: pricing.amount,
+        plan_period: planPeriod,
         currency_code: 'CLP',
         payment_method: 'mercadopago_subscription',
         proof_bucket: BUCKET,
@@ -162,7 +193,7 @@ export async function POST(request: Request) {
         payment_reference: paymentReference || null,
         customer_note: customerNote || null,
       })
-      .select('id,status,amount_clp,created_at')
+      .select('id,status,amount_clp,plan_period,created_at')
       .single();
 
     if (insertError || !created) {
