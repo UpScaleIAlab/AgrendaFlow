@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}::selection{background:#DCEBE6;color:#172B3A}
 .brand-mark{display:grid;width:42px;height:42px;place-items:center;border:1px solid #397D78;border-radius:14px;background:linear-gradient(145deg,#397D78,#172B3A);color:white;box-shadow:inset 0 1px 0 #ffffff24}.brand-mark-small{width:34px;height:34px;border-radius:11px}
 .nav-link{display:flex;align-items:center;gap:12px;border:1px solid transparent;border-radius:12px;padding:12px;color:#d0dcdf;font-size:13px;transition:.2s}.nav-link:hover{background:#ffffff12;color:white}.nav-link-active{border-color:#ffffff18;background:#397D7833;color:#fff}
-.eyebrow{font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#397D78}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#286B58}
 .panel{border:1px solid var(--line);border-radius:20px;background:var(--white);box-shadow:0 8px 30px #172b3a08}
 .field{width:100%;border:1px solid #dce5e1;border-radius:11px;background:#fff;padding:11px 13px;font-size:13px;color:#172B3A;outline:none}.field:focus{border-color:#397D78;box-shadow:0 0 0 3px #397D781c}
 .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;background:#172B3A;padding:11px 18px;color:#fff;font-size:12px;font-weight:600;transition:.2s}.btn-primary:hover{background:#27495b}
@@ -98,6 +98,9 @@
 .theme-dark .panel{color:#e8f0f2}
 .theme-dark input,.theme-dark select,.theme-dark textarea{background:#14232d;color:#e8f0f2;border-color:#344b57}
 
+
+/* Accessible eyebrow and animated headline colors in dark mode. */
+.theme-dark .eyebrow{color:#91D6C5!important}
 
 /* Accessible animated headline word: keep the same luminous brand green in dark mode. */
 .theme-dark .hero-motion-word,
