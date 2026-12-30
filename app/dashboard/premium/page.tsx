@@ -19,7 +19,7 @@ export default function PremiumPage() {
             Activar Premium
           </h1>
           <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[#718087]">
-            Amplía tu agenda cuando tu negocio lo necesite. Premium cuesta $7.990 CLP por 30 días e incluye servicios y profesionales sin límite, varias agendas independientes y página pública sin marca.
+            Amplía tu agenda cuando tu negocio lo necesite. Elige el plan mensual de $7.990 CLP o el anual promocional de $90.000 CLP. Incluye servicios y profesionales sin límite, varias agendas independientes y página pública sin marca.
           </p>
         </div>
         <PremiumUpgradeCard />
