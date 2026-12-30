@@ -50,6 +50,17 @@ create unique index if not exists manual_payment_requests_one_pending_per_busine
 alter table public.platform_settings enable row level security;
 alter table public.manual_payment_requests enable row level security;
 
+-- Allow each authenticated user to read only their own platform-admin membership.
+-- The full admin dataset still requires the server-only service role.
+alter table public.platform_admins enable row level security;
+grant select on public.platform_admins to authenticated;
+drop policy if exists platform_admins_read_own on public.platform_admins;
+create policy platform_admins_read_own
+  on public.platform_admins
+  for select
+  to authenticated
+  using (user_id = (select auth.uid()));
+
 revoke all on public.platform_settings from anon, authenticated;
 revoke all on public.manual_payment_requests from anon, authenticated;
 grant all on public.platform_settings to service_role;
