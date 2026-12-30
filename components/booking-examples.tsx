@@ -106,7 +106,7 @@ export function BookingExamples() {
 
   return (
     <div
-      className="mx-auto mt-8 max-w-[560px]"
+      className="booking-examples mx-auto mt-8 max-w-[560px]"
       onMouseEnter={() => setInteracting(true)}
       onMouseLeave={() => setInteracting(false)}
       onFocus={() => setInteracting(true)}
@@ -171,7 +171,7 @@ export function BookingExamples() {
           <button type="button" onClick={() => setPaused(value => !value)} aria-label={paused ? 'Reanudar ejemplos automáticos' : 'Pausar ejemplos automáticos'} aria-pressed={paused} className="grid h-11 w-11 place-items-center rounded-full border border-[#D7E5DF] text-[#294553] transition hover:bg-[#F5F7F4]">{paused ? <Play size={17}/> : <Pause size={17}/>}</button>
         </div>
       </div>
-      <p className="mt-2 text-center text-[10px] text-[#718087]">Desliza, usa las flechas o espera para recorrer los nueve rubros.</p>
+      <p className="mt-2 text-center text-[10px] text-[#718087]">Usa las flechas, los indicadores o pausa el recorrido para explorar los nueve rubros.</p>
     </div>
   );
 }
