@@ -856,3 +856,15 @@
 .theme-dark .booking-examples button:focus-visible{
   outline-color:#91D6C5!important;
 }
+
+
+/* Fine-tune muted and warning text tokens that are reused on pale surfaces. */
+:root:not(.theme-dark) [class*="text-[#8A9693]"]{
+  color:#596B70!important;
+}
+:root:not(.theme-dark) [class*="text-[#8B7042]"]{
+  color:#75531B!important;
+}
+:root:not(.theme-dark) [class*="text-[#946C2C]"]{
+  color:#79551B!important;
+}
