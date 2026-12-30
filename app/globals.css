@@ -397,3 +397,87 @@
 .theme-dark .danger-zone [class*="text-[#172B3A]"] {
   color: #e8f0f2 !important;
 }
+
+
+/* Premium plans: clear offer cards and a readable moving rainbow accent in navigation. */
+.premium-nav-link,
+.premium-nav-mobile{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  color:#172B3A!important;
+  border:1px solid rgba(116,133,194,.38)!important;
+  background:linear-gradient(110deg,#ffeaf0 0%,#fff0d8 22%,#e7f6e9 44%,#e4f1ff 66%,#f0e7ff 84%,#ffeaf0 100%)!important;
+  background-size:320% 320%!important;
+  animation:premium-rainbow-flow 8s ease-in-out infinite;
+  box-shadow:0 2px 12px rgba(108,118,180,.12),inset 0 1px 0 rgba(255,255,255,.85);
+}
+.nav-link.premium-nav-link{font-weight:700}
+.nav-link.premium-nav-link svg,
+.premium-nav-mobile svg{color:#604b86!important;filter:drop-shadow(0 1px 1px rgba(255,255,255,.55))}
+.nav-link.premium-nav-link:hover{color:#172B3A!important;filter:saturate(1.12);transform:translateX(2px)}
+.premium-nav-mobile{border-radius:12px!important;padding:8px 3px!important;font-weight:700!important;font-size:9px!important;gap:4px!important}
+@keyframes premium-rainbow-flow{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+
+.premium-plan-card{
+  display:block;
+  width:100%;
+  min-height:154px;
+  border:1px solid #DDE7E2;
+  border-radius:16px;
+  background:#fff;
+  padding:16px;
+  transition:border-color .2s,box-shadow .2s,transform .2s,background .2s;
+}
+.premium-plan-card:hover{border-color:#9bbfb4;transform:translateY(-1px)}
+.premium-plan-annual{background:linear-gradient(145deg,#fbfffc 0%,#f2f8f5 100%);border-color:#c5ddd3}
+.premium-plan-selected{border:2px solid #397D78;box-shadow:0 0 0 3px rgba(57,125,120,.12),0 8px 24px rgba(23,43,58,.07);padding:15px}
+.premium-discount-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  border:1px solid #c8e3d6;
+  border-radius:999px;
+  background:#e7f5ed;
+  padding:5px 9px;
+  color:#23694f;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.02em;
+  white-space:nowrap;
+}
+.premium-recommended-chip{
+  display:inline-flex;
+  align-items:center;
+  border-radius:999px;
+  background:#172B3A;
+  padding:5px 8px;
+  color:#fff;
+  font-size:9px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.premium-offer-panel{border-color:#d5e5dd}
+@media(prefers-reduced-motion:reduce){
+  .premium-nav-link,.premium-nav-mobile{animation:none;background-position:50% 50%!important}
+  .premium-plan-card{transition:none}
+}
+.theme-dark .premium-nav-link,
+.theme-dark .premium-nav-mobile{
+  background:linear-gradient(110deg,#4b3547 0%,#51402f 22%,#28483d 44%,#294357 66%,#40375d 84%,#4b3547 100%)!important;
+  color:#f5f1ff!important;
+  border-color:#8c82b7!important;
+}
+.theme-dark .nav-link.premium-nav-link svg,
+.theme-dark .premium-nav-mobile svg{color:#f6eaff!important}
+.theme-dark .premium-plan-card{background:#1b303b;border-color:#405965}
+.theme-dark .premium-plan-annual{background:linear-gradient(145deg,#243f3a,#283747)}
+.theme-dark .premium-plan-selected{border-color:#83cabb;box-shadow:0 0 0 3px rgba(131,202,187,.15)}
+.theme-dark .premium-plan-card [class*="text-[#172B3A]"]{color:#edf5f6!important}
+.theme-dark .premium-plan-card [class*="text-[#53666A]"]{color:#c5d6db!important}
+.theme-dark .premium-discount-chip{background:#23483e;border-color:#4d7c6d;color:#bff0d9}
+.theme-dark .premium-recommended-chip{background:#dcebe6;color:#172B3A}
+.theme-dark .premium-offer-panel{border-color:#405965}
