@@ -551,6 +551,12 @@
   min-height:44px;
   font-size:13px;
 }
+.theme-choice{
+  min-width:44px;
+  min-height:44px;
+  padding:9px 10px;
+  font-size:12px;
+}
 .field{
   min-height:44px;
   font-size:14px;
