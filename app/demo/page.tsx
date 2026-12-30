@@ -190,7 +190,7 @@ export default function DemoPage() {
     setAppointments(items => items.filter(item => item.id !== id));
 
   return (
-    <main className="min-h-screen bg-[#F5F7F4] px-5 py-8 md:py-12">
+    <main className="demo-page min-h-screen bg-[#F5F7F4] px-5 py-8 md:py-12">
       <div className="mx-auto max-w-[1050px]">
         <Link href="/" className="mb-8 inline-flex items-center gap-2 text-xs font-semibold text-[#397D78]">
           <ArrowLeft size={14}/> Volver al inicio
