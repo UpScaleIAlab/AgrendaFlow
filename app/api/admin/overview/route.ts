@@ -18,7 +18,7 @@ export async function GET() {
         .order('created_at', { ascending: false }),
       admin
         .from('manual_payment_requests')
-        .select('id,business_id,owner_id,amount_clp,currency_code,status,proof_bucket,proof_path,payment_reference,customer_note,admin_note,created_at,reviewed_at,approved_period_start,approved_period_end,businesses(name,slug,owner_id,subscription_status)')
+        .select('id,business_id,owner_id,amount_clp,plan_period,currency_code,status,proof_bucket,proof_path,payment_reference,customer_note,admin_note,created_at,reviewed_at,approved_period_start,approved_period_end,businesses(name,slug,owner_id,subscription_status)')
         .order('created_at', { ascending: false })
         .limit(100),
       admin
@@ -33,7 +33,7 @@ export async function GET() {
         .limit(50),
       admin
         .from('platform_settings')
-        .select('mercadopago_subscription_url,updated_at,updated_by')
+        .select('mercadopago_subscription_url,mercadopago_annual_subscription_url,updated_at,updated_by')
         .eq('id', 1)
         .maybeSingle(),
     ]);
@@ -100,7 +100,7 @@ export async function GET() {
       requests: paymentRequests,
       referrals,
       audit: auditResult.data || [],
-      settings: settingsResult.data || { mercadopago_subscription_url: null },
+      settings: settingsResult.data || { mercadopago_subscription_url: null, mercadopago_annual_subscription_url: null },
     });
   } catch (error) {
     console.error('Admin overview failed:', error);
