@@ -106,7 +106,8 @@ export default function DashboardSettingsPage() {
           </div>
         ) : (
           <>
-            <section className="panel p-5 sm:p-7">
+            {false && (
+              <section className="panel p-5 sm:p-7">
               <div className="flex items-start gap-3">
                 <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#DCEBE6] text-[#397D78]">
                   <BellRing size={20}/>
@@ -198,6 +199,7 @@ export default function DashboardSettingsPage() {
                 </button>
               </form>
             </section>
+            )}
 
             <section className="mt-5 rounded-2xl border border-[#ead5d0] bg-white p-5 sm:p-7">
               <div className="flex items-start gap-3">

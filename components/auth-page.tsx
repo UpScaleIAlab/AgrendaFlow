@@ -232,7 +232,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             </p>
 
             <p className="mt-5 text-center text-[10px] leading-5 text-[#9aa4a3]">
-              Tu cuenta comienza en Free, sin tarjeta ni período de prueba. Premium cuesta $7.990 CLP al mes y se activa después de confirmar el pago. Puedes cancelar futuras renovaciones.
+              Tu cuenta comienza en Free, sin tarjeta ni período de prueba. Premium cuesta $7.990 por 30 días o $90.000 por 12 meses. Envías el comprobante y activamos el período manualmente. No hay renovación ni cobros automáticos.
             </p>
           </div>
         </div>
