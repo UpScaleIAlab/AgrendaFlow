@@ -23,7 +23,7 @@ self.addEventListener('push', event => {
     dir: 'ltr',
     timestamp: Number.isFinite(data.timestamp) ? data.timestamp : Date.now(),
     vibrate: [120, 60, 120],
-    actions: [{ action: 'view-booking', title: 'Revisar reserva' }],
+    actions: [{ action: 'open-agenda', title: 'Abrir agenda' }],
     data: { url: typeof data.url === 'string' ? data.url : '/dashboard' },
   };
   event.waitUntil(self.registration.showNotification(title, options));
