@@ -74,7 +74,7 @@ export function AdminPanel() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No pudimos guardar el enlace.');
-      setNotice('Enlaces de suscripción guardados. Ya están disponibles para los negocios Free.');
+      setNotice('Enlaces de pago guardados. Ya están disponibles para los negocios Free.');
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos guardar la configuración.');
@@ -208,8 +208,8 @@ export function AdminPanel() {
             {tab === 'overview' && (
               <div className="grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
                 <section className="panel p-5 sm:p-6">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[#172B3A]"><Wallet size={17}/> Enlaces de suscripción de Mercado Pago</div>
-                  <p className="mt-2 text-[11px] leading-5 text-[#718087]">Crea un link de pago independiente en Mercado Pago para cada modalidad y pega aquí ambos enlaces.</p>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#172B3A]"><Wallet size={17}/> Enlaces de pago de Mercado Pago</div>
+                  <p className="mt-2 text-[11px] leading-5 text-[#718087]">Crea un link de pago único por monto y modalidad en Mercado Pago. Pega aquí ambos enlaces; no uses suscripciones recurrentes.</p>
                   <div className="mt-4 rounded-xl border border-[#DDE7E2] p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-[12px] font-semibold text-[#172B3A]">Plan mensual</div>
@@ -223,9 +223,9 @@ export function AdminPanel() {
                   <div className="mt-3 rounded-xl border-2 border-[#BBD9CE] bg-[#F5FAF7] p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-[12px] font-semibold text-[#172B3A]">Plan anual <span className="ml-1 rounded-full bg-[#DCEBE6] px-2 py-1 text-[9px] text-[#24514E]">Recomendado</span></div>
-                      <span className="rounded-full bg-[#E8F4EE] px-2.5 py-1.5 text-[11px] font-bold text-[#286B58]">6,2% OFF</span>
+                      <span className="rounded-full bg-[#E8F4EE] px-2.5 py-1.5 text-[11px] font-bold text-[#286B58]">6,1% OFF</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-[#718087]"><span className="line-through">$95.990</span> <strong className="text-[#172B3A]">$90.000 CLP / año</strong> · $7.500 al mes equivalente</p>
+                    <p className="mt-1 text-[11px] text-[#718087]"><span className="line-through">$95.880</span> <strong className="text-[#172B3A]">$90.000 CLP / año</strong> · $7.500 al mes equivalente</p>
                     <label className="mt-3 block text-[10px] font-semibold text-[#6d7b7d]">Enlace del plan anual
                       <input className="field mt-1.5" value={annualSubscriptionUrl} onChange={event => setAnnualSubscriptionUrl(event.target.value)} placeholder="Pega aquí el link anual de Mercado Pago"/>
                     </label>
@@ -233,7 +233,7 @@ export function AdminPanel() {
                   </div>
                   <button type="button" onClick={() => void saveSettings()} disabled={savingSettings} className="btn-primary mt-4 disabled:opacity-50">{savingSettings?<LoaderCircle size={14} className="animate-spin"/>:<Check size={14}/>} Guardar enlaces</button>
                   <div className="mt-4 rounded-xl bg-[#F7F9F7] p-4 text-[12px] leading-6 text-[#55676E]">
-                    <strong>Cómo obtener los enlaces:</strong> en Mercado Pago abre «Links de pago» → «Crear link». Crea uno por $7.990 y otro por $90.000. Copia cada enlace y pégalo en el campo correspondiente.
+                    <strong>Cómo obtener los enlaces:</strong> en Mercado Pago abre «Links de pago» → «Crear link». Crea un pago único por $7.990 y otro por $90.000. No actives cobros recurrentes. Copia cada enlace y pégalo en el campo correspondiente.
                     <br/><strong>Activación:</strong> el negocio adjunta su comprobante. Al aprobarlo, el sistema concede 30 días para el plan mensual o 12 meses para el anual. La renovación de acceso sigue siendo manual.
                   </div>
                 </section>
