@@ -9,6 +9,13 @@ export const runtime = 'nodejs';
 const BUCKET = 'manual-payment-proofs';
 const MAX_FILE_SIZE = 4 * 1024 * 1024;
 const MAX_REQUEST_SIZE = 4.4 * 1024 * 1024;
+
+function matchesImageSignature(bytes: Buffer, mime: string) {
+  if (mime === 'image/jpeg') return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mime === 'image/png') return bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]));
+  if (mime === 'image/webp') return bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+  return false;
+}
 const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -204,6 +211,10 @@ export async function POST(request: Request) {
     const requestId = randomUUID();
     uploadedPath = `${context.business.id}/${requestId}.${extension}`;
     const bytes = Buffer.from(await proof.arrayBuffer());
+    if (!matchesImageSignature(bytes, proof.type)) {
+      uploadedPath = null;
+      return NextResponse.json({ error: 'El archivo no coincide con el formato de imagen declarado.' }, { status: 400 });
+    }
     const { error: uploadError } = await admin.storage.from(BUCKET).upload(uploadedPath, bytes, {
       contentType: proof.type,
       cacheControl: '3600',
