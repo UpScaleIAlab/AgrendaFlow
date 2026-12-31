@@ -17,14 +17,14 @@ const benefits=[
 const faqs=[
  {q:'¿Qué incluye el plan Free?',a:'Comienzas con Free desde el primer día: hasta 50 reservas nuevas al mes, 3 servicios activos y 1 profesional. Amplía a Premium cuando necesites más capacidad.'},
  {q:'¿Cuándo necesito Premium?',a:'Cuando necesites más de 3 servicios, más de 1 profesional o superar 50 reservas nuevas al mes, puedes contratar Premium por $7.990 CLP al mes. Conservas tus datos al cambiar de plan.'},
- {q:'¿Cuándo se cobra Premium?',a:'Solo cuando decides contratar Premium y autorizas la suscripción en Mercado Pago. Desde entonces, el cobro de $7.990 CLP se renueva automáticamente cada mes hasta que canceles la suscripción.'},
+  {q:'¿Cómo se activa Premium?',a:'Elige el plan, paga mediante el enlace de Mercado Pago y vuelve a tu cuenta para adjuntar una captura del comprobante. Nuestro equipo revisa el pago y activa Premium manualmente: 30 días para el plan mensual o 12 meses para el anual. No hay cobros ni renovaciones automáticas.'},
  {q:'¿Mis clientes necesitan instalar una aplicación?',a:'No. Puedes compartir el enlace público de reservas para que lo abran desde el navegador de su teléfono o computador.'},
- {q:'¿Cómo me entero de las nuevas solicitudes?',a:'Cada solicitud queda registrada en tu agenda con el nombre, teléfono, servicio, fecha y hora. Desde tu panel puedes revisar los datos y gestionar la confirmación. La notificación automática al WhatsApp del negocio todavía requiere completar la conexión con WhatsApp Business.'},
+  {q:'¿Cómo me entero de las nuevas solicitudes?',a:'Cada solicitud queda registrada en tu agenda con el nombre, teléfono, servicio, fecha y hora. También puedes activar avisos push en dispositivos compatibles. La integración de WhatsApp Business todavía no está habilitada.'},
  {q:'¿Y si necesito ayuda para configurarlo?',a:'Puedes escribirnos por WhatsApp. La configuración online la realizas tú, con orientación si la necesitas; la implementación presencial se coordina aparte.'}
 ];
 export default function Home(){
  return <main className="min-h-screen overflow-hidden bg-[#F5F7F4]">
- <nav className="mx-auto flex max-w-[1200px] flex-col gap-3 px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-6 sm:py-5"><Link href="/"><BrandLogo responsive className="h-auto w-[145px] sm:w-[205px] lg:w-[245px]" /></Link><div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:gap-3"><ThemeSwitcher/><Link href="/login" className="inline-flex whitespace-nowrap rounded-full px-2 py-2 text-[11px] font-semibold text-[#294553] sm:px-3 sm:text-[12px]">Iniciar sesión</Link><Link href="/registro" className="btn-primary whitespace-nowrap px-3 py-2.5 text-[10px] sm:px-4 sm:text-[12px]">Probar gratis <ArrowUpRight size={14}/></Link></div></nav>
+ <nav className="mx-auto flex max-w-[1200px] flex-col gap-3 px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-6 sm:py-5"><Link href="/"><BrandLogo responsive className="h-auto w-[145px] sm:w-[205px] lg:w-[245px]" /></Link><div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:gap-3"><ThemeSwitcher/><Link href="/login" className="inline-flex whitespace-nowrap rounded-full px-2 py-2 text-[11px] font-semibold text-[#294553] sm:px-3 sm:text-[12px]">Iniciar sesión</Link><Link href="/registro" className="btn-primary whitespace-nowrap px-3 py-2.5 text-[10px] sm:px-4 sm:text-[12px]">Crear cuenta gratis <ArrowUpRight size={14}/></Link></div></nav>
  <section className="hero-glow mx-auto grid max-w-[1200px] items-start gap-9 px-4 pb-12 pt-8 sm:gap-12 sm:px-6 sm:pb-16 sm:pt-10 lg:grid-cols-[1fr_.9fr] lg:gap-16 lg:pb-24 lg:pt-14"><span aria-hidden="true" className="shooting-star star-one"/><span aria-hidden="true" className="shooting-star star-two"/><span aria-hidden="true" className="shooting-star star-three"/><span aria-hidden="true" className="shooting-star star-four"/><div className="hero-copy relative z-10"><div className="eyebrow mb-5 flex items-center gap-2"><span className="h-px w-7 bg-[#397D78]"/> Agenda online para emprendedores y profesionales</div><h1 className="max-w-[660px] text-[clamp(2rem,7.6vw,2.6rem)] font-semibold leading-[1.06] tracking-[-.06em] text-[#172B3A] sm:text-[58px] md:text-[68px]">¿Todavía coordinas cada reserva mensaje por mensaje?<br/><span className="text-[#397D78]">Haz que tus clientes soliciten una hora desde un solo enlace.</span></h1><p className="mt-6 max-w-[510px] text-[15px] leading-7 text-[#718087]">Comparte tu agenda online: tus clientes eligen el servicio, la fecha y la hora; cada solicitud queda organizada en tu panel para que puedas revisarla y gestionarla. Menos conversaciones repetidas. Más tiempo para atender y hacer crecer tu negocio.</p><div className="mt-5">
  <div className="mb-2.5 text-[11px] font-semibold text-[#294553]">Elige el tipo de negocio que mejor te representa:</div>
  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -117,7 +117,7 @@ export default function Home(){
   <div className="mx-auto max-w-3xl text-center">
    <div className="text-[10px] font-bold uppercase tracking-[.18em] text-[#A9D1C7]">Empieza gratis. Crece cuando lo necesites.</div>
    <h2 className="mt-3 text-[31px] font-semibold tracking-[-.04em] sm:text-[38px]">Una agenda útil para empezar. Más capacidad para crecer.</h2>
-   <p className="mt-3 text-[13px] leading-6 text-white/65">Todas las cuentas comienzan en Free. Pasa a Premium por $7.990 CLP al mes cuando necesites más capacidad, sin perder tus datos ni tus reservas.</p>
+   <p className="mt-3 text-[13px] leading-6 text-white/65">Todas las cuentas comienzan en Free. Cuando necesites más servicios, profesionales o reservas, amplía tu capacidad sin perder tu agenda ni los datos de tus clientes.</p>
   </div>
   <div className="mt-9 grid gap-4 lg:grid-cols-2">
    <article className="rounded-2xl border border-white/15 bg-white/[.06] p-5 sm:p-7">
@@ -137,8 +137,8 @@ export default function Home(){
    <article className="rounded-2xl border border-[#A9D1C7]/60 bg-[#DCEBE6] p-5 text-[#172B3A] sm:p-7">
     <div className="text-[10px] font-bold uppercase tracking-[.16em] text-[#397D78]">Para negocios que crecen</div>
     <h3 className="mt-2 text-[23px] font-semibold">Premium</h3>
-    <div className="mt-2 text-[32px] font-semibold">$7.990 <span className="text-[12px] font-medium text-[#718087]">CLP / mes</span></div>
-    <p className="mt-2 text-[12px] leading-6 text-[#53666B]">Más capacidad para administrar un equipo y mostrar tu negocio con su propia identidad.</p>
+    <div className="mt-2 text-[32px] font-semibold">$7.990 <span className="text-[12px] font-medium text-[#718087]">CLP / 30 días</span></div>
+    <p className="mt-2 text-[12px] leading-6 text-[#53666B]">Más capacidad para administrar tu equipo y mostrar tu negocio con su propia identidad. También puedes pagar $90.000 por 12 meses y ahorrar $5.880 frente a doce pagos mensuales.</p>
     <ul className="mt-5 space-y-3 text-[12px] text-[#294553]">
      <li className="flex gap-2"><Check size={15} className="shrink-0 text-[#397D78]"/> Reservas y servicios sin límite</li>
      <li className="flex gap-2"><Check size={15} className="shrink-0 text-[#397D78]"/> Varios profesionales con agendas independientes</li>
@@ -146,10 +146,10 @@ export default function Home(){
      <li className="flex gap-2"><Check size={15} className="shrink-0 text-[#397D78]"/> Página pública sin la marca FM Digital Growth</li>
      <li className="flex gap-2"><Check size={15} className="shrink-0 text-[#397D78]"/> Todas las funciones del plan Free</li>
     </ul>
-    <Link href="/registro" className="btn-primary mt-7 w-full justify-center">Elegir Premium <ArrowUpRight size={15}/></Link>
+    <Link href="/registro" className="btn-primary mt-7 w-full justify-center">Crear cuenta Free y ampliar después <ArrowUpRight size={15}/></Link>
    </article>
   </div>
-  <p className="mx-auto mt-6 max-w-3xl text-center text-[11px] leading-5 text-white/60">No se cobra al crear tu cuenta. Premium se activa cuando eliges contratarlo y Mercado Pago confirma el pago. Desde entonces, la mensualidad de $7.990 CLP se renueva automáticamente hasta que canceles la suscripción.</p>
+  <p className="mx-auto mt-6 max-w-3xl text-center text-[11px] leading-5 text-white/60">Tu cuenta Free no tiene costo. Para ampliar a Premium, paga con el enlace de Mercado Pago y adjunta el comprobante desde tu panel. Verificamos el pago y activamos manualmente 30 días por $7.990 o 12 meses por $90.000. No hay cobros automáticos; al terminar el período, decides si vuelves a pagar.</p>
  </section>
  <section id="preguntas" className="mx-auto max-w-[900px] px-5 py-16 sm:px-6"><div className="text-center"><div className="eyebrow">Preguntas frecuentes</div><h2 className="mt-3 text-[31px] font-semibold tracking-[-.05em]">Antes de comenzar, aclaremos tus dudas.</h2></div><div className="mt-8 space-y-3">{faqs.map(({q,a})=><details key={q} className="faq-item rounded-2xl border border-[#DDE7E2] bg-white px-5 py-4"><summary className="cursor-pointer list-none pr-5 text-[13px] font-semibold">{q}</summary><p className="mt-3 text-[12px] leading-6 text-[#718087]">{a}</p></details>)}</div></section>
  <footer className="border-t border-[#E2E9E5] bg-white px-6 py-7 text-center text-[10px] text-[#718087]">© 2026 FM Digital · FM Digital Growth · Agenda online simple para tu negocio<div className="mt-3 flex flex-wrap items-center justify-center gap-4"><a href={buildWhatsAppContactHref('Hola, tengo una consulta sobre FM Digital Growth.')} target="_blank" rel="noreferrer" aria-label={'WhatsApp ' + WHATSAPP_CONTACT_DISPLAY} className="inline-flex items-center gap-1.5 font-semibold text-[#397D78]"><MessageCircle size={13}/> WhatsApp · {WHATSAPP_CONTACT_DISPLAY}</a><a href={CALL_CONTACT_HREF} className="inline-flex items-center gap-1.5 font-semibold text-[#172B3A]"><Phone size={13}/> Llamar · {CALL_CONTACT_DISPLAY}</a></div></footer><WhatsAppHelp hideOnMobile/></main>
