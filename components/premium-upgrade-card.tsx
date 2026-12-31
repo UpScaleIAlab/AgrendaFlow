@@ -78,6 +78,7 @@ export function PremiumUpgradeCard() {
       return;
     }
     window.open(selectedUrl, '_blank', 'noopener,noreferrer');
+    void import('@/lib/analytics').then(({ trackFmdgEvent }) => trackFmdgEvent('premium_payment_link_opened', { plan_period: selectedPlan }));
   };
 
   const submitProof = async () => {
@@ -102,6 +103,7 @@ export function PremiumUpgradeCard() {
       setCustomerNote('');
       if (inputRef.current) inputRef.current.value = '';
       setSuccess('Comprobante enviado. Revisaremos el pago y activaremos el plan seleccionado cuando quede validado.');
+      void import('@/lib/analytics').then(({ trackFmdgEvent }) => trackFmdgEvent('premium_proof_submitted', { plan_period: selectedPlan }));
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos enviar el comprobante.');
@@ -242,7 +244,7 @@ export function PremiumUpgradeCard() {
             {sending ? 'Enviando comprobante...' : 'Enviar comprobante para revisión'}
           </button>
           <p className="mt-2 text-[12px] leading-5 text-[#596B70]">
-            Formatos permitidos: JPG, PNG o WEBP. Máximo 5 MB. La imagen solo será visible para administración.
+            Formatos permitidos: JPG, PNG o WEBP. Máximo 4 MB. La imagen solo será visible para administración.
           </p>
         </>
       )}
