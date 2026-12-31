@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
+import { verifyTurnstile } from '@/lib/turnstile/server';
 
 export const runtime = 'nodejs';
 
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
   const fullName = typeof body.fullName === 'string' ? body.fullName.trim().replace(/\s+/g, ' ') : '';
   const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
   const rut = typeof body.rut === 'string' ? body.rut.trim() : null;
+  const captchaToken = typeof body.captchaToken === 'string' ? body.captchaToken : null;
   const notes = typeof body.notes === 'string' ? body.notes.trim() : null;
 
   if (!SLUG.test(slug) || !UUID.test(serviceId) || !UUID.test(professionalId)
@@ -74,6 +76,11 @@ export async function POST(request: Request) {
       || (rut !== null && rut.length > 16)
       || (notes !== null && notes.length > 500)) {
     return NextResponse.json({ error: 'Revisa los datos ingresados e inténtalo nuevamente.' }, { status: 400 });
+  }
+
+  const captcha = await verifyTurnstile(captchaToken, request);
+  if (!captcha.valid) {
+    return NextResponse.json({ error: captcha.reason === 'not_configured' ? 'La verificación antispam todavía no está configurada.' : 'Completa nuevamente la verificación de seguridad.' }, { status: captcha.reason === 'not_configured' ? 503 : 400 });
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
