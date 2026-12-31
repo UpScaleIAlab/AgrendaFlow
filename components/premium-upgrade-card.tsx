@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { TurnstileChallenge } from '@/components/turnstile-challenge';
 import {
   AlertCircle, CheckCircle2, Clock3, CreditCard, ExternalLink,
   FileImage, LoaderCircle, UploadCloud,
@@ -44,6 +45,9 @@ export function PremiumUpgradeCard() {
   const [paymentReference, setPaymentReference] = useState('');
   const [customerNote, setCustomerNote] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const captchaEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
@@ -78,11 +82,16 @@ export function PremiumUpgradeCard() {
       return;
     }
     window.open(selectedUrl, '_blank', 'noopener,noreferrer');
+    void import('@/lib/analytics').then(({ trackFmdgEvent }) => trackFmdgEvent('premium_payment_link_opened', { plan_period: selectedPlan }));
   };
 
   const submitProof = async () => {
     if (!file) {
       setError('Adjunta la captura del comprobante de Mercado Pago.');
+      return;
+    }
+    if (captchaEnabled && !captchaToken) {
+      setError('Completa la verificación de seguridad para enviar el comprobante.');
       return;
     }
     setSending(true);
@@ -94,6 +103,7 @@ export function PremiumUpgradeCard() {
       body.set('planPeriod', selectedPlan);
       body.set('paymentReference', paymentReference);
       body.set('customerNote', customerNote);
+      if (captchaToken) body.set('captchaToken', captchaToken);
       const response = await fetch('/api/billing/manual-payment', { method: 'POST', body });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'No pudimos enviar el comprobante.');
@@ -102,11 +112,16 @@ export function PremiumUpgradeCard() {
       setCustomerNote('');
       if (inputRef.current) inputRef.current.value = '';
       setSuccess('Comprobante enviado. Revisaremos el pago y activaremos el plan seleccionado cuando quede validado.');
+      setCaptchaToken(null);
+      setCaptchaResetKey(value => value + 1);
+      void import('@/lib/analytics').then(({ trackFmdgEvent }) => trackFmdgEvent('premium_proof_submitted', { plan_period: selectedPlan }));
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos enviar el comprobante.');
     } finally {
       setSending(false);
+      setCaptchaToken(null);
+      setCaptchaResetKey(value => value + 1);
     }
   };
 
@@ -236,13 +251,14 @@ export function PremiumUpgradeCard() {
                 className="min-h-11 rounded-lg px-3 text-[12px] font-semibold text-[#9c5147] underline underline-offset-2">Quitar</button>
             </div>
           )}
+          {captchaEnabled && <div className="mt-3"><TurnstileChallenge onToken={setCaptchaToken} resetKey={captchaResetKey}/></div>}
           <button type="button" onClick={() => void submitProof()} disabled={!file || sending}
             className="btn-primary mt-3 w-full justify-center disabled:cursor-not-allowed disabled:opacity-50">
             {sending ? <LoaderCircle size={14} className="animate-spin"/> : <UploadCloud size={14}/>}
             {sending ? 'Enviando comprobante...' : 'Enviar comprobante para revisión'}
           </button>
           <p className="mt-2 text-[12px] leading-5 text-[#596B70]">
-            Formatos permitidos: JPG, PNG o WEBP. Máximo 5 MB. La imagen solo será visible para administración.
+            Formatos permitidos: JPG, PNG o WEBP. Máximo 4 MB. La imagen solo será visible para administración.
           </p>
         </>
       )}

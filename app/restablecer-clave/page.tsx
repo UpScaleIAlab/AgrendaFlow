@@ -174,8 +174,8 @@ export default function ResetPasswordPage() {
     event.preventDefault();
     setError('');
 
-    if (password.length < 8) {
-      setError('La contraseña debe tener al menos 8 caracteres.');
+    if (password.length < 12) {
+      setError('La contraseña debe tener al menos 12 caracteres.');
       return;
     }
     if (password !== confirmPassword) {
@@ -237,15 +237,15 @@ export default function ResetPasswordPage() {
             <div className="brand-mark mx-auto mb-5"><KeyRound size={20}/></div>
             <p className="eyebrow">Nueva contraseña</p>
             <h1 className="mt-2 text-2xl font-semibold text-[#172B3A]">Crea una contraseña nueva</h1>
-            <p className="mt-3 text-sm leading-6 text-[#718087]">Utiliza al menos 8 caracteres. Después podrás iniciar sesión con tu nueva contraseña.</p>
+            <p className="mt-3 text-sm leading-6 text-[#718087]">Utiliza al menos 12 caracteres. Después podrás iniciar sesión con tu nueva contraseña.</p>
             <form onSubmit={submit} className="mt-7 space-y-4">
               <label className="block text-[11px] font-semibold text-[#294553]">
                 Nueva contraseña
-                <input required minLength={8} type="password" autoComplete="new-password" className="field mt-1.5" value={password} onChange={event => setPassword(event.target.value)}/>
+                <input required minLength={12} type="password" autoComplete="new-password" className="field mt-1.5" value={password} onChange={event => setPassword(event.target.value)}/>
               </label>
               <label className="block text-[11px] font-semibold text-[#294553]">
                 Repite la contraseña
-                <input required minLength={8} type="password" autoComplete="new-password" className="field mt-1.5" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)}/>
+                <input required minLength={12} type="password" autoComplete="new-password" className="field mt-1.5" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)}/>
               </label>
               {error && <p role="alert" className="rounded-xl bg-[#f8eae7] p-3 text-[11px] text-[#9c5147]">{error}</p>}
               <button disabled={busy} className="btn-primary w-full py-3.5 disabled:opacity-60">

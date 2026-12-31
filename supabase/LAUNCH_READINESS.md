@@ -1,161 +1,138 @@
-# FM Digital Growth — checklist de salida a mercado
+# FM Digital Growth — salida a piloto Chile
 
-Este documento registra lo que ya está preparado en la rama y los pasos externos que todavía requieren acceso manual a Supabase, Vercel, Mercado Pago y Meta.
+**Corte de revisión:** 31-12-2026  
+**Proyecto:** AgendaFlow / `gigkxcytzwtueuixpzeo`  
+**Entorno principal:** `https://www.fmdigitalgrowth.cl`  
+**Modelo comercial vigente:** Free permanente + Premium por link de pago único y activación administrativa manual.
 
-## Cambios de esta entrega
+> Este runbook reemplaza las instrucciones históricas de checkout recurrente y WhatsApp API. Esas integraciones no forman parte del alcance comercial de este piloto.
 
-- El checkout de Mercado Pago crea una suscripción `pending` mediante `POST /preapproval`, con monto CLP 7.990, frecuencia mensual, correo del cliente y `external_reference` igual al ID del negocio.
-- El backend guarda el ID de la suscripción y evita crear varios checkouts pendientes para el mismo negocio.
-- El webhook no habilita una cuenta solamente porque Mercado Pago haya autorizado un medio de pago. Debe consultar el pago y verificar `status = approved`.
-- La migración 0028 incorpora protección contra webhooks repetidos, preferencias de WhatsApp y estado de entrega de notificaciones.
-- La migración 0029 agrega un proceso reanudable de eliminación de cuenta con checkpoints; la eliminación se detiene si no puede verificarse la cancelación de Mercado Pago.
-- Las funciones de avisos de prueba son heredadas y no deben activarse con el modelo Free-first.
-- El flujo de eliminación exige contraseña y confirmación escrita, intenta cancelar la suscripción vinculada, elimina archivos de Storage y luego elimina el usuario de Supabase Auth.
-- La página de configuración permite guardar el número destino y el consentimiento para los avisos de nuevas reservas por WhatsApp.
-- La reserva pública intenta iniciar el aviso de WhatsApp después de guardar la cita. Un fallo del proveedor nunca revierte ni bloquea la reserva.
+## 1. Modelo comercial y flujo de cobro
 
-## 1. Supabase
+- Todas las cuentas nuevas comienzan en Free.
+- Free: 1 profesional, hasta 3 servicios activos y hasta 50 nuevas reservas mensuales.
+- Premium mensual: CLP $7.990 por 30 días.
+- Premium anual: CLP $90.000 por 12 meses.
+- El cliente realiza un pago único mediante el link correspondiente de Mercado Pago.
+- Luego vuelve al panel y adjunta una captura del comprobante.
+- Administración verifica el pago y aprueba o rechaza la solicitud.
+- La aprobación administrativa concede 30 días o 12 meses, según el período solicitado.
+- No existen cobros ni renovaciones automáticas en el modelo vigente.
 
-**No ejecutes en bloque las migraciones históricas 0001–0032.** La auditoría del 26-12-2026 confirmó que ninguna de esas versiones figura en el historial de migraciones de Supabase, aunque gran parte de sus tablas, políticas y funciones sí existe en la base actual. No se debe interpretar la ausencia de registro como ausencia total de cambios, ni marcar versiones antiguas como aplicadas por suposición.
+**Antes de promover Premium:** comprobar dentro del panel de Mercado Pago que ambos links son de pago único, no links de suscripción recurrente. Confirmar también que el importe, el titular y la moneda coinciden con la oferta mostrada.
 
-Problemas del historial Git:
-- No hay archivos de migración 0019, 0020 ni 0021.
-- Hay dos archivos diferentes con prefijo 0009.
-- La migración 0026 se restauró a su versión original en la rama de trabajo; el cambio Free-first quedó en una migración incremental nueva.
+El código acepta comprobantes de hasta 4 MiB por el límite de tamaño del cuerpo de Vercel Functions. El bucket `manual-payment-proofs` permanece privado y mantiene un límite máximo de 5 MiB a nivel de Storage.
 
-Migraciones correctivas que sí aparecen registradas actualmente en Supabase:
-```
-supabase/migrations/20261226141337_free_first_entitlements_referrals_fix.sql
-supabase/migrations/20261226141839_restrict_public_availability_helper.sql
-supabase/migrations/20261226145337_advanced_security_hardening.sql
-supabase/migrations/20261226150456_secure_future_object_privileges.sql
-supabase/migrations/20261226150832_secure_future_service_role_table_privileges.sql
-```
+## 2. Estado actual verificado
 
-Antes de ejecutar cualquier otra migración histórica, primero debe generarse una línea base a partir del esquema real y conciliar los huecos/duplicidades. No uses `migration repair` para inventar historial.
+| Componente | Estado | Acción pendiente |
+|---|---|---|
+| Landing, registro y login | Implementados | QA en móvil/escritorio |
+| Free/Premium | Implementados | Probar límites y cambios de período |
+| Links de pago mensual/anual | Configurados en `platform_settings` | Verificar que sean pagos únicos reales |
+| Comprobante y aprobación manual | Implementados | Ejecutar ciclo completo con cuenta QA |
+| Web Push | Variables VAPID en Preview y Production | Probar por dispositivo |
+| WhatsApp Business API | Desactivada | No ofrecerla ni configurarla todavía |
+| Suscripción automática Mercado Pago | Fuera del alcance | No utilizar el endpoint/webhook automático para ventas del piloto |
+| Resend SMTP de Supabase Auth | Pendiente de validación | Seguir `RESEND_SUPABASE_SMTP_SETUP.md` |
+| Google Analytics 4 | Código preparado, falta Measurement ID | Crear propiedad y agregar variable |
+| Meta Pixel | Código preparado, falta Pixel ID | Crear Pixel y agregar variable |
+| Consentimiento analítica/marketing | Implementado en Preview | Probar aceptación, rechazo y revocación |
+| Turnstile | Código preparado y validación server-side | Configurar widget, secreto y Auth CAPTCHA |
+| Sentry | Captura básica preparada | Crear proyecto e ingresar DSN |
+| Privacidad y términos | Borradores creados con placeholders | Completar identidad legal y revisión jurídica |
+| Migraciones | Historial no conciliado | Seguir runbook; no ejecutar SQL histórico |
 
-### Verificación de seguridad
+## 3. Configuración externa requerida
 
-- `supabase/SECURITY_HARDENING_VERIFY.sql`: comprobación estructural de RLS, ACL, funciones, extensiones, bucket y privilegios predeterminados; es de solo lectura.
-- La migración 036 elimina grants predeterminados de navegador/PUBLIC sobre tablas, secuencias y funciones futuras en `public`.
-- La migración 037 también elimina los grants destructivos predeterminados de `service_role` para tablas futuras; cualquier tabla que el backend requiera debe tener permisos explícitos.
-- La Preview de Vercel compiló y se verificaron CSP nonce y headers; producción no se ha actualizado. Los endpoints `/` y `/login` responden 200; `/api/account/delete` rechaza GET con 405.
-- Vercel WAF limita `POST /api/account/delete` a 5 solicitudes por IP cada 10 minutos. Activar OWASP Core Ruleset en modo bloqueo requiere habilitar una opción de facturación; la petición recibió 402 y no se cambió el plan.
-- `supabase/SECURITY_RLS_TEST.sql`: prueba bidireccional de aislamiento entre dos negocios; crea solo tablas temporales y termina con `ROLLBACK`.
-- La activación de pagos y la entrega de créditos siguen reservadas a `service_role`. No llames esas funciones desde el navegador.
-- Los RPC públicos de consulta y creación de reservas permanecen disponibles intencionalmente. Los helpers internos no deben exponerse como RPC.
-- Las tablas de pagos, tareas de eliminación, avisos heredados y administración mantienen RLS sin políticas de navegador y sin grants para `anon`/`authenticated`; es deny-by-default intencional.
+### 3.1 Resend para correo de autenticación
+Supabase Auth envía los mensajes de confirmación y recuperación. El proveedor SMTP personalizado se configura en Supabase Dashboard, no agregando solamente `RESEND_API_KEY` a Vercel.
 
-La auditoría estructural y las pruebas de aislamiento ya pasaron en el proyecto actual. Sigue pendiente habilitar la protección de contraseñas filtradas en Supabase Auth Dashboard. Vercel Firewall tiene una regla de 5 intentos por IP cada 10 minutos en el endpoint de eliminación. La activación de OWASP Core Ruleset en modo bloqueo requiere una acción de facturación del titular del equipo; no se habilitó automáticamente.
-## 2. Variables de entorno en Vercel
+Seguir `RESEND_SUPABASE_SMTP_SETUP.md`. La API Key de Resend se usa como contraseña SMTP y no debe exponerse al navegador. No habilitar notificaciones heredadas de prueba/vencimiento.
 
-Mantener estas variables solo del lado servidor:
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `MERCADOPAGO_ACCESS_TOKEN`
-- `MERCADOPAGO_WEBHOOK_SECRET`
-- `WHATSAPP_ACCESS_TOKEN`
-- `WHATSAPP_PHONE_NUMBER_ID`
-- `RESEND_API_KEY`
-- `RESEND_FROM_EMAIL`
-- `CRON_SECRET`
+### 3.2 Google Analytics 4
+En Vercel Preview y Production, cuando exista una propiedad:
+- `NEXT_PUBLIC_GA4_MEASUREMENT_ID=G-XXXXXXXXXX`
 
-Configurar además:
-- `NEXT_PUBLIC_SITE_URL=https://www.fmdigitalgrowth.cl`
-- `WHATSAPP_GRAPH_API_VERSION=v27.0`
-- `WHATSAPP_BOOKING_TEMPLATE_NAME=nueva_reserva`
-- `WHATSAPP_BOOKING_TEMPLATE_LANGUAGE=es_CL`
+El tag permanece bloqueado hasta aceptar analítica. Probar page_view y eventos definidos en `lib/analytics.ts`. No enviar datos de reserva ni identificadores personales.
 
-No configurar tokens privados con el prefijo `NEXT_PUBLIC_`. `RESEND_FROM_EMAIL` debe usar un dominio verificado en Resend. `CRON_SECRET` debe ser un valor aleatorio de al menos 16 caracteres; Vercel lo envía en el encabezado `Authorization` del schedule.
+### 3.3 Meta Pixel
+En Vercel Preview y Production, cuando exista un Pixel:
+- `NEXT_PUBLIC_META_PIXEL_ID=123456789012345`
 
-## 3. Mercado Pago
+El Pixel permanece bloqueado hasta aceptar marketing. No enviar nombres, correos, teléfonos, RUT, notas, IDs de reserva ni nombres de servicios. No considerar el envío de comprobante como compra; la activación administrativa es el evento que representa una conversión Premium real y aún no está instrumentada.
 
-La integración ya no necesita el enlace estático de un plan creado manualmente en el Dashboard. El backend crea una suscripción mediante API y la vincula al negocio.
+### 3.4 Cloudflare Turnstile + Supabase Auth CAPTCHA
+Configurar:
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: clave pública del widget en Vercel Preview y Production.
+- `TURNSTILE_SECRET_KEY`: secreto del widget en Vercel Preview y Production, nunca con prefijo `NEXT_PUBLIC_`.
 
-En Mercado Pago:
-1. Para Preview, usa credenciales de prueba y configura en la aplicación de prueba la URL de notificaciones:
-   `https://flowagenda-git-fix-public-booking-access-and-237909-up-scale-ia.vercel.app/api/webhooks/mercadopago`
-2. Para Production, configura en la aplicación de producción la URL:
-   `https://www.fmdigitalgrowth.cl/api/webhooks/mercadopago`
-3. Activa los eventos **Planes y suscripciones** y **Pagos** en cada aplicación.
-4. Guarda cada Access Token y su secreto de webhook en Vercel, con alcance **Preview** para pruebas y **Production** para el dominio real. No uses el token productivo en Preview.
-5. Ejecuta un checkout de prueba y valida que el webhook consulte el pago real, que Supabase active la cuenta y que un referido válido reciba un único crédito.
+Después activar CAPTCHA en Supabase Dashboard > Authentication > Bot and Abuse Protection, seleccionando Cloudflare Turnstile y cargando el mismo Secret Key. El componente de la aplicación pasa el token a Auth y los endpoints propios lo verifican server-side.
 
-El webhook debe recibir:
-- `subscription_preapproval`: creación, autorización, pausa o cancelación de la suscripción.
-- `subscription_authorized_payment`: cobros de suscripción.
-- `payment`: estado del pago asociado.
+Seguir `TURNSTILE_SUPABASE_SETUP.md`. Mientras las variables no estén configuradas, la verificación opcional no se muestra; no afirmar que CAPTCHA está activo antes de completar Dashboard y Vercel.
 
-La cuenta se activa únicamente después de confirmar un pago aprobado. Volver desde el checkout no es prueba de pago.
+### 3.5 Sentry
+Configurar:
+- `SENTRY_DSN`: DSN en entorno server.
+- `NEXT_PUBLIC_SENTRY_DSN`: mismo DSN para captura de errores browser.
 
-Documentación oficial:
-- https://www.mercadopago.cl/developers/es/docs/subscriptions/subscription-notifications
-- https://www.mercadopago.cl/developers/es/reference/online-payments/subscriptions/create-preapproval/post
+El reporter envía eventos mínimos mediante Sentry Envelope API; no incluye cuerpos HTTP, cookies, cabeceras, identidad del usuario ni mensajes de error que pudieran contener datos personales. Crear un proyecto Sentry, copiar el DSN de Client Keys, cargarlo en Preview y validar un error sintético antes de Production. La captura no sustituye los logs de Vercel y no debe bloquear funciones cuando Sentry no responda.
 
-## 4. WhatsApp Business Cloud API
+## 4. Limitación del firewall Vercel observada
 
-La integración está preparada, pero no enviará mensajes hasta configurar las credenciales y la plantilla de Meta.
+El firewall está activo. La configuración vigente tiene una regla de rate limit para `POST /api/account/delete` (5 intentos por IP cada 10 minutos). Al intentar agregar reglas adicionales, Vercel devolvió `402 payment_required`: en el plan Hobby solo se permite una regla activa de rate limit.
 
-En Meta:
-1. Crear/seleccionar una aplicación con WhatsApp Business Platform.
-2. Obtener un token de sistema con permiso de mensajería y el Phone Number ID emisor.
-3. Crear y aprobar una plantilla de categoría Utility, en idioma `es_CL`, con nombre `nueva_reserva`.
-4. Configurar los cinco valores de entorno de WhatsApp indicados arriba.
-5. En el dashboard de cada negocio, entrar a **Configuración**, escribir el número destino en formato internacional y activar el consentimiento para avisos.
-6. Probar una nueva reserva desde un teléfono diferente y confirmar que llega el aviso al número del negocio.
+No se alteró la regla de eliminación ni se debilitó su protección. Para el piloto se preparó:
+- Endpoint propio `POST /api/booking/create` en vez de invocar el RPC de creación desde el navegador.
+- Verificación Turnstile en server para crear reservas y enviar comprobantes.
+- Límites estrictos de tamaño y validación de campos.
+- Rate limits estándar de Supabase Auth para sus formularios.
 
-Texto sugerido para la plantilla, con seis variables en este orden:
+**Mejora posterior:** si el tráfico y la inversión lo justifican, subir Vercel a Pro y agregar reglas WAF independientes para reserva pública y comprobantes. No se debe presentar el rate limit WAF de estas rutas como activo mientras el plan siga bloqueando la segunda regla.
 
-```
-Nueva reserva para {{1}}
-Cliente: {{2}}
-Servicio: {{3}}
-Fecha: {{4}}
-Hora: {{5}}
-Teléfono: {{6}}
-```
+## 5. Seguridad de base de datos
 
-Meta requiere una plantilla aprobada para mensajes iniciados por el negocio fuera de la ventana de atención de 24 horas. Esta integración usa una plantilla Utility para avisos de reserva.
+- Las tablas públicas tienen RLS habilitado y el acceso entre negocios se controla por políticas.
+- Las funciones públicas de lectura de disponibilidad siguen expuestas intencionalmente para que los clientes puedan consultar horas.
+- La creación de reservas se trasladó a un endpoint server-side con service_role; la revocación de EXECUTE directo para anon/authenticated se deja en `supabase/migration-proposals/20261231_public_booking_acl_after_proxy.sql`.
+- **No ejecutar esa propuesta todavía:** primero desplegar y probar el endpoint en Preview y Production. Solo después de verificar la ruta productiva se revoca el acceso directo a los RPCs de creación.
+- Habilitar protección de contraseñas filtradas y revisar mínimo de contraseña desde Supabase Dashboard. La aplicación exige 12 caracteres al crear o restablecer contraseña, pero no bloquea el login de cuentas antiguas.
+- No exponer `SUPABASE_SERVICE_ROLE_KEY`, `TURNSTILE_SECRET_KEY`, SMTP passwords ni otros secretos en variables públicas o código cliente.
 
-Documentación:
-- https://www.postman.com/meta/whatsapp-business-platform/request/o65u5m5/send-message-template-text
-- https://developers.facebook.com/docs/graph-api/guides/versioning
+## 6. Privacidad y términos
 
-## 5. Avisos heredados de vencimiento de prueba
+Se crearon:
+- `/privacidad`
+- `/terminos`
 
-El producto vigente crea todas las cuentas nuevas en Free, sin prueba de 15 días. Las tablas y funciones históricas 0030/0031 se conservan por compatibilidad; no deben reactivarse ni configurarse para nuevos usuarios. El dashboard muestra el plan vigente y no depende de correos de vencimiento de prueba.
+Ambas páginas son borradores de trabajo. No publicarlas como documentos legales definitivos hasta completar razón social/nombre legal, RUT, domicilio, correo de contacto y revisión jurídica. Revisar especialmente tratamiento de RUT en el rubro salud, conservación, proveedores, solicitudes de derechos y claridad sobre IVA.
 
-No configures nuevos schedules ni variables de Resend para esta función heredada.
-## 6. Eliminación de cuenta
+## 7. Migraciones: bloqueo de seguridad
 
-El flujo requiere:
-- Sesión válida.
-- Reautenticación de contraseña verificada en el servidor, no solo en la interfaz.
-- Confirmación escrita `ELIMINAR`.
-- Cancelación de una suscripción vinculada antes de borrar la cuenta.
-- Eliminación de los archivos del bucket `business-logos`.
-- Eliminación transaccional de las reservas antes del negocio, para respetar la relación de clientes con citas que impide borrar clientes mientras tengan reservas.
-- Eliminación del usuario de Auth después de limpiar los datos del negocio.
+El historial remoto observado al 31-12-2026 registra solo:
+- `20261228024657 remote_schema`
+- `20261230174159 booking_web_push_notifications`
 
-Si existe una suscripción activa sin ID de Mercado Pago vinculado, la operación se detiene para evitar que queden cobros recurrentes sin cancelar. En ese caso debe intervenir soporte.
+No aparece en el árbol Git el archivo `20261228024657_remote_schema.sql`. Las migraciones de Premium manual y precios anuales sí existen en Git, pero no aparecen registradas en el historial remoto consultado, aunque sus tablas/columnas/funciones existen en la base actual.
 
-Prueba primero con una cuenta de prueba, nunca con una cuenta que contenga información que necesites conservar.
+No ejecutar:
+- `supabase db push`
+- `supabase db reset --remote`
+- `supabase migration repair`
+- SQL histórico de `migration-archive`
 
-## 7. Cierre antes de producción
+Seguir `MIGRATION_BASELINE_RUNBOOK.md`. Exportar y revisar el esquema remoto antes de crear una línea base ejecutable.
 
-- Aplicar las migraciones pendientes hasta 0030, respetando el orden y verificando sus dependencias.
-- Configurar variables en Preview con credenciales de prueba.
-- Ejecutar el script RLS con dos cuentas reales de prueba.
-- Probar alta, renovación, rechazo, cancelación y vuelta desde checkout.
-- Probar una reserva desde otro dispositivo.
-- Probar WhatsApp solo después de aprobar plantilla y configurar token.
-- Probar eliminación de una cuenta de prueba sin datos que deban conservarse y verificar la cancelación recurrente en Mercado Pago cuando corresponda.
-- Confirmar que los avisos de prueba heredados continúan desactivados.
-- Revisar móvil/desktop y tema claro/oscuro.
-- Resolver la dependencia entre PR #4 y PR #7 antes de fusionar.
-- No promover a producción hasta cerrar las pruebas de pago y borrado.
+## 8. Validación antes de liberar
+Ejecutar todos los escenarios de `QA_CHILE_PILOT.md` en Preview con datos ficticios. Adjuntar resultados de:
+- Registro/confirmación/recuperación.
+- Turnstile y límites de abuso.
+- Reserva simultánea y control de Free.
+- Pago único mensual/anual, comprobante, rechazo y aprobación.
+- Push por dispositivo.
+- RLS entre dos negocios.
+- Consentimiento GA4/Meta.
+- Captura Sentry.
+- Responsive y accesibilidad.
 
-## Limitaciones conocidas
-
-- Las notificaciones WhatsApp configuradas aquí cubren nuevas reservas. No envían todavía mensajes por cambios o cancelaciones de citas.
-- Los créditos de referidos de negocios que ya tienen una suscripción activa quedan registrados y su aplicación requiere coordinar el periodo con Mercado Pago. No se descuenta ni difiere automáticamente un cobro futuro.
-- El resultado del pago se confirma mediante webhook; los parámetros de retorno del navegador nunca activan la cuenta.
+La publicación requiere revisar el diff, build, TypeScript, Preview, resultados QA y estado de producción. Una compilación correcta por sí sola no equivale a aceptación funcional.

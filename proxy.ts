@@ -6,12 +6,12 @@ function buildContentSecurityPolicy(nonce: string) {
   const developmentEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${developmentEval}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://www.googletagmanager.com https://connect.facebook.net https://challenges.cloudflare.com${developmentEval}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://plus.unsplash.com",
+    "img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://plus.unsplash.com https://www.facebook.com https://www.google-analytics.com",
     "font-src 'self' data:",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-    "frame-src 'self' https://*.mercadopago.cl https://*.mercadopago.com",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://www.facebook.com https://graph.facebook.com https://connect.facebook.net https://challenges.cloudflare.com https://*.sentry.io",
+    "frame-src 'self' https://*.mercadopago.cl https://*.mercadopago.com https://challenges.cloudflare.com",
     "form-action 'self' https://*.mercadopago.cl https://*.mercadopago.com",
     "base-uri 'self'",
     "object-src 'none'",

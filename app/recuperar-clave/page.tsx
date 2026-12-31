@@ -5,12 +5,16 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowUpRight, MailCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/brand-logo';
+import { TurnstileChallenge } from '@/components/turnstile-challenge';
 
 export default function RecoverPasswordPage() {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const captchaEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -18,12 +22,14 @@ export default function RecoverPasswordPage() {
     setError('');
 
     try {
+      if (captchaEnabled && !captchaToken) throw new Error('Completa la verificación de seguridad para continuar.');
       const supabase = createClient();
       // Send the recovery email back to the same host the user is testing.
       // This keeps Preview testing on Preview and production on production.
       const redirectTo = window.location.origin;
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo,
+        ...(captchaToken ? { captchaToken } : {}),
       });
 
       if (error) throw error;
@@ -32,6 +38,8 @@ export default function RecoverPasswordPage() {
       setError(err instanceof Error ? err.message : 'No pudimos enviar el correo. Inténtalo nuevamente.');
     } finally {
       setBusy(false);
+      setCaptchaToken(null);
+      setCaptchaResetKey(value => value + 1);
     }
   }
 
@@ -73,6 +81,7 @@ export default function RecoverPasswordPage() {
                   placeholder="tu@negocio.cl"
                 />
               </label>
+              {captchaEnabled && <TurnstileChallenge onToken={setCaptchaToken} resetKey={captchaResetKey}/>}
               {error && <p role="alert" className="rounded-xl bg-[#f8eae7] p-3 text-[11px] text-[#9c5147]">{error}</p>}
               <button disabled={busy} className="btn-primary w-full py-3.5 disabled:opacity-60">
                 {busy ? 'Enviando enlace...' : 'Enviar enlace de recuperación'} <ArrowUpRight size={15} />
