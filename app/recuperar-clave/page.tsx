@@ -6,9 +6,6 @@ import { ArrowLeft, ArrowUpRight, MailCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/brand-logo';
 
-// Dominio oficial conectado a producción en Vercel.
-const RESET_REDIRECT_URL = 'https://www.fmdigitalgrowth.cl/restablecer-clave';
-
 export default function RecoverPasswordPage() {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,8 +19,11 @@ export default function RecoverPasswordPage() {
 
     try {
       const supabase = createClient();
+      // Send the recovery email back to the same host the user is testing.
+      // This keeps Preview testing on Preview and production on production.
+      const redirectTo = window.location.origin;
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: RESET_REDIRECT_URL,
+        redirectTo,
       });
 
       if (error) throw error;
@@ -43,9 +43,10 @@ export default function RecoverPasswordPage() {
           <div className="text-center">
             <MailCheck className="mx-auto mb-4 text-[#397D78]" size={42} />
             <p className="eyebrow">Revisa tu correo</p>
-            <h1 className="mt-2 text-2xl font-semibold text-[#172B3A]">Si existe una cuenta con ese correo, recibirás un enlace</h1>
+            <h1 className="mt-2 text-2xl font-semibold text-[#172B3A]">Te enviamos las instrucciones de recuperación</h1>
             <p className="mt-3 text-sm leading-6 text-[#718087]">
-              Abre el mensaje de recuperación y sigue el enlace para crear una contraseña nueva. Si no aparece, revisa la carpeta de spam.
+              Abre el correo y pulsa «Restablecer contraseña». En la pantalla siguiente tendrás que confirmar el enlace para crear tu nueva contraseña.
+              Si no aparece, revisa la carpeta de spam.
             </p>
             <Link href="/login" className="btn-primary mt-7 w-full">Volver a iniciar sesión</Link>
           </div>
