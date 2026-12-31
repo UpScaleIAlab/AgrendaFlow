@@ -25,7 +25,7 @@ function formatBookingDate(value: string) {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-  }).format(date).replace(/\\./g, '');
+  }).format(date).replace(/\./g, '');
   return {
     day: new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Santiago',
@@ -108,9 +108,11 @@ export async function POST(request: Request) {
     }
 
     const { day, dateLabel, time } = formatBookingDate(claimed.starts_at);
+    const customerName = String(claimed.customer_name || 'Un cliente').trim().replace(/\\s+/g, ' ').slice(0, 70);
+    const serviceName = String(claimed.service_name || 'Servicio reservado').trim().replace(/\\s+/g, ' ').slice(0, 70);
     const payload = JSON.stringify({
-      title: 'Nueva reserva pendiente',
-      body: 'Solicitud para ' + dateLabel + ' a las ' + time + ' h. Revisa los detalles y confirma desde tu agenda.',
+      title: 'Nueva reserva: ' + (customerName || 'Un cliente'),
+      body: serviceName + ' · ' + dateLabel + ', ' + time + ' h. Toca «Abrir agenda» para revisar y confirmar.',
       url: '/dashboard?date=' + encodeURIComponent(day) + '&appointment=' + encodeURIComponent(appointmentId),
       tag: 'booking-' + appointmentId,
       timestamp: Date.now(),
