@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
+import { verifyTurnstile } from '@/lib/turnstile/server';
 import { createClient as createServerClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
@@ -138,6 +139,12 @@ export async function POST(request: Request) {
     }
 
     const formData = await request.formData();
+    const captchaToken = String(formData.get('captchaToken') || '') || null;
+    const captcha = await verifyTurnstile(captchaToken, request);
+    if (!captcha.valid) {
+      return NextResponse.json({ error: captcha.reason === 'not_configured' ? 'La verificación antispam todavía no está configurada.' : 'Completa nuevamente la verificación de seguridad.' }, { status: captcha.reason === 'not_configured' ? 503 : 400 });
+    }
+
     const planPeriod = String(formData.get('planPeriod') || 'monthly');
     if (planPeriod !== 'monthly' && planPeriod !== 'annual') {
       return NextResponse.json({ error: 'Selecciona un plan mensual o anual.' }, { status: 400 });
