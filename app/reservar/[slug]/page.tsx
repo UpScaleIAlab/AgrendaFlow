@@ -161,7 +161,7 @@ export default function BookingPage(){
    setCaptchaToken(null);setCaptchaResetKey(value=>value+1);
    setDone(true);
   }catch(e){setError(e instanceof Error?e.message:'No se pudo enviar la reserva.');}
-  finally{setSubmitting(false)}
+  finally{setSubmitting(false);setCaptchaToken(null);setCaptchaResetKey(value=>value+1)}
  };
 
  if(loading)return <main className="grid min-h-screen place-items-center bg-[#F5F7F4] text-sm text-[#718087]">Cargando disponibilidad...</main>;
