@@ -212,7 +212,7 @@ export async function POST(request: Request) {
         amount_clp: pricing.amount,
         plan_period: planPeriod,
         currency_code: 'CLP',
-        payment_method: 'mercadopago_subscription',
+        payment_method: 'mercadopago_link',
         proof_bucket: BUCKET,
         proof_path: uploadedPath,
         payment_reference: paymentReference || null,
