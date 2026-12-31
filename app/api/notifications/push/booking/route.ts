@@ -108,8 +108,8 @@ export async function POST(request: Request) {
     }
 
     const { day, dateLabel, time } = formatBookingDate(claimed.starts_at);
-    const customerName = String(claimed.customer_name || 'Un cliente').trim().replace(/\\s+/g, ' ').slice(0, 70);
-    const serviceName = String(claimed.service_name || 'Servicio reservado').trim().replace(/\\s+/g, ' ').slice(0, 70);
+    const customerName = String(claimed.customer_name || 'Un cliente').trim().replace(/\s+/g, ' ').slice(0, 70);
+    const serviceName = String(claimed.service_name || 'Servicio reservado').trim().replace(/\s+/g, ' ').slice(0, 70);
     const payload = JSON.stringify({
       title: 'Nueva reserva: ' + (customerName || 'Un cliente'),
       body: serviceName + ' · ' + dateLabel + ', ' + time + ' h. Toca «Abrir agenda» para revisar y confirmar.',
