@@ -7,6 +7,8 @@ import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2 } from 'lucide-reac
 import { createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/brand-logo';
 import { WhatsAppHelp } from '@/components/whatsapp-help';
+import { TurnstileChallenge } from '@/components/turnstile-challenge';
+import { trackFmdgEvent } from '@/lib/analytics';
 import { useLanguage } from '@/components/language-provider';
 
 const REMEMBER_SESSION_COOKIE = 'fmdg-remember-session';
@@ -30,6 +32,10 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const [legalAccepted, setLegalAccepted] = useState(false);
+  const captchaEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
   const [checkingSession, setCheckingSession] = useState(mode === 'login');
   const register = mode === 'register';
 
@@ -70,6 +76,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true);
 
     try {
+      if (captchaEnabled && !captchaToken) throw new Error('Completa la verificación de seguridad para continuar.');
+      if (register && !legalAccepted) throw new Error('Debes aceptar los términos y confirmar que leíste la política de privacidad.');
       if (register) {
         saveRememberSessionPreference(true);
         const supabase = createClient();
@@ -78,12 +86,14 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/auth/verified`,
-            data: { business_name: name, sector, referral_code: (new URLSearchParams(window.location.search).get('ref') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || null, fm_digital_growth_tutorial_pending: true },
+            ...(captchaToken ? { captchaToken } : {}),
+            data: { business_name: name, sector, referral_code: (new URLSearchParams(window.location.search).get('ref') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || null, fm_digital_growth_tutorial_pending: true, legal_terms_accepted_at: new Date().toISOString(), legal_terms_version: '2026-12-31', legal_privacy_version: '2026-12-31' },
           },
         });
 
         if (error) throw error;
 
+        trackFmdgEvent('sign_up', { method: 'email' });
         if (data.session) {
           window.location.assign('/dashboard');
         } else {
@@ -95,9 +105,10 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         // so this is the first Supabase browser client for this page.
         saveRememberSessionPreference(rememberMe);
         const supabase = createClient();
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email, password, ...(captchaToken ? { options: { captchaToken } } : {}) });
         if (error) throw error;
 
+        trackFmdgEvent('login', { method: 'email' });
         window.location.assign('/dashboard');
         return;
       }
@@ -105,6 +116,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       setError(err instanceof Error ? err.message : 'No pudimos completar la operación. Revisa tus datos.');
     } finally {
       setBusy(false);
+      setCaptchaToken(null);
+      setCaptchaResetKey(value => value + 1);
     }
   }
 
@@ -196,8 +209,11 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
               <label className="block text-[11px] font-semibold text-[#294553]">
                 {t('Contraseña')}
-                <input required type="password" name="password" minLength={6} autoComplete={register ? 'new-password' : 'current-password'} className="field mt-1.5" value={password} onChange={e => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" />
+                <input required type="password" name="password" minLength={register ? 12 : undefined} autoComplete={register ? 'new-password' : 'current-password'} className="field mt-1.5" value={password} onChange={e => setPassword(e.target.value)} placeholder={register ? 'Mínimo 12 caracteres' : 'Tu contraseña'} />
               </label>
+
+              {register && <label className="flex items-start gap-2 rounded-xl border border-[#DDE7E2] bg-[#F7F9F7] p-3 text-[11px] leading-5 text-[#53666A]"><input type="checkbox" required checked={legalAccepted} onChange={event => setLegalAccepted(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#397D78]"/><span>Acepto los <Link href="/terminos" target="_blank" className="font-semibold underline underline-offset-2">Términos del servicio</Link> y confirmo que he leído la <Link href="/privacidad" target="_blank" className="font-semibold underline underline-offset-2">Política de privacidad</Link>.</span></label>}
+              {captchaEnabled && <TurnstileChallenge onToken={setCaptchaToken} resetKey={captchaResetKey}/>}
 
               {!register && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
