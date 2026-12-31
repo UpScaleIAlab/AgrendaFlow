@@ -31,7 +31,7 @@
 - [ ] Cerrar sesión, iniciar sesión y verificar «Mantener sesión iniciada».
 - [ ] Solicitar recuperación, validar el enlace manualmente y establecer una contraseña nueva.
 - [ ] El formulario de recuperación no revela si un correo existe.
-- [ ] Verificar respuesta 429 y CAPTCHA sin bloquear permanentemente al usuario legítimo.
+- [ ] Verificar errores de autenticación y recuperación sin revelar si un correo existe; probar el CAPTCHA cuando esté configurado.
 
 ## 3. Límites Free
 - [ ] Cuenta nueva aparece Free desde el primer día, sin tarjeta ni período de prueba.
@@ -57,7 +57,8 @@
 - [ ] Una reserva recién creada queda pendiente, no confirmada.
 - [ ] La consulta pública no revela nombres, teléfonos, RUT ni notas de otros clientes.
 - [ ] Una cuenta Free con 50 reservas no recibe nuevas solicitudes.
-- [ ] El endpoint responde 403 a peticiones cross-origin y 429 al superar el rate limit del entorno.
+- [ ] El endpoint responde 403 a peticiones cross-origin, 415 si no recibe JSON y 413 si supera 16 KB; comprobar el rechazo de CAPTCHA cuando Turnstile esté configurado.
+- [ ] No hay rate limit dedicado para `/api/booking/create` en la configuración actual de Vercel Hobby. Documentar esta limitación y no marcar 429 como requisito cumplido hasta incorporar rate limiting compartido (WAF/Redis u otro mecanismo persistente).
 
 ## 5. Notificaciones
 - [ ] Activar Push en Android compatible y recibir una nueva solicitud.
@@ -94,6 +95,7 @@
 - [ ] Probar intentos sin sesión en rutas protegidas.
 - [ ] Verificar que no se filtran tokens, service_role, contraseñas, correos, teléfonos ni RUT en los logs.
 - [ ] Ejecutar los verificadores de seguridad con fixtures QA y revisar los resultados.
+- [ ] Confirmar en Supabase que los RPC antiguos de creación siguen sin revocarse hasta desplegar y verificar el nuevo endpoint en Producción; después aplicar la revocación y comprobar que `anon` y `authenticated` no pueden invocar los RPC de creación y `service_role` sí.
 
 ## 8. Consentimiento y analítica
 - [ ] Sin consentimiento, no se cargan GA4 ni Meta Pixel.
