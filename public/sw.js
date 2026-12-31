@@ -15,15 +15,15 @@ self.addEventListener('push', event => {
   const title = data.title || 'Nueva reserva pendiente';
   const options = {
     body: data.body || 'Tienes una nueva solicitud. Revisa y confirma desde tu agenda.',
-    icon: '/pwa-192.png',
-    badge: '/pwa-192.png',
+    icon: '/notification-icon.svg',
+    badge: '/notification-badge.svg',
     tag: data.tag || 'fmdg-notification',
     renotify: Boolean(data.tag),
     lang: 'es-CL',
     dir: 'ltr',
     timestamp: Number.isFinite(data.timestamp) ? data.timestamp : Date.now(),
-    vibrate: [150, 80, 150],
-    actions: [{ action: 'view-booking', title: 'Ver reserva' }],
+    vibrate: [120, 60, 120],
+    actions: [{ action: 'view-booking', title: 'Revisar reserva' }],
     data: { url: typeof data.url === 'string' ? data.url : '/dashboard' },
   };
   event.waitUntil(self.registration.showNotification(title, options));
