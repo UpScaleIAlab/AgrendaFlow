@@ -31,7 +31,7 @@ const dateTime = (value: string) => new Intl.DateTimeFormat('es-CL', {
 
 const PLAN_DETAILS = {
   monthly: { label: 'Mensual', amount: 7990, amountLabel: '$7.990', discount: '20,1% OFF', duration: '30 días' },
-  annual: { label: 'Anual', amount: 90000, amountLabel: '$90.000', discount: '6,2% OFF', duration: '12 meses' },
+  annual: { label: 'Anual', amount: 90000, amountLabel: '$90.000', discount: '6,1% OFF', duration: '12 meses' },
 } as const;
 
 export function PremiumUpgradeCard() {
@@ -143,7 +143,7 @@ export function PremiumUpgradeCard() {
             <strong className="text-[27px] leading-none tracking-tight text-[#172B3A]">$7.990</strong>
             <span className="text-[12px] text-[#55676E]">/ mes</span>
           </div>
-          <p className="mt-2 text-[12px] leading-5 text-[#55676E]">Pagas $7.990 cada mes.</p>
+          <p className="mt-2 text-[12px] leading-5 text-[#55676E]">Pago de $7.990 por 30 días de acceso.</p>
           <div className="mt-4 text-[12px] font-semibold text-[#286B58]">
             {selectedPlan === 'monthly' ? '✓ Plan seleccionado' : 'Seleccionar plan mensual'}
           </div>
@@ -156,11 +156,11 @@ export function PremiumUpgradeCard() {
             <span className="text-[13px] font-semibold text-[#172B3A]">Plan anual</span>
             <div className="flex items-center gap-1.5">
               <span className="premium-recommended-chip">Recomendado</span>
-              <span className="premium-discount-chip">6,2% OFF</span>
+              <span className="premium-discount-chip">6,1% OFF</span>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-baseline gap-2">
-            <span className="text-[14px] text-[#596B70] line-through">$95.990</span>
+            <span className="text-[14px] text-[#596B70] line-through">$95.880</span>
             <strong className="text-[27px] leading-none tracking-tight text-[#172B3A]">$90.000</strong>
             <span className="text-[12px] text-[#55676E]">/ año</span>
           </div>
@@ -203,7 +203,7 @@ export function PremiumUpgradeCard() {
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <button type="button" onClick={openCheckout} disabled={!selectedUrl}
               className="btn-primary premium-rainbow-cta justify-center disabled:cursor-not-allowed disabled:opacity-45">
-              <ExternalLink size={14}/> Activar Premium · pagar plan {selectedPlan === 'annual' ? 'anual' : 'mensual'}
+              <ExternalLink size={14}/> Abrir enlace de pago {selectedPlan === 'annual' ? 'anual' : 'mensual'}
             </button>
             <button type="button" onClick={() => inputRef.current?.click()} className="btn-secondary justify-center">
               <UploadCloud size={14}/> Adjuntar comprobante
@@ -262,7 +262,7 @@ export function PremiumUpgradeCard() {
       {success && <p role="status" aria-live="polite" className="mt-3 text-[13px] text-[#286B58]">{success}</p>}
       {error && <p role="alert" aria-live="assertive" className="mt-3 text-[13px] text-[#9c5147]">{error}</p>}
       <p className="mt-4 text-[12px] leading-6 text-[#596B70]">
-        La activación es manual después de validar el comprobante. El plan mensual concede 30 días; el anual, 12 meses. La renovación de acceso también requiere validación administrativa.
+        Paso 1: abre el enlace de Mercado Pago y realiza el pago. Paso 2: vuelve aquí y adjunta una captura del comprobante. Paso 3: nuestro equipo verifica el pago y activa Premium manualmente. El plan mensual otorga 30 días y el anual 12 meses. No se realizan cobros automáticos ni renovaciones automáticas.
       </p>
     </section>
   );
