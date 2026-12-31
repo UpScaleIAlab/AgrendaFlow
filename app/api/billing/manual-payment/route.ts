@@ -6,7 +6,8 @@ import { createClient as createServerClient } from '@/lib/supabase/server';
 export const runtime = 'nodejs';
 
 const BUCKET = 'manual-payment-proofs';
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
+const MAX_REQUEST_SIZE = 4.4 * 1024 * 1024;
 const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -112,6 +113,11 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const contentLength = Number(request.headers.get('content-length') || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_SIZE) {
+    return NextResponse.json({ error: 'El envío supera el límite permitido. Adjunta una captura de hasta 4 MB.' }, { status: 413 });
+  }
+
   let admin: ReturnType<typeof createAdminClient> | null = null;
   let uploadedPath: string | null = null;
 
