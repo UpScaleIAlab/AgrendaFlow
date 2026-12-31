@@ -97,7 +97,7 @@ export default function DashboardSettingsPage() {
         <div className="mb-6 sm:mb-8">
           <div className="eyebrow">Tu espacio de trabajo</div>
           <h1 className="mt-2 text-[30px] font-semibold tracking-[-.045em] sm:text-[36px]">Configuración</h1>
-          <p className="mt-2 text-[13px] leading-6 text-[#718087]">Revisa la seguridad de tu cuenta y administra la eliminación de tus datos.</p>
+          <p className="mt-2 text-[13px] leading-6 text-[#718087]">Administra los avisos de tu agenda y revisa cómo proteger o eliminar tus datos.</p>
         </div>
 
         {loading ? (
@@ -106,7 +106,8 @@ export default function DashboardSettingsPage() {
           </div>
         ) : (
           <>
-            {false && (<section className="panel p-5 sm:p-7">
+            {false && (
+              <section className="panel p-5 sm:p-7">
               <div className="flex items-start gap-3">
                 <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#DCEBE6] text-[#397D78]">
                   <BellRing size={20}/>
@@ -198,65 +199,7 @@ export default function DashboardSettingsPage() {
                 </button>
               </form>
             </section>
-
-            <section className="mt-5 rounded-2xl border border-[#ead5d0] bg-white p-5 sm:p-7">
-              <div className="flex items-start gap-3">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f8eae7] text-[#a45f52]">
-                  <Trash2 size={18}/>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-base font-semibold text-[#172B3A]">Eliminar cuenta y datos</h2>
-                  <p className="mt-1 text-xs leading-5 text-[#718087]">
-                    Si decides dejar de utilizar FM Digital Growth, puedes solicitar que eliminemos tu usuario y la información asociada a tu negocio.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-xl border border-[#E8D5D0] bg-[#FDF5F3] p-4">
-                <div className="flex items-center gap-2 text-[11px] font-bold text-[#8F5148]"><AlertTriangle size={15}/> La eliminación es permanente</div>
-                <p className="mt-1 text-[10px] leading-5 text-[#76544E]">No podrás recuperar la cuenta ni los datos desde FM Digital Growth. Antes de continuar, guarda por tu cuenta cualquier información que quieras conservar.</p>
-              </div>
-
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-[#DDE7E2] p-4">
-                  <div className="text-[11px] font-bold text-[#294553]">¿Qué se eliminará?</div>
-                  <ul className="mt-2 space-y-1.5 text-[10px] leading-5 text-[#718087]">
-                    <li>• Tu usuario y acceso a la plataforma.</li>
-                    <li>• El perfil y la información de tu negocio.</li>
-                    <li>• Servicios, horarios y bloqueos.</li>
-                    <li>• Clientes, reservas y notificaciones.</li>
-                    <li>• Referidos y archivos asociados, como el logo.</li>
-                  </ul>
-                </div>
-                <div className="rounded-xl border border-[#DDE7E2] p-4">
-                  <div className="text-[11px] font-bold text-[#294553]">¿Qué debes hacer?</div>
-                  <ol className="mt-2 space-y-1.5 text-[10px] leading-5 text-[#718087]">
-                    <li>1. Abre la opción para eliminar tu cuenta.</li>
-                    <li>2. Confirma tu contraseña actual.</li>
-                    <li>3. Escribe <strong>ELIMINAR</strong> para confirmar.</li>
-                    <li>4. El sistema procesa la solicitud y cierra tu sesión.</li>
-                  </ol>
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-xl border border-[#DDE7E2] bg-[#F7F9F7] p-4">
-                <div className="flex items-center gap-2 text-[11px] font-bold text-[#294553]"><ShieldCheck size={15}/> ¿Qué pasa con Mercado Pago?</div>
-                <p className="mt-1 text-[10px] leading-5 text-[#718087]">
-                  Si tu negocio tiene una suscripción vinculada, primero intentaremos cancelarla y comprobar que Mercado Pago la dejó cancelada. Si no podemos verificarlo, detendremos la eliminación y tus datos permanecerán intactos hasta que puedas reintentar el proceso.
-                </p>
-              </div>
-
-              <Link href="/cuenta/eliminar" className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#ead5d0] px-4 py-2.5 text-[11px] font-semibold text-[#9c5147] transition hover:bg-[#fdf5f3] sm:w-auto">
-                <Trash2 size={14}/> Revisar y eliminar mi cuenta
-              </Link>
-            </section>
-          </>
-        )}
-      </div>
-    </AppShell>
-  );
-}
-)}
+            )}
 
             <section className="mt-5 rounded-2xl border border-[#ead5d0] bg-white p-5 sm:p-7">
               <div className="flex items-start gap-3">
