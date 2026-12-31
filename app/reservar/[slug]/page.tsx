@@ -83,17 +83,22 @@ export default function BookingPage(){
   setError('');setSubmitting(true);
   try{
    const startsAt=new Date(`${date}T${time}:00`).toISOString();
-   const supabase=createClient();
-   const {data:bookingResult,error:bookingError}=await supabase.rpc('create_public_appointment_with_notification_token',{
-    p_slug:params.slug,
-    p_service_id:service.id,
-    p_professional_id:selectedProfessional?.id||professionalId,
-    p_starts_at:startsAt,
-    p_full_name:name.trim(),
-    p_phone:phone.trim(),
-    p_rut:publicData.business.sector==='health'?rut.trim():null,
-    p_notes:notes.trim()||null
+   const bookingResponse=await fetch('/api/booking/create',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+     slug:params.slug,
+     serviceId:service.id,
+     professionalId:selectedProfessional?.id||professionalId,
+     startsAt,
+     fullName:name.trim(),
+     phone:phone.trim(),
+     rut:publicData.business.sector==='health'?rut.trim():null,
+     notes:notes.trim()||null
+    })
    });
+   const bookingResult=await bookingResponse.json().catch(()=>null);
+   const bookingError=bookingResponse.ok?null:new Error(bookingResult?.error||'No pudimos registrar tu solicitud.');
    const bookingPayload = bookingResult as {appointment_id?:string;notification_token?:string}|null;
    const appointmentId = bookingPayload?.appointment_id;
    const notificationToken = bookingPayload?.notification_token;
@@ -144,6 +149,8 @@ export default function BookingPage(){
     })();
    }
    await loadAvailability();
+   const {trackFmdgEvent}=await import('@/lib/analytics');
+   trackFmdgEvent('booking_requested');
    setDone(true);
   }catch(e){setError(e instanceof Error?e.message:'No se pudo enviar la reserva.');}
   finally{setSubmitting(false)}
