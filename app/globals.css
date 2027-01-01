@@ -952,3 +952,101 @@
 .theme-dark main [class*="bg-[#F5EDDD]"]{
   background:#493b25!important;border-color:#715b36!important;
 }
+
+/* Responsive UX baseline: safe viewport sizing, fluid media and keyboard-safe dialogs. */
+html,body{min-width:320px}
+main,.panel,.modal-card,fieldset{min-width:0}
+img,video,canvas{max-width:100%;height:auto}
+.field{min-width:0;max-width:100%}
+.modal-backdrop{
+  padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));
+}
+.modal-card{
+  width:min(100%,520px);
+  max-height:min(90vh,90dvh);
+  min-width:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.notification-panel{
+  max-width:calc(100vw - 24px);
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+}
+.notification-panel>header{flex:0 0 auto}
+.notification-panel .notification-list{
+  min-height:0;
+  flex:1 1 auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.notification-toast{
+  top:calc(env(safe-area-inset-top,0px) + 84px);
+  right:12px;
+  width:min(420px,calc(100vw - 24px));
+  max-width:calc(100vw - 24px);
+  box-shadow:0 18px 50px rgba(15,35,45,.22);
+}
+.agenda-appointment-card{scroll-margin-top:100px;scroll-margin-bottom:120px}
+.appointment-arrival-highlight{
+  position:relative;
+  z-index:1;
+  outline:2px solid #397D78;
+  outline-offset:-2px;
+  border-radius:12px;
+  animation:appointment-arrival-pulse 1.25s ease-in-out 2;
+}
+@keyframes appointment-arrival-pulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(57,125,120,0);background-color:transparent}
+  50%{box-shadow:0 0 0 5px rgba(57,125,120,.18);background-color:rgba(220,235,230,.5)}
+}
+@media(max-width:520px){
+  .agenda-appointment-card{
+    display:grid!important;
+    grid-template-columns:52px 3px minmax(0,1fr);
+    align-items:center;
+    gap:8px!important;
+    padding:14px 12px!important;
+  }
+  .agenda-appointment-card>div:nth-child(1){grid-column:1;grid-row:1/span 3;align-self:center;width:auto}
+  .agenda-appointment-card>div:nth-child(2){grid-column:2;grid-row:1/span 3;align-self:stretch;height:auto!important}
+  .agenda-appointment-card>div:nth-child(3){grid-column:3;grid-row:1;min-width:0!important}
+  .agenda-appointment-card>.status{grid-column:3;grid-row:2;justify-self:start}
+  .agenda-appointment-card>.appointment-actions{
+    grid-column:3;grid-row:3;justify-self:start;margin-top:2px;opacity:1!important;
+  }
+  .notification-toast{top:calc(env(safe-area-inset-top,0px) + 76px);right:12px}
+}
+@media(max-width:380px){
+  .modal-card{padding:18px 14px}
+  .auth-card h1{font-size:clamp(1.65rem,7.5vw,1.9rem);line-height:1.12}
+  .notification-toast{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .appointment-arrival-highlight{animation:none}
+}
+
+/* Dark appearance for arrival highlights and the in-app booking alert. */
+.theme-dark .notification-toast{
+  background:#1b2b36!important;
+  border-color:#405965!important;
+  color:#e8f0f2!important;
+  box-shadow:0 18px 50px #0009!important;
+}
+.theme-dark .notification-toast [class*="text-[#172B3A]"]{color:#e8f0f2!important}
+.theme-dark .notification-toast [class*="text-[#53666A]"]{color:#bdcbd1!important}
+.theme-dark .notification-toast [class*="text-[#397D78]"]{color:#91d6c5!important}
+.theme-dark .notification-toast [class*="bg-[#DCEBE6]"]{
+  background:#24443f!important;color:#dff7ef!important;
+}
+.theme-dark .appointment-arrival-highlight{
+  outline-color:#91d6c5;
+  animation-name:appointment-arrival-pulse-dark;
+}
+@keyframes appointment-arrival-pulse-dark{
+  0%,100%{box-shadow:0 0 0 0 rgba(145,214,197,0);background-color:transparent}
+  50%{box-shadow:0 0 0 5px rgba(145,214,197,.22);background-color:rgba(36,68,63,.8)}
+}
