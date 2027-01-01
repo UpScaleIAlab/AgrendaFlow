@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="160" viewBox="0 0 760 160" fill="none">
+<title>FM Digital Growth Agenda by FM Digital</title>
+<g transform="translate(5 4)">
+<rect x="12" y="36" width="138" height="112" rx="24" stroke="#07534D" stroke-width="11" fill="#FFFFFF"/>
+<path d="M43 18V47M118 18V47" stroke="#07534D" stroke-width="12" stroke-linecap="round"/>
+<path d="M45 83L64 101L98 65" stroke="#079B55" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24 126C62 130 96 105 140 68" stroke="#079B55" stroke-width="10" stroke-linecap="round"/>
+<path d="M123 69L142 64L138 84" stroke="#079B55" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="88" y="119" width="13" height="18" rx="3" fill="#83D9A7"/>
+<rect x="108" y="103" width="13" height="34" rx="3" fill="#55C98A"/>
+<rect x="128" y="84" width="13" height="53" rx="3" fill="#079B55"/>
+</g>
+<path d="M177 35V135" stroke="#C9D8D2" stroke-width="2"/>
+<text x="205" y="78" font-family="Inter, Avenir, Arial, sans-serif" font-size="55" font-weight="800" letter-spacing="-2.2" fill="#142E39">FM Digital <tspan fill="#078A4D">Growth</tspan></text>
+<rect x="205" y="96" width="184" height="43" rx="21.5" fill="#006640"/>
+<text x="297" y="125" text-anchor="middle" font-family="Inter, Avenir, Arial, sans-serif" font-size="19" font-weight="750" letter-spacing="4.4" fill="#FFFFFF">AGENDA</text>
+<circle cx="414" cy="117.5" r="4.5" fill="#078A4D"/>
+<text x="433" y="125" font-family="Inter, Avenir, Arial, sans-serif" font-size="20" font-weight="650" letter-spacing="1.2" fill="#28424B">by FM Digital</text>
+</svg>
