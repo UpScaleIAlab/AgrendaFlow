@@ -893,3 +893,62 @@
 .theme-dark .push-notifications-control [class*="bg-white"]{
   background:#1B2B36!important;
 }
+
+/* Notification center: explicit dark-theme surfaces, unread state and readable controls. */
+.theme-dark .notification-panel{
+  background:#1b2b36!important;
+  border-color:#405965!important;
+  color:#e8f0f2!important;
+  box-shadow:0 16px 44px #0008!important;
+}
+.theme-dark .notification-panel header{
+  background:#1b2b36!important;
+  border-color:#405965!important;
+}
+.theme-dark .notification-item{
+  color:#e8f0f2!important;
+  border-color:#344a55!important;
+}
+.theme-dark .notification-item-read{background:#1b2b36!important}
+.theme-dark .notification-item-unread{background:#23443f!important}
+.theme-dark .notification-item:hover{background:#2a414b!important}
+.theme-dark .notification-item [class*="text-[#172B3A]"],
+.theme-dark .notification-panel [class*="text-[#172B3A]"],
+.theme-dark .notification-item [class*="text-[#294553]"],
+.theme-dark .notification-panel [class*="text-[#294553]"]{color:#e8f0f2!important}
+.theme-dark .notification-item [class*="text-[#718087]"],
+.theme-dark .notification-panel [class*="text-[#718087]"]{color:#b9c9d0!important}
+.theme-dark .notification-item [class*="text-[#397D78]"],
+.theme-dark .notification-panel [class*="text-[#397D78]"]{color:#91d6c5!important}
+.theme-dark .notification-panel .push-notifications-control{
+  background:#203640!important;border-color:#405965!important;color:#e8f0f2!important;
+}
+.theme-dark .notification-panel .push-notifications-control [class*="text-[#718087]"],
+.theme-dark .notification-panel .push-notifications-control [class*="text-[#929b98]"]{color:#bdcbd1!important}
+.theme-dark .notification-panel .push-notifications-control [class*="bg-[#DCEBE6]"]{
+  background:#24443f!important;color:#dff7ef!important;
+}
+.theme-dark .notification-panel .push-notifications-control button{border-color:#506772!important}
+
+/* Dashboard dark-theme baseline: avoid low-contrast charcoal text left on dark surfaces. */
+.theme-dark main [class*="text-[#"]{color:#d5e0e5!important}
+.theme-dark main [class*="text-[#397D78]"],
+.theme-dark main [class*="text-[#286B58]"],
+.theme-dark main [class*="text-[#24514E]"]{color:#91d6c5!important}
+.theme-dark main [class*="text-[#9c5147]"],
+.theme-dark main [class*="text-[#a45f52]"]{color:#f0b8af!important}
+.theme-dark main [class*="text-[#8B7042]"],
+.theme-dark main [class*="text-[#80653D]"]{color:#f1d79c!important}
+.theme-dark main [class*="bg-[#F0F7F4]"],
+.theme-dark main [class*="bg-[#F7F9F7]"],
+.theme-dark main [class*="bg-[#F2F8F5]"]{
+  background:#203640!important;border-color:#405965!important;
+}
+.theme-dark main [class*="bg-[#f8eae7]"],
+.theme-dark main [class*="bg-[#FBF3F1]"]{
+  background:#4a302f!important;border-color:#80514b!important;
+}
+.theme-dark main [class*="bg-[#f8f0dc]"],
+.theme-dark main [class*="bg-[#F5EDDD]"]{
+  background:#493b25!important;border-color:#715b36!important;
+}
