@@ -1,5 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect x="8" y="10" width="48" height="48" rx="13" fill="#F5F7F4" stroke="#172B3A" stroke-width="4"/>
-  <path d="M20 5v13M44 5v13" stroke="#172B3A" stroke-width="4" stroke-linecap="round"/>
-  <path d="m19 33 9 9 18-20" fill="none" stroke="#397D78" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 160 160" fill="none">
+  <circle cx="80" cy="80" r="75" fill="#F8FBF9" stroke="#0B5740" stroke-width="3.5"/>
+  <circle cx="80" cy="80" r="69" stroke="#B7D9CB" stroke-width="1.5"/>
+  <g stroke="#0B6247" stroke-width="2.6" stroke-linecap="round" fill="none">
+    <path d="M53 124C27 107 24 70 46 38"/>
+    <path d="M107 124C133 107 136 70 114 38"/>
+  </g>
+  <g fill="#218A52">
+    <path d="M46 49C32 48 24 38 25 27C38 28 46 37 46 49Z"/>
+    <path d="M38 68C24 69 15 60 16 49C29 49 37 57 38 68Z"/>
+    <path d="M34 87C21 91 12 83 12 72C25 70 33 77 34 87Z"/>
+    <path d="M39 106C27 114 16 109 13 98C26 92 36 98 39 106Z"/>
+    <path d="M51 120C41 129 29 126 23 117C34 109 45 112 51 120Z"/>
+    <g transform="translate(160 0) scale(-1 1)">
+      <path d="M46 49C32 48 24 38 25 27C38 28 46 37 46 49Z"/>
+      <path d="M38 68C24 69 15 60 16 49C29 49 37 57 38 68Z"/>
+      <path d="M34 87C21 91 12 83 12 72C25 70 33 77 34 87Z"/>
+      <path d="M39 106C27 114 16 109 13 98C26 92 36 98 39 106Z"/>
+      <path d="M51 120C41 129 29 126 23 117C34 109 45 112 51 120Z"/>
+    </g>
+  </g>
+  <rect x="49" y="44" width="62" height="70" rx="11" fill="#FFFFFF" stroke="#0B4E3B" stroke-width="5"/>
+  <path d="M50 64H110" stroke="#0B4E3B" stroke-width="4"/>
+  <path d="M66 39V53M94 39V53" stroke="#0B4E3B" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#A8D1BD">
+    <rect x="59" y="72" width="9" height="9" rx="2"/>
+    <rect x="74" y="72" width="9" height="9" rx="2"/>
+    <rect x="89" y="72" width="9" height="9" rx="2"/>
+    <rect x="59" y="87" width="9" height="9" rx="2"/>
+    <rect x="74" y="87" width="9" height="9" rx="2"/>
+    <rect x="89" y="87" width="9" height="9" rx="2"/>
+  </g>
+  <circle cx="107" cy="106" r="18" fill="#238F51" stroke="#FFFFFF" stroke-width="3"/>
+  <path d="m98 106 6 6 12-14" stroke="#FFFFFF" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
