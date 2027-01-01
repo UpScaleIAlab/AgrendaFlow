@@ -108,6 +108,15 @@ export async function POST(request: Request) {
     }
 
     const { day, dateLabel, time } = formatBookingDate(claimed.starts_at);
+    const { data: appointment, error: appointmentError } = await admin
+      .from('appointments')
+      .select('professional_id')
+      .eq('id', appointmentId)
+      .eq('business_id', claimed.business_id)
+      .maybeSingle();
+    if (appointmentError) throw appointmentError;
+    const agendaParams = new URLSearchParams({ date: day, appointment: appointmentId });
+    if (appointment?.professional_id) agendaParams.set('professional', appointment.professional_id);
     const customerName = String(claimed.customer_name || 'Un cliente').trim().replace(/\s+/g, ' ').slice(0, 70);
     const serviceName = String(claimed.service_name || 'Servicio reservado').trim().replace(/\s+/g, ' ').slice(0, 70);
     const { data: business, error: businessError } = await admin
@@ -119,7 +128,7 @@ export async function POST(request: Request) {
       body: healthSector
         ? 'Tienes una nueva solicitud. Ingresa a AgendaFlow para revisar los detalles.'
         : serviceName + ' · ' + dateLabel + ', ' + time + ' h. Toca «Abrir agenda» para revisar y confirmar.',
-      url: '/dashboard?date=' + encodeURIComponent(day) + '&appointment=' + encodeURIComponent(appointmentId),
+      url: '/dashboard?' + agendaParams.toString(),
       tag: 'booking-' + appointmentId,
       timestamp: Date.now(),
     });
