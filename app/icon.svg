@@ -1,35 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 160 160" fill="none">
-  <circle cx="80" cy="80" r="75" fill="#F8FBF9" stroke="#0B5740" stroke-width="3.5"/>
-  <circle cx="80" cy="80" r="69" stroke="#B7D9CB" stroke-width="1.5"/>
-  <g stroke="#0B6247" stroke-width="2.6" stroke-linecap="round" fill="none">
-    <path d="M53 124C27 107 24 70 46 38"/>
-    <path d="M107 124C133 107 136 70 114 38"/>
-  </g>
-  <g fill="#218A52">
-    <path d="M46 49C32 48 24 38 25 27C38 28 46 37 46 49Z"/>
-    <path d="M38 68C24 69 15 60 16 49C29 49 37 57 38 68Z"/>
-    <path d="M34 87C21 91 12 83 12 72C25 70 33 77 34 87Z"/>
-    <path d="M39 106C27 114 16 109 13 98C26 92 36 98 39 106Z"/>
-    <path d="M51 120C41 129 29 126 23 117C34 109 45 112 51 120Z"/>
-    <g transform="translate(160 0) scale(-1 1)">
-      <path d="M46 49C32 48 24 38 25 27C38 28 46 37 46 49Z"/>
-      <path d="M38 68C24 69 15 60 16 49C29 49 37 57 38 68Z"/>
-      <path d="M34 87C21 91 12 83 12 72C25 70 33 77 34 87Z"/>
-      <path d="M39 106C27 114 16 109 13 98C26 92 36 98 39 106Z"/>
-      <path d="M51 120C41 129 29 126 23 117C34 109 45 112 51 120Z"/>
-    </g>
-  </g>
-  <rect x="49" y="44" width="62" height="70" rx="11" fill="#FFFFFF" stroke="#0B4E3B" stroke-width="5"/>
-  <path d="M50 64H110" stroke="#0B4E3B" stroke-width="4"/>
-  <path d="M66 39V53M94 39V53" stroke="#0B4E3B" stroke-width="5" stroke-linecap="round"/>
-  <g fill="#A8D1BD">
-    <rect x="59" y="72" width="9" height="9" rx="2"/>
-    <rect x="74" y="72" width="9" height="9" rx="2"/>
-    <rect x="89" y="72" width="9" height="9" rx="2"/>
-    <rect x="59" y="87" width="9" height="9" rx="2"/>
-    <rect x="74" y="87" width="9" height="9" rx="2"/>
-    <rect x="89" y="87" width="9" height="9" rx="2"/>
-  </g>
-  <circle cx="107" cy="106" r="18" fill="#238F51" stroke="#FFFFFF" stroke-width="3"/>
-  <path d="m98 106 6 6 12-14" stroke="#FFFFFF" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 160 160" fill="none">
+<title>FM Digital Growth Agenda</title>
+<rect width="160" height="160" rx="34" fill="#F4F8F5"/>
+<rect x="23" y="38" width="114" height="100" rx="21" fill="#FFFFFF" stroke="#07534D" stroke-width="9"/>
+<path d="M48 23V48M112 23V48" stroke="#07534D" stroke-width="10" stroke-linecap="round"/>
+<path d="M45 82L61 97L89 67" stroke="#079B55" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M25 120C58 123 86 102 133 65" stroke="#079B55" stroke-width="9" stroke-linecap="round"/>
+<path d="M115 67L135 61L130 82" stroke="#079B55" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="79" y="116" width="12" height="15" rx="3" fill="#83D9A7"/>
+<rect x="97" y="101" width="12" height="30" rx="3" fill="#55C98A"/>
+<rect x="115" y="83" width="12" height="48" rx="3" fill="#079B55"/>
 </svg>
