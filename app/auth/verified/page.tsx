@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, CalendarDays, ArrowUpRight } from 'lucide-react';
+import { CheckCircle2, ArrowUpRight } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/brand-logo';
 import type { EmailOtpType } from '@supabase/supabase-js';
@@ -154,7 +154,6 @@ export default function EmailVerifiedPage() {
     <main className="grid min-h-screen place-items-center bg-[#F5F7F4] p-4 sm:p-6">
       <section className="panel w-full max-w-md p-6 text-center sm:p-9">
         <BrandLogo compact className="mx-auto mb-6 w-[180px]" />
-        <div className="brand-mark mx-auto mb-5"><CalendarDays size={20} /></div>
 
         {status === 'checking' ? (
           <>
