@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { BrandLogo } from '@/components/brand-logo';
 import {
   AlertCircle, ArrowUpRight, Building2, Check, CheckCircle2, Clock3,
   CreditCard, ExternalLink, Gift, History, LoaderCircle, RefreshCw,
@@ -164,8 +165,8 @@ export function AdminPanel() {
       <div className="mx-auto max-w-[1440px]">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.18em] text-[#397D78]"><ShieldCheck size={14}/> FM Digital Growth</div>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#172B3A] sm:text-3xl">Panel de administración</h1>
+            <BrandLogo compact className="mb-3" />
+            <h1 className="text-2xl font-semibold tracking-tight text-[#172B3A] sm:text-3xl">Panel de administración</h1>
             <p className="mt-1 text-xs text-[#718087]">Gestión de negocios, pagos Premium y referidos.</p>
           </div>
           <div className="flex items-center gap-2">
