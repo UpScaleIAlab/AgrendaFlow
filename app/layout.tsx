@@ -15,9 +15,6 @@ export const metadata: Metadata = {
     template: '%s | FM Digital Growth',
   },
   description: siteDescription,
-  alternates: {
-    canonical: '/',
-  },
   robots: {
     index: true,
     follow: true,
