@@ -24,6 +24,7 @@ type ClaimedBookingNotification = {
 
 type BusinessNotificationSettings = {
   name: string;
+  sector: string;
   whatsapp_notification_phone: string | null;
   whatsapp_notifications_enabled: boolean;
 };
@@ -129,12 +130,16 @@ export async function POST(request: Request) {
 
     const { data: business, error: businessError } = await admin
       .from('businesses')
-      .select('name,whatsapp_notification_phone,whatsapp_notifications_enabled')
+      .select('name,sector,whatsapp_notification_phone,whatsapp_notifications_enabled')
       .eq('id', auth.business_id)
       .maybeSingle();
 
     if (businessError) throw businessError;
     const settings = business as BusinessNotificationSettings | null;
+
+    if (settings?.sector === 'health') {
+      return NextResponse.json({ sent: false, reason: 'health_sector_privacy' }, { status: 202 });
+    }
 
     if (!settings?.whatsapp_notifications_enabled || !settings.whatsapp_notification_phone) {
       return NextResponse.json({ sent: false, reason: 'disabled' }, { status: 202 });
