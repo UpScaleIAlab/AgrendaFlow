@@ -16,7 +16,7 @@ Set these variables in Vercel:
 - `VAPID_PRIVATE_KEY`: private key; server-only encrypted secret. Never use a `NEXT_PUBLIC_` prefix.
 - `VAPID_SUBJECT`: a valid mailto or HTTPS contact for the application operator.
 
-The current VAPID pair is configured for Preview deployments on `feat/premium-plans-rainbow-cta` only. Production does not have these variables configured. Keep the private key in Vercel environment variables only. Do not commit it to Git.
+The VAPID public key, server-only private key, contact subject, and Supabase service-role credential are configured for both Preview and Production in Vercel. Keep private credentials in Vercel environment variables only. Never commit them to Git or expose them to the browser.
 
 ## Database
 
