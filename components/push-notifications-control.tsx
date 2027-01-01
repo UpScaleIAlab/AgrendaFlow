@@ -217,7 +217,6 @@ export function PushNotificationsControl({ autoPrompt = false }: PushNotificatio
         icon: '/notification-icon.svg',
         badge: '/notification-badge.svg',
         tag: 'fmdg-test-alert-' + Date.now(),
-        renotify: true,
         requireInteraction: true,
         vibrate: [160, 80, 160],
         timestamp: Date.now(),
