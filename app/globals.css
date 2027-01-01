@@ -931,7 +931,6 @@
 .theme-dark .notification-panel .push-notifications-control button{border-color:#506772!important}
 
 /* Dashboard dark-theme baseline: avoid low-contrast charcoal text left on dark surfaces. */
-.theme-dark main [class*="text-[#"]{color:#d5e0e5!important}
 .theme-dark main [class*="text-[#397D78]"],
 .theme-dark main [class*="text-[#286B58]"],
 .theme-dark main [class*="text-[#24514E]"]{color:#91d6c5!important}
@@ -1049,4 +1048,113 @@ img,video,canvas{max-width:100%;height:auto}
 @keyframes appointment-arrival-pulse-dark{
   0%,100%{box-shadow:0 0 0 0 rgba(145,214,197,0);background-color:transparent}
   50%{box-shadow:0 0 0 5px rgba(145,214,197,.22);background-color:rgba(36,68,63,.8)}
+}
+
+/* Final dark-theme contrast pass: lighter neutral surfaces with clear hierarchy. */
+.theme-dark{
+  --ink:#F0F4F6;
+  --paper:#1A2A34;
+  --white:#293E49;
+  --muted:#BAC8CF;
+  --line:#4A606B;
+  color-scheme:dark;
+}
+.theme-dark body{background:#1A2A34!important;color:#F0F4F6}
+.theme-dark main{color:#E8EFF2}
+.theme-dark .panel,
+.theme-dark .modal-card,
+.theme-dark .notification-panel,
+.theme-dark .mobile-more-menu{
+  background:#293E49!important;
+  border-color:#4A606B!important;
+  color:#EDF3F5!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.22);
+}
+.theme-dark header.sticky,
+.theme-dark .mobile-bottom-nav{
+  background:rgba(41,62,73,.97)!important;
+  border-color:#4A606B!important;
+}
+.theme-dark [class*="bg-white"]{background-color:#293E49!important}
+.theme-dark [class*="bg-[#F5F7F4]"]{background:#1F323D!important}
+.theme-dark [class*="border-[#E2E9E5]"],
+.theme-dark [class*="border-[#DDE7E2]"],
+.theme-dark [class*="border-[#D7E5DF]"]{border-color:#4A606B!important}
+.theme-dark .field,
+.theme-dark input:not([type="checkbox"]),
+.theme-dark select,
+.theme-dark textarea{
+  background:#1F323D!important;
+  color:#F0F4F6!important;
+  border-color:#506773!important;
+}
+.theme-dark .field::placeholder,
+.theme-dark input::placeholder,
+.theme-dark textarea::placeholder{color:#AFC0C8!important;opacity:1}
+.theme-dark .btn-secondary{
+  background:#304955!important;
+  border-color:#5B727D!important;
+  color:#F0F4F6!important;
+}
+.theme-dark .btn-secondary:hover{background:#385461!important}
+.theme-dark .theme-switcher{background:#1F323D!important;border-color:#506773!important}
+.theme-dark .theme-choice{color:#C1CED4!important}
+.theme-dark .theme-choice-active{background:#31534F!important;color:#DDF7EF!important}
+.theme-dark .nav-link{color:#D2DEE3}
+.theme-dark .nav-link-active{background:#31534F!important;color:#F2FFFB!important}
+.theme-dark .status-pending{background:#57472E!important;color:#FFE3A9!important}
+.theme-dark .status-confirmed{background:#285147!important;color:#C9F2E4!important}
+.theme-dark .status-completed{background:#3A4D54!important;color:#D9E5E9!important}
+.theme-dark .status-cancelled{background:#593B38!important;color:#FFD5CD!important}
+.theme-dark .mobile-bottom-nav-link,
+.theme-dark .mobile-more-trigger,
+.theme-dark .mobile-more-link{color:#D2DEE3!important}
+.theme-dark .mobile-bottom-nav-link[aria-current="page"],
+.theme-dark .mobile-more-trigger[aria-current="page"],
+.theme-dark .mobile-more-link[aria-current="page"]{
+  background:#31534F!important;color:#E2F8F1!important;
+}
+.theme-dark .notification-item-read{background:#293E49!important}
+.theme-dark .notification-item-unread{background:#2E4D49!important}
+.theme-dark .notification-item:hover{background:#3A535F!important}
+.theme-dark .notification-toast{
+  background:#293E49!important;border-color:#4A606B!important;color:#F0F4F6!important;
+}
+.theme-dark .push-notifications-control{
+  background:#304955!important;border-color:#506773!important;
+}
+.theme-dark .booking-public .booking-slot{
+  background:#263C47!important;border-color:#506773!important;color:#F0F4F6!important;
+}
+.theme-dark .booking-public .booking-slot:hover{
+  background:#35515C!important;border-color:#8FD6C7!important;
+}
+.theme-dark .booking-public .booking-slot[aria-pressed="true"]{
+  background:#397D78!important;border-color:#A0E4D4!important;color:#fff!important;
+}
+.theme-dark .booking-public [class*="bg-[#DCEBE6]"]{
+  background:#31534F!important;color:#E1F7F0!important;
+}
+.theme-dark .booking-public [class*="text-[#24514E]"]{color:#A8E5D5!important}
+.theme-dark .eyebrow{color:#A0E2D1!important}
+.theme-dark .appointment-arrival-highlight{outline-color:#A0E2D1!important}
+
+/* Semantic text colors remain distinct instead of being flattened by a page-wide override. */
+.theme-dark [class*="text-[#397D78]"],
+.theme-dark [class*="text-[#286B58]"],
+.theme-dark [class*="text-[#24514E]"]{color:#91D9C8!important}
+.theme-dark [class*="text-[#9c5147]"],
+.theme-dark [class*="text-[#a45f52]"],
+.theme-dark [class*="text-[#A45F52]"]{color:#FFC0B6!important}
+.theme-dark [class*="text-[#8B7042]"],
+.theme-dark [class*="text-[#80653D]"],
+.theme-dark [class*="text-[#946C2C]"]{color:#FFDEA0!important}
+.theme-dark [class*="text-[#718087]"],
+.theme-dark [class*="text-[#53666A]"],
+.theme-dark [class*="text-[#55676E]"],
+.theme-dark [class*="text-[#8A9693]"],
+.theme-dark [class*="text-[#8a9693]"]{color:#C1CDD3!important}
+
+@media(prefers-reduced-motion:reduce){
+  .theme-dark .appointment-arrival-highlight{animation:none}
 }
