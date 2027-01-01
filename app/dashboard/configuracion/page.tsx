@@ -14,6 +14,9 @@ export default function DashboardSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [businessId, setBusinessId] = useState('');
   const [businessName, setBusinessName] = useState('Tu negocio');
+  const [sector, setSector] = useState('independent');
+  const [requireCustomerRut, setRequireCustomerRut] = useState(false);
+  const [privacyPolicyUrl, setPrivacyPolicyUrl] = useState('');
   const [phone, setPhone] = useState('');
   const [enabled, setEnabled] = useState(false);
   const [notice, setNotice] = useState('');
@@ -30,7 +33,7 @@ export default function DashboardSettingsPage() {
 
         const { data: business, error: businessError } = await supabase
           .from('businesses')
-          .select('id,name,whatsapp_notification_phone,whatsapp_notifications_enabled')
+          .select('id,name,sector,require_customer_rut,privacy_policy_url,whatsapp_notification_phone,whatsapp_notifications_enabled')
           .eq('owner_id', user.id)
           .maybeSingle();
 
@@ -41,6 +44,9 @@ export default function DashboardSettingsPage() {
         if (!active) return;
         setBusinessId(business.id);
         setBusinessName(business.name || 'Tu negocio');
+        setSector(business.sector || 'independent');
+        setRequireCustomerRut(Boolean(business.require_customer_rut));
+        setPrivacyPolicyUrl(business.privacy_policy_url || '');
         setPhone(business.whatsapp_notification_phone ? '+' + business.whatsapp_notification_phone : '');
         setEnabled(Boolean(business.whatsapp_notifications_enabled));
       } catch (err) {
@@ -61,6 +67,17 @@ export default function DashboardSettingsPage() {
     setNotice('');
 
     const normalizedPhone = phone.replace(/\D/g, '');
+    if (sector === 'health' && enabled) {
+      setError('Por protección de datos, las notificaciones WhatsApp con detalles de reservas están deshabilitadas para negocios de salud.');
+      setSaving(false);
+      return;
+    }
+    const normalizedPrivacyUrl = privacyPolicyUrl.trim();
+    if (normalizedPrivacyUrl && (!/^https:\/\//i.test(normalizedPrivacyUrl) || !URL.canParse(normalizedPrivacyUrl))) {
+      setError('La política de privacidad del negocio debe utilizar una dirección HTTPS válida.');
+      setSaving(false);
+      return;
+    }
     if (enabled && !/^[1-9][0-9]{7,14}$/.test(normalizedPhone)) {
       setError('Ingresa un teléfono válido con código de país. Ejemplo Chile: +56912345678.');
       setSaving(false);
@@ -76,13 +93,17 @@ export default function DashboardSettingsPage() {
         .from('businesses')
         .update({
           whatsapp_notification_phone: normalizedPhone || null,
-          whatsapp_notifications_enabled: enabled,
+          whatsapp_notifications_enabled: sector === 'health' ? false : enabled,
+          require_customer_rut: sector === 'health' ? requireCustomerRut : false,
+          privacy_policy_url: normalizedPrivacyUrl || null,
         })
         .eq('id', businessId)
         .eq('owner_id', user.id);
 
       if (saveError) throw saveError;
       setPhone(normalizedPhone ? '+' + normalizedPhone : '');
+      setEnabled(sector === 'health' ? false : enabled);
+      setPrivacyPolicyUrl(normalizedPrivacyUrl);
       setNotice('Tus preferencias quedaron guardadas.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos guardar tus preferencias.');
@@ -153,15 +174,22 @@ export default function DashboardSettingsPage() {
                   <input
                     type="checkbox"
                     className="mt-0.5 h-4 w-4 shrink-0 accent-[#397D78]"
-                    checked={enabled}
+                    checked={sector === 'health' ? false : enabled}
+                    disabled={sector === 'health'}
                     onChange={event => setEnabled(event.target.checked)}
                   />
                   <span className="min-w-0">
-                    <span className="block text-xs font-semibold text-[#172B3A]">Quiero recibir avisos de nuevas reservas por WhatsApp.</span>
+                    <span className="block text-xs font-semibold text-[#172B3A]">Quiero recibir avisos de nuevas reservas por WhatsApp.</span>{sector === 'health' && <span className="mt-1 block text-[10px] leading-5 text-[#9c5147]">Deshabilitado para negocios de salud: no se enviarán datos de pacientes a través de WhatsApp desde AgendaFlow.</span>}
                     <span className="mt-1 block text-[10px] leading-5 text-[#718087]">Puedes activar o desactivar esta preferencia cuando quieras.</span>
                   </span>
                 </label>
 
+                {sector === 'health' && <div className="rounded-xl border border-[#D7E5DF] bg-[#F7F9F7] p-4">
+                  <div className="text-xs font-semibold text-[#172B3A]">Privacidad para reservas de salud</div>
+                  <label className="mt-3 flex cursor-pointer items-start gap-3 text-[11px] leading-5 text-[#294553]"><input type="checkbox" checked={requireCustomerRut} onChange={e=>setRequireCustomerRut(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#397D78]"/><span><strong>Solicitar RUT en las reservas.</strong><span className="mt-1 block text-[10px] font-normal text-[#718087]">Desactivado por defecto. Actívalo solo cuando tengas una finalidad legítima y hayas informado a tus pacientes.</span></span></label>
+                  <label className="mt-3 block text-[11px] font-semibold text-[#294553]">Política de privacidad de tu establecimiento (opcional)<input type="url" className="field mt-1.5" value={privacyPolicyUrl} onChange={e=>setPrivacyPolicyUrl(e.target.value)} placeholder="https://tusitio.cl/privacidad"/><span className="mt-1 block text-[10px] font-normal leading-5 text-[#718087]">Este enlace aparecerá en tu formulario público de reservas para que tus pacientes puedan consultar tu propia política.</span></label>
+                  <div className="mt-3 rounded-lg bg-[#FBF7ED] p-3 text-[10px] leading-5 text-[#786B53]">AgendaFlow no es una ficha clínica. No registres diagnósticos, tratamientos ni antecedentes médicos en notas.</div>
+                </div>}
                 <div className="rounded-2xl border border-[#DDE7E2] bg-white p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-[11px] font-bold text-[#294553]"><MessageCircle size={15} className="text-[#25A568]"/> Ejemplo del mensaje que recibirás</div>
