@@ -206,9 +206,11 @@ export function PushNotificationsControl({ autoPrompt = false }: PushNotificatio
     setBusy(true);
     setMessage('');
     try {
-      await (navigator.serviceWorker.getRegistration('/')
-        || navigator.serviceWorker.register('/sw.js', { scope: '/' }));
-      const registration = await navigator.serviceWorker.ready;
+      let registration = await navigator.serviceWorker.getRegistration('/');
+      if (!registration) {
+        registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      }
+      await navigator.serviceWorker.ready;
 
       await registration.showNotification('Prueba de FM Digital Growth', {
         body: 'Si este aviso aparece como ventana emergente, las alertas de este dispositivo están habilitadas.',
