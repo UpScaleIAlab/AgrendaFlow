@@ -11,9 +11,9 @@
 <rect x="128" y="84" width="13" height="53" rx="3" fill="#39C77D"/>
 </g>
 <path d="M177 35V135" stroke="#607B78" stroke-width="2"/>
-<text x="205" y="78" font-family="Inter, Avenir, Arial, sans-serif" font-size="55" font-weight="800" letter-spacing="-2.2" fill="#F4F8F6">FM Digital <tspan fill="#68D99B">Growth</tspan></text>
+<text x="205" y="78" font-family="Inter, Avenir, Arial, sans-serif" font-size="55" font-weight="800" letter-spacing="-2.2" fill="#FFFFFF">FM Digital <tspan fill="#68D99B">Growth</tspan></text>
 <rect x="205" y="96" width="184" height="43" rx="21.5" fill="#0B704A"/>
 <text x="297" y="125" text-anchor="middle" font-family="Inter, Avenir, Arial, sans-serif" font-size="19" font-weight="750" letter-spacing="4.4" fill="#FFFFFF">AGENDA</text>
 <circle cx="414" cy="117.5" r="4.5" fill="#68D99B"/>
-<text x="433" y="125" font-family="Inter, Avenir, Arial, sans-serif" font-size="20" font-weight="650" letter-spacing="1.2" fill="#DCEAE4">by FM Digital</text>
+<text x="433" y="125" font-family="Inter, Avenir, Arial, sans-serif" font-size="20" font-weight="650" letter-spacing="1.2" fill="#FFFFFF">by FM Digital</text>
 </svg>
