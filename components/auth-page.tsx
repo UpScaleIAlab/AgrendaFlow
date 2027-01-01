@@ -224,6 +224,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               </button>
             </form>
 
+            {register && <p className="mt-4 text-center text-[10px] leading-5 text-[#718087]">Al crear tu cuenta podrás revisar y aceptar los <Link href="/terminos" className="font-semibold text-[#397D78] underline">Términos</Link>, la <Link href="/privacidad" className="font-semibold text-[#397D78] underline">Política de privacidad</Link> y el <Link href="/acuerdo-tratamiento" className="font-semibold text-[#397D78] underline">Acuerdo de tratamiento de datos</Link> antes de acceder al panel.</p>}
+
             <p className="mt-6 text-center text-[11px] text-[#718087]">
               {register ? '¿Ya tienes cuenta?' : '¿Primera vez en FM Digital Growth?'}{' '}
               <Link className="font-semibold text-[#397D78]" href={register ? '/login' : '/registro'}>
