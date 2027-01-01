@@ -1158,3 +1158,18 @@ img,video,canvas{max-width:100%;height:auto}
 @media(prefers-reduced-motion:reduce){
   .theme-dark .appointment-arrival-highlight{animation:none}
 }
+
+
+/* Adaptive brand mark: use the correct wordmark contrast for the active appearance. */
+.brand-logo-adaptive{
+  display:block;
+  max-width:100%;
+  aspect-ratio:760 / 160;
+  background-image:url('/fmdg-logo.svg');
+  background-position:center;
+  background-repeat:no-repeat;
+  background-size:contain;
+}
+.theme-dark .brand-logo-adaptive{
+  background-image:url('/fmdg-logo-light.svg');
+}
