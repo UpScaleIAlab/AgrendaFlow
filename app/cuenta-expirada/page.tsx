@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { CalendarDays, LockKeyhole, LogOut, MessageCircle, Phone } from 'lucide-react';
+import { LockKeyhole, LogOut, MessageCircle, Phone } from 'lucide-react';
 import { buildWhatsAppContactHref, CALL_CONTACT_DISPLAY, CALL_CONTACT_HREF, WHATSAPP_CONTACT_DISPLAY } from '@/lib/contact';
 import { PremiumUpgradeCard } from '@/components/premium-upgrade-card';
+import { BrandLogo } from '@/components/brand-logo';
 
 export default function ExpiredAccountPage() {
   const router = useRouter();
@@ -27,7 +28,7 @@ export default function ExpiredAccountPage() {
 
   return <main className="grid min-h-screen place-items-center bg-[#F5F7F4] p-5">
     <section className="panel w-full max-w-md p-8 text-center">
-      <div className="brand-mark mx-auto mb-5"><CalendarDays size={20}/></div>
+      <BrandLogo compact className="mx-auto mb-5" />
       <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-[#f5eddd] text-[#a38a60]"><LockKeyhole size={22}/></div>
       <p className="eyebrow">Acceso suspendido</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Tu agenda está pausada</h1>
