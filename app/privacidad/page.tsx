@@ -7,9 +7,9 @@ export default function PrivacyPage() {
   return (
     <LegalDocument title="Política de privacidad" updated="1 de enero de 2027">
       <p><strong>Versión {LEGAL_VERSIONS.privacy}.</strong> Esta política explica cómo se tratan los datos personales en FM Digital Growth y AgendaFlow, qué roles cumplen la plataforma y los negocios que la utilizan, y cómo ejercer los derechos correspondientes.</p>
-      <section><h2>1. Identificación del proveedor de la plataforma</h2>
-        <p>FM Digital Growth es una marca comercial operada en Chile por una persona natural:</p>
-        <ul><li><strong>Titular:</strong> Francisco Javier Marin Sepulveda.</li><li><strong>RUT:</strong> 22.418.274-0.</li><li><strong>Domicilio:</strong> Pedro Albéniz 72, Padre Hurtado, Chile.</li><li><strong>Correo de contacto:</strong> contacto.fmdigital@gmail.com.</li></ul>
+      <section><h2>1. Identificación del responsable de los datos de cuenta</h2>
+        <p>FM Digital Growth es una marca comercial operada en Chile por Francisco Javier Marin Sepulveda, quien actúa como responsable del tratamiento de los datos de cuenta, suscripción y soporte propios de la plataforma. La identificación legal completa y el domicilio del proveedor se encuentran en la sección 1 de los <a href="/terminos">Términos y condiciones</a>.</p>
+        <p>Correo de contacto para asuntos de privacidad: <a href="mailto:contacto.fmdigital@gmail.com">contacto.fmdigital@gmail.com</a>.</p>
       </section>
       <section><h2>2. Alcance y naturaleza del servicio</h2>
         <p>AgendaFlow es una plataforma de software que permite a negocios y profesionales configurar servicios, horarios, profesionales y recibir solicitudes de reserva. FM Digital Growth presta el servicio tecnológico y no presta el servicio que una persona reserva con un negocio.</p>
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
       </section>
       <section><h2>13. Cambios y contacto</h2>
         <p>La política puede actualizarse por cambios legales, tecnológicos, contractuales o funcionales. La versión vigente se publicará en esta página y, cuando el cambio afecte las condiciones aceptadas por los negocios, se podrá solicitar una nueva aceptación.</p>
-        <p><strong>Contacto:</strong> Francisco Javier Marin Sepulveda, FM Digital Growth, Pedro Albéniz 72, Padre Hurtado, Chile. Correo: <a href="mailto:contacto.fmdigital@gmail.com">contacto.fmdigital@gmail.com</a>.</p>
+        <p>Para consultas sobre esta política o para ejercer derechos respecto de datos tratados directamente por FM Digital Growth, escribe a <a href="mailto:contacto.fmdigital@gmail.com">contacto.fmdigital@gmail.com</a>.</p>
       </section>
       <p className="rounded-xl bg-[#F5F7F4] p-4 text-[12px] leading-6">Marco normativo: esta política se prepara considerando la Ley 19.628 actualmente vigente y anticipa la adaptación a la Ley 21.719, cuya entrada en vigor está prevista para el 15 de octubre de 2027. La aplicación concreta de las normas a cada negocio depende de su actividad y debe ser revisada por asesoría jurídica.</p>
     </LegalDocument>
