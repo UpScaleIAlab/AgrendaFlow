@@ -114,17 +114,20 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
  useEffect(()=>{
   if(!businessId)return;
   let active=true;
+  const supabase=createClient();
   const refreshAppointments=async()=>{
-   const supabase=createClient();
    const {data:rows,error}=await supabase.from('appointments').select('*,customers(full_name,phone,rut)').eq('business_id',businessId).order('starts_at');
    if(error){console.error('No se pudieron actualizar las reservas',error);return}
    if(!active)return;
-   const appointments:Appointment[]=((rows||[]) as AppointmentRow[]).map((a:AppointmentRow)=>{const d=new Date(a.starts_at);return{id:a.id,date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,time:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,durationMinutes:Math.max(5,Math.round((new Date(a.ends_at).getTime()-new Date(a.starts_at).getTime())/60000)),customer:a.customers?.full_name||'Cliente',phone:a.customers?.phone||'',customerRut:a.customers?.rut||'',serviceId:a.service_id||'',professionalId:a.professional_id,notes:data.sector==='health'?'':(a.notes||''),status:a.status}});
+   const appointments:Appointment[]=((rows||[]) as AppointmentRow[]).map((a:AppointmentRow)=>{const d=new Date(a.starts_at);return{id:a.id,date:String(d.getFullYear())+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),durationMinutes:Math.max(5,Math.round((new Date(a.ends_at).getTime()-new Date(a.starts_at).getTime())/60000)),customer:a.customers?.full_name||'Cliente',phone:a.customers?.phone||'',customerRut:a.customers?.rut||'',serviceId:a.service_id||'',professionalId:a.professional_id,notes:data.sector==='health'?'':(a.notes||''),status:a.status}});
    setData(d=>({...d,appointments}));
   };
+  const channel=supabase.channel('agenda-appointments-'+businessId).on('postgres_changes',{event:'*',schema:'public',table:'appointments',filter:'business_id=eq.'+businessId},()=>void refreshAppointments()).subscribe();
   const timer=window.setInterval(()=>void refreshAppointments(),12000);
+  const refreshWhenVisible=()=>{if(document.visibilityState==='visible')void refreshAppointments()};
   window.addEventListener('focus',refreshAppointments);
-  return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',refreshAppointments)};
+  document.addEventListener('visibilitychange',refreshWhenVisible);
+  return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',refreshAppointments);document.removeEventListener('visibilitychange',refreshWhenVisible);void supabase.removeChannel(channel)};
  },[businessId]);
 
  const value=useMemo<ContextValue>(()=>({
