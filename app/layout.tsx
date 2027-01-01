@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: 'FM Digital Growth | Tu agenda online, simple y efectiva',
   description: 'Deja de coordinar cada reserva mensaje por mensaje. Organiza servicios, horarios y solicitudes desde un solo enlace con FM Digital Growth. Comienza gratis con el plan Free.',
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icon.svg', shortcut: '/icon.svg', apple: '/apple-touch-icon.png' },
+  icons: { icon: '/icon.svg', shortcut: '/icon.svg' },
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'FM Digital Growth' },
   other: { 'mobile-web-app-capable': 'yes', 'theme-color': '#172B3A' },
 };
