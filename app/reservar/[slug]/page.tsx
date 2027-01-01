@@ -13,7 +13,7 @@ type PublicHour={weekday:number;enabled:boolean;opens_at:string;closes_at:string
 type BusySlot={starts_at:string;ends_at:string};
 type WeeklyBusySlot={weekdays:number[];starts_at:string;ends_at:string};
 type PublicProfessional={id:string;name:string;hours:PublicHour[];busy:BusySlot[];weekly_busy?:WeeklyBusySlot[]};
-type PublicBookingData={business:{name:string;phone:string;slug:string;timezone:string;sector:string;logo_url?:string|null;show_branding?:boolean;plan?:'free'|'premium'};services:PublicService[];professionals?:PublicProfessional[];hours:PublicHour[];busy:BusySlot[];weekly_busy?:WeeklyBusySlot[];booking_limit_reached?:boolean;booking_count?:number;booking_limit?:number|null};
+type PublicBookingData={business:{name:string;phone:string;slug:string;timezone:string;sector:string;require_customer_rut?:boolean;privacy_policy_url?:string|null;logo_url?:string|null;show_branding?:boolean;plan?:'free'|'premium'};services:PublicService[];professionals?:PublicProfessional[];hours:PublicHour[];busy:BusySlot[];weekly_busy?:WeeklyBusySlot[];booking_limit_reached?:boolean;booking_count?:number;booking_limit?:number|null};
 const mins=(t:string)=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 const fmt=(n:number)=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
 
@@ -29,6 +29,8 @@ export default function BookingPage(){
  const [phone,setPhone]=useState('');
  const [rut,setRut]=useState('');
  const [notes,setNotes]=useState('');
+ const [privacyConsent,setPrivacyConsent]=useState(false);
+ const [sensitiveDataConsent,setSensitiveDataConsent]=useState(false);
  const [error,setError]=useState('');
  const [done,setDone]=useState(false);
  const [submitting,setSubmitting]=useState(false);
@@ -79,7 +81,7 @@ export default function BookingPage(){
  const submit=async()=>{
   if(!publicData){setError('No se pudo cargar la información del negocio. Actualiza la página e inténtalo nuevamente.');return}
   if(publicData.booking_limit_reached){setError('Este negocio alcanzó el límite mensual del plan Free y no puede recibir más solicitudes por ahora.');return}
-  if(!service||!time||!name.trim()||!phone.trim()||(publicData?.business.sector==='health'&&!rut.trim())){setError('Completa tus datos y selecciona una hora disponible.');return}
+  if(!service||!time||!name.trim()||!phone.trim()||(publicData.business.sector==='health'&&publicData.business.require_customer_rut===true&&!rut.trim())||!privacyConsent||(publicData.business.sector==='health'&&!sensitiveDataConsent)){setError('Completa tus datos, selecciona una hora y acepta los avisos de privacidad correspondientes.');return}
   setError('');setSubmitting(true);
   try{
    const startsAt=new Date(`${date}T${time}:00`).toISOString();
@@ -91,8 +93,10 @@ export default function BookingPage(){
     p_starts_at:startsAt,
     p_full_name:name.trim(),
     p_phone:phone.trim(),
-    p_rut:publicData.business.sector==='health'?rut.trim():null,
-    p_notes:notes.trim()||null
+    p_rut:publicData.business.sector==='health'&&rut.trim()?rut.trim():null,
+    p_notes:publicData.business.sector==='health'?null:(notes.trim()||null),
+    p_privacy_consent:privacyConsent,
+    p_sensitive_data_consent:publicData.business.sector==='health'?sensitiveDataConsent:false
    });
    const bookingPayload = bookingResult as {appointment_id?:string;notification_token?:string}|null;
    const appointmentId = bookingPayload?.appointment_id;
@@ -162,7 +166,13 @@ export default function BookingPage(){
     {professionals.length>1&&<label className="block text-[11px] font-semibold text-[#6d6b62]">2. Elige un profesional<select className="field mt-1.5" value={selectedProfessional?.id||''} onChange={e=>{setProfessionalId(e.target.value);setTime('')}}>{professionals.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
     <label className="block text-[11px] font-semibold text-[#6d6b62]">{professionals.length>1?'3.':'2.'} Selecciona una fecha<input type="date" min={localDate(new Date())} className="field mt-1.5" value={date} onChange={e=>{setDate(e.target.value);setTime('')}}/></label>
     <div><div className="mb-2 text-[11px] font-semibold text-[#6d6b62]">{professionals.length>1?'4.':'3.'} Horarios disponibles</div>{!publicData.hours.length?<p className="rounded-xl bg-[#f8eae7] p-3 text-[11px] text-[#9c5147]">Este negocio todavía no configuró sus horarios de atención.</p>:!service?<p className="booking-hint rounded-xl bg-[#DCEBE6] p-3 text-[11px] text-[#99968d]">Primero selecciona un servicio.</p>:!hours?.enabled?<p className="rounded-xl bg-[#DCEBE6] p-3 text-[11px] text-[#99968d]">El negocio no atiende ese día. Prueba otra fecha.</p>:slots.length?<div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{slots.map(s=><button key={s} onClick={()=>setTime(s)} className={`rounded-xl border px-2 py-3 text-[12px] font-semibold transition ${time===s?'border-[#172B3A] bg-[#172B3A] text-white':'booking-slot border-[#E2E9E5] bg-white text-[#55564e] hover:border-[#397D78]'}`}>{s}</button>)}</div>:<p className="rounded-xl bg-[#DCEBE6] p-3 text-[11px] text-[#99968d]">No quedan horas disponibles para esta fecha.</p>}</div>
-    <div className="border-t border-[#E2E9E5] pt-5"><div className="mb-3 text-[11px] font-semibold text-[#6d6b62]">{professionals.length>1?'5.':'4.'} Tus datos</div><div className="space-y-3"><input className="field" value={name} onChange={e=>setName(e.target.value)} placeholder="Nombre y apellido"/><input type="tel" inputMode="tel" autoComplete="tel" className="field" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+56912345678" aria-label="Teléfono con código de país"/><p className="text-[10px] leading-5 text-[#718087]">Ingresa tu número con código de país. Ejemplo Chile: +56912345678.</p>{publicData.business.sector==='health'&&<label className="block text-[11px] font-semibold text-[#6d6b62]">RUT<input className="field mt-1.5" value={rut} onChange={e=>setRut(e.target.value)} placeholder="12.345.678-9" autoComplete="off" required/></label>}<textarea className="field" rows={2} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Notas (opcional)"/></div></div>
+    <div className="border-t border-[#E2E9E5] pt-5"><div className="mb-3 text-[11px] font-semibold text-[#6d6b62]">{professionals.length>1?'5.':'4.'} Tus datos</div><div className="space-y-3"><input className="field" value={name} onChange={e=>setName(e.target.value)} placeholder="Nombre y apellido"/><input type="tel" inputMode="tel" autoComplete="tel" className="field" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+56912345678" aria-label="Teléfono con código de país"/><p className="text-[10px] leading-5 text-[#718087]">Ingresa tu número con código de país. Ejemplo Chile: +56912345678.</p>{publicData.business.sector==='health'&&<label className="block text-[11px] font-semibold text-[#6d6b62]">RUT {publicData.business.require_customer_rut?'(obligatorio)':'(opcional)'}<input className="field mt-1.5" value={rut} onChange={e=>setRut(e.target.value)} placeholder="12.345.678-9" autoComplete="off" required={publicData.business.require_customer_rut===true}/><span className="mt-1 block text-[10px] font-normal leading-4 text-[#718087]">Este negocio solicita RUT {publicData.business.require_customer_rut?'para gestionar la reserva.':'solo cuando lo considera necesario.'}</span></label>}{publicData.business.sector==='health'?<p className="rounded-xl border border-[#E8DCC4] bg-[#FBF7ED] p-3 text-[10px] leading-5 text-[#786B53]">Por privacidad, no ingreses diagnósticos, tratamientos, medicamentos, resultados de exámenes ni antecedentes clínicos. AgendaFlow no es una ficha clínica.</p>:<textarea className="field" rows={2} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Notas (opcional)"/>}</div></div>
+    <div className="space-y-3 rounded-xl border border-[#DDE7E2] bg-[#F7F9F7] p-4 text-[10px] leading-5 text-[#52666B]">
+     <label className="flex items-start gap-2.5"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#397D78]" checked={privacyConsent} onChange={e=>setPrivacyConsent(e.target.checked)}/><span>He leído el aviso y autorizo a <strong>{publicData.business.name}</strong> a tratar mis datos para gestionar esta reserva y contactarme por ella. FM Digital Growth presta la plataforma tecnológica AgendaFlow y procesa los datos por cuenta del negocio.</span></label>
+     <p className="pl-6"><Link href="/privacidad" target="_blank" className="font-semibold text-[#397D78] underline">Leer Política de privacidad de FM Digital Growth</Link>{publicData.business.privacy_policy_url&&<> · <a href={publicData.business.privacy_policy_url} target="_blank" rel="noreferrer" className="font-semibold text-[#397D78] underline">Política de privacidad del negocio</a></>}</p>
+     {publicData.business.sector==='health'&&<label className="flex items-start gap-2.5"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#397D78]" checked={sensitiveDataConsent} onChange={e=>setSensitiveDataConsent(e.target.checked)}/><span>Autorizo expresamente a <strong>{publicData.business.name}</strong> a tratar los datos sensibles que puedan derivarse del tipo de atención solicitada, únicamente para gestionar esta reserva y conforme a la información entregada por el establecimiento.</span></label>}
+     <p className="text-[9px] text-[#8B9694]">Versión del aviso: 1.0 · 01-01-2027. La autorización se registra con fecha y hora del servidor junto a esta solicitud.</p>
+    </div>
     {error&&<p className="text-[11px] text-[#a45f52]">{error}</p>}
     <button disabled={submitting||!!publicData.booking_limit_reached} onClick={submit} className="btn-primary w-full py-3.5 disabled:opacity-60">{submitting?'Guardando...':'Solicitar hora'} <ArrowLeft className="rotate-180" size={14}/></button>
     <button onClick={()=>void loadAvailability()} className="w-full text-center text-[10px] text-[#718087] underline">Actualizar horarios disponibles</button>
