@@ -112,12 +112,21 @@ export default function BookingPage(){
    if (appointmentId && notificationToken) {
     // Push is attempted before WhatsApp because a successful WhatsApp delivery may clear the shared one-time token.
     try {
-     await fetch('/api/notifications/push/booking', {
+     const pushResponse = await fetch('/api/notifications/push/booking', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ appointmentId, notificationToken }),
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(15000),
      });
+     const pushResult = await pushResponse.json().catch(() => ({}));
+     if (!pushResponse.ok || pushResult.sent !== true) {
+      // The appointment is already saved; keep this as an observable delivery
+      // failure without presenting it as a booking failure to the customer.
+      console.warn('El aviso push no llegó a completarse:', {
+       status: pushResponse.status,
+       reason: pushResult.reason || pushResult.error || 'not_sent',
+      });
+     }
     } catch (pushError) {
      console.warn('No se pudo confirmar el envío del aviso push. La reserva quedó guardada.', pushError);
     }
