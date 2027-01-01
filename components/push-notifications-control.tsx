@@ -202,10 +202,38 @@ export function PushNotificationsControl({ autoPrompt = false }: PushNotificatio
       setBusy(false);
     }
   };
+  const testNotification = async () => {
+    setBusy(true);
+    setMessage('');
+    try {
+      const registration = await navigator.serviceWorker.getRegistration('/')
+        || await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+
+      await registration.showNotification('Prueba de FM Digital Growth', {
+        body: 'Si este aviso aparece como ventana emergente, las alertas de este dispositivo están habilitadas.',
+        icon: '/notification-icon.svg',
+        badge: '/notification-badge.svg',
+        tag: 'fmdg-test-alert-' + Date.now(),
+        renotify: true,
+        requireInteraction: true,
+        vibrate: [160, 80, 160],
+        timestamp: Date.now(),
+        actions: [{ action: 'open-agenda', title: 'Abrir agenda' }],
+        data: { url: '/dashboard' },
+      });
+
+      setMessage('Prueba enviada. Si solo aparece al desplegar las notificaciones, revisa los avisos emergentes de Chrome y Android.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'No pudimos mostrar la notificación de prueba.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const description = state === 'not-configured'
     ? 'La activación de avisos estará disponible cuando se complete la configuración del servicio.'
     : state === 'subscribed'
-    ? 'Recibirás avisos aunque no tengas la agenda abierta.'
+    ? 'Recibirás avisos aunque no tengas la agenda abierta. La aparición como ventana emergente también depende de los ajustes del teléfono.'
     : state === 'ios-install'
       ? 'En iPhone o iPad, agrega FM Digital Growth a la pantalla de inicio y abre la app desde su icono.'
       : state === 'unsupported'
@@ -303,9 +331,14 @@ export function PushNotificationsControl({ autoPrompt = false }: PushNotificatio
           <p className="mt-0.5 text-[11px] leading-5 text-[#55676E]">{description}</p>
           {message && <p role="status" className="mt-1 text-[11px] leading-5 text-[#286B58]">{message}</p>}
           {state === 'subscribed' ? (
-            <button type="button" onClick={() => void disable()} disabled={busy} className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-[#D7E5DF] bg-white px-3 text-[11px] font-semibold text-[#294553] disabled:opacity-50">
-              {busy ? 'Actualizando…' : 'Desactivar en este dispositivo'}
-            </button>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={() => void testNotification()} disabled={busy} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#286B58] px-3 text-[11px] font-semibold text-white disabled:opacity-50">
+                <BellRing size={13}/>{busy ? 'Enviando…' : 'Probar alerta'}
+              </button>
+              <button type="button" onClick={() => void disable()} disabled={busy} className="inline-flex min-h-11 items-center rounded-lg border border-[#D7E5DF] bg-white px-3 text-[11px] font-semibold text-[#294553] disabled:opacity-50">
+                {busy ? 'Actualizando…' : 'Desactivar en este dispositivo'}
+              </button>
+            </div>
           ) : state === 'available' || state === 'error' ? (
             <button type="button" onClick={() => void activate()} disabled={busy} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#286B58] px-3 text-[11px] font-semibold text-white disabled:opacity-50">
               <BellRing size={13}/>{busy ? 'Activando…' : 'Activar notificaciones'}
