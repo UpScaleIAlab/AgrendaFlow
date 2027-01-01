@@ -2,10 +2,12 @@
 
 import { AppShell } from '@/components/app-shell';
 import { useAgenda } from '@/components/agenda-provider';
-import { MessageCircle, Users, CalendarDays } from 'lucide-react';
+import { MessageCircle, Users, CalendarDays, Eye, EyeOff } from 'lucide-react';
+import { useState } from 'react';
 
 export default function CustomersPage() {
   const { data } = useAgenda();
+  const [visibleRuts, setVisibleRuts] = useState<string[]>([]);
 
   const customers = Array.from(
     data.appointments.reduce((map, appointment) => {
@@ -88,7 +90,7 @@ export default function CustomersPage() {
             <div key={customer.phone} className="grid min-w-0 gap-3 border-b border-[#E2E9E5] px-3 py-4 last:border-0 sm:grid-cols-[1fr_auto] sm:items-center sm:px-5 sm:py-5">
               <div>
                 <div className="text-[13px] font-semibold">{customer.name}</div>
-                <div className="mt-1 text-[10px] text-[#718087]">{customer.phone}{data.sector==='health'&&customer.rut?` · RUT: ${customer.rut}`:''} · {customer.count} {customer.count === 1 ? 'reserva' : 'reservas'} · Última visita: {customer.lastDate}</div>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-[#718087]">{customer.phone}{data.sector==='health'&&customer.rut&&<span className="inline-flex items-center gap-1 rounded-md bg-[#F5F7F4] px-2 py-1"><span>{visibleRuts.includes(customer.phone)?customer.rut:'RUT protegido'}</span><button type="button" onClick={()=>setVisibleRuts(prev=>prev.includes(customer.phone)?prev.filter(x=>x!==customer.phone):[...prev,customer.phone])} className="inline-flex items-center gap-1 font-semibold text-[#397D78]" aria-label={visibleRuts.includes(customer.phone)?'Ocultar RUT':'Mostrar RUT'}>{visibleRuts.includes(customer.phone)?<><EyeOff size={12}/> Ocultar</>:<><Eye size={12}/> Mostrar</>}</button></span>} · {customer.count} {customer.count === 1 ? 'reserva' : 'reservas'} · Última visita: {customer.lastDate}</div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {customer.appointments
                     .sort((a, b) => `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`))
@@ -96,7 +98,7 @@ export default function CustomersPage() {
                     .map((appointment) => (
                       <span key={appointment.id} className="rounded-lg bg-[#f4f1e9] px-2.5 py-2 text-[9px] leading-4 text-[#77766e]">
                         <span className="block font-semibold">{serviceName(appointment.serviceId)}</span>
-                        <span>{appointment.date} · {appointment.time} · {appointmentStatus(appointment.status)}{appointment.notes&&<span className="mt-1 block max-w-[360px] whitespace-normal text-[#397D78]">Nota interna: {appointment.notes}</span>}</span>
+                        <span>{appointment.date} · {appointment.time} · {appointmentStatus(appointment.status)}{data.sector!=='health'&&appointment.notes&&<span className="mt-1 block max-w-[360px] whitespace-normal text-[#397D78]">Nota interna: {appointment.notes}</span>}</span>
                       </span>
                     ))}
                 </div>
