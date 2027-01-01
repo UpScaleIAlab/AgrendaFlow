@@ -218,7 +218,6 @@ export function PushNotificationsControl({ autoPrompt = false }: PushNotificatio
         badge: '/notification-badge.svg',
         tag: 'fmdg-test-alert-' + Date.now(),
         requireInteraction: true,
-        timestamp: Date.now(),
         actions: [{ action: 'open-agenda', title: 'Abrir agenda' }],
         data: { url: '/dashboard' },
       });
