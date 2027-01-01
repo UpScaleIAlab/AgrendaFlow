@@ -1,4 +1,17 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'Agenda online para negocios y profesionales',
+  description: 'Organiza reservas, servicios y horarios de tu negocio con una agenda online. Comparte un enlace para que tus clientes soliciten horas. Comienza gratis.',
+  alternates: { canonical: '/' },
+  openGraph: {
+    title: 'Agenda online para negocios y profesionales | FM Digital Growth',
+    description: 'Organiza reservas, servicios y horarios desde un solo enlace. Comienza gratis con FM Digital Growth.',
+    url: 'https://fmdigitalgrowth.cl/',
+    type: 'website',
+  },
+};
 import { ArrowUpRight, CalendarDays, Check, Clock3, MessageCircle, Phone, ShieldCheck, UsersRound, ListChecks, Scissors, Sparkles, HeartPulse, BriefcaseBusiness, Wrench, GraduationCap, Building2, House, UserRound } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import { WhatsAppHelp } from '@/components/whatsapp-help';
