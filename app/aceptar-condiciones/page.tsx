@@ -66,14 +66,33 @@ export default function AcceptLegalTermsPage() {
     setSaving(true);
     setError('');
     try {
-      const { data: { user }, error: userError } = await createClient().auth.getUser();
+      const supabase = createClient();
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) throw new Error('Tu sesión venció. Inicia sesión nuevamente.');
-      const { error: acceptError } = await createClient().rpc('accept_business_legal_terms', {
+
+      const { error: acceptError } = await supabase.rpc('accept_business_legal_terms', {
         p_terms_version: LEGAL_VERSIONS.terms,
         p_privacy_version: LEGAL_VERSIONS.privacy,
         p_dpa_version: LEGAL_VERSIONS.dpa,
       });
-      if (acceptError) throw acceptError;
+
+      if (acceptError) {
+        const code = (acceptError as { code?: string }).code;
+        if (code === '22023') {
+          throw new Error('Los documentos legales cambiaron. Recarga esta página y vuelve a aceptar las condiciones vigentes.');
+        }
+        if (code === '42501') {
+          throw new Error('Tu sesión no está activa. Inicia sesión nuevamente y vuelve a intentarlo.');
+        }
+        if (code === 'P0002') {
+          throw new Error('No encontramos un negocio asociado a tu cuenta. Contacta a soporte para completar tu registro.');
+        }
+        if (code === '55000') {
+          throw new Error('Las condiciones legales no están disponibles temporalmente. Inténtalo más tarde.');
+        }
+        throw new Error('No pudimos guardar tu aceptación. Revisa tu conexión e inténtalo nuevamente.');
+      }
+
       router.replace('/dashboard');
       router.refresh();
     } catch (err) {
