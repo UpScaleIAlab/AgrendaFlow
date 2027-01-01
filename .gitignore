@@ -1,0 +1,12 @@
+# Variables privadas
+.env.local
+.env.*.local
+
+# Next.js
+.next/
+
+# Dependencias
+node_modules/
+
+# TypeScript
+*.tsbuildinfo
