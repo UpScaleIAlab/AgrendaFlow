@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 160 160" fill="none">
+<title>FM Digital Growth Agenda</title>
+<rect width="160" height="160" rx="34" fill="#172F3A"/>
+<rect x="23" y="38" width="114" height="100" rx="21" fill="#203B43" stroke="#DDEBE5" stroke-width="9"/>
+<path d="M48 23V48M112 23V48" stroke="#DDEBE5" stroke-width="10" stroke-linecap="round"/>
+<path d="M45 82L61 97L89 67" stroke="#39C77D" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M25 120C58 123 86 102 133 65" stroke="#39C77D" stroke-width="9" stroke-linecap="round"/>
+<path d="M115 67L135 61L130 82" stroke="#39C77D" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="79" y="116" width="12" height="15" rx="3" fill="#A4E8BF"/>
+<rect x="97" y="101" width="12" height="30" rx="3" fill="#6AD79A"/>
+<rect x="115" y="83" width="12" height="48" rx="3" fill="#39C77D"/>
+</svg>
