@@ -15,9 +15,12 @@ export default function PremiumPage() {
             <Sparkles size={14} />
             Planes y beneficios
           </div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-[-.045em] sm:text-[32px]">
-            Activar Premium
-          </h1>
+          <div className="premium-page-title-wrap mt-2">
+            <h1 className="text-2xl font-semibold tracking-[-.045em] sm:text-[32px]">
+              Activar Premium
+            </h1>
+            <span className="premium-page-title-line" aria-hidden="true"/>
+          </div>
           <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[#718087]">
             Amplía tu agenda cuando tu negocio lo necesite. Elige el plan mensual de $7.990 CLP o el anual promocional de $90.000 CLP. Incluye servicios y profesionales sin límite, varias agendas independientes y página pública sin marca.
           </p>

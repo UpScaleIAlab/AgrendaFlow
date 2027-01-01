@@ -81,7 +81,7 @@ const sections: TutorialSection[] = [
     instructions: [
       { title: 'Copia tu enlace personal.', description: 'En Referidos encontrarás tu código y el botón para copiar o compartir tu invitación por WhatsApp.' },
       { title: 'El invitado debe registrarse desde tu enlace.', description: 'Comparte el enlace antes de que cree su cuenta. Si se registra sin usarlo, no podremos asociar la invitación después.' },
-      { title: 'Espera su primer pago aprobado.', description: 'El negocio invitado tiene 15 días de prueba. El referido se califica cuando Mercado Pago confirma su primer pago de suscripción.' },
+      { title: 'Espera su primer pago aprobado.', description: 'El negocio invitado comienza con el plan Free. El referido se califica cuando Mercado Pago confirma su primer pago de Premium.' },
       { title: 'Recibe tu mes de beneficio.', description: 'Cuando el primer pago queda confirmado, recibes un mes gratis. Puedes revisar el estado de tus invitaciones y tus meses disponibles en esta sección.' },
     ],
     note: 'La invitación debe ser para un negocio nuevo. No se aceptan autorreferidos ni cuentas que utilicen el mismo correo.',

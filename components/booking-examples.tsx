@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, CalendarDays, Clock3, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, Clock3, UserRound, Pause, Play } from 'lucide-react';
 
 const examples = [
   {
@@ -90,14 +90,15 @@ const examples = [
 export function BookingExamples() {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [interacting, setInteracting] = useState(false);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || interacting) return;
     const timer = window.setInterval(() => {
       setActive(current => (current + 1) % examples.length);
     }, 4200);
     return () => window.clearInterval(timer);
-  }, [paused]);
+  }, [paused, interacting]);
 
   const previous = () => setActive(current => (current - 1 + examples.length) % examples.length);
   const next = () => setActive(current => (current + 1) % examples.length);
@@ -105,17 +106,18 @@ export function BookingExamples() {
 
   return (
     <div
-      className="mx-auto mt-8 max-w-[560px]"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      className="booking-examples mx-auto mt-8 max-w-[560px]"
+      onMouseEnter={() => setInteracting(true)}
+      onMouseLeave={() => setInteracting(false)}
+      onFocus={() => setInteracting(true)}
       onBlur={event => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteracting(false);
       }}
+      role="region"
       aria-roledescription="carrusel"
       aria-label="Ejemplos de solicitudes de los nueve rubros de FM Digital Growth"
     >
-      <div className="overflow-hidden rounded-2xl border border-[#DDE7E2] bg-white p-5 shadow-sm sm:p-6" aria-live="polite">
+      <div className="overflow-hidden rounded-2xl border border-[#DDE7E2] bg-white p-5 shadow-sm sm:p-6" aria-live={paused || interacting ? 'polite' : 'off'}>
         <div className="mb-4 flex items-center justify-between gap-3">
           <span className="rounded-full bg-[#DCEBE6] px-3 py-1.5 text-[10px] font-semibold text-[#397D78]">{example.sector}</span>
           <span className="rounded-full bg-[#F5EDDD] px-3 py-1.5 text-[10px] font-semibold text-[#8B7042]">Pendiente</span>
@@ -158,16 +160,18 @@ export function BookingExamples() {
               onClick={() => setActive(index)}
               aria-label={`Ver ejemplo: ${item.sector}`}
               aria-current={active === index ? 'true' : undefined}
-              className={`h-2 rounded-full transition-all ${active === index ? 'w-6 bg-[#397D78]' : 'w-2 bg-[#C9D8D1] hover:bg-[#8AAFA2]'}`}
-            />
+              aria-pressed={active === index}
+              className="grid h-6 w-6 shrink-0 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#286B58]"
+            ><span aria-hidden="true" className={`block h-2 rounded-full transition-all ${active === index ? 'w-4 bg-[#397D78]' : 'w-2 bg-[#C9D8D1] hover:bg-[#8AAFA2]'}`}/></button>
           ))}
         </div>
         <div className="flex shrink-0 gap-2">
-          <button type="button" onClick={previous} aria-label="Ejemplo anterior" className="grid h-9 w-9 place-items-center rounded-full border border-[#D7E5DF] text-[#294553] transition hover:bg-[#F5F7F4]"><ArrowLeft size={15}/></button>
-          <button type="button" onClick={next} aria-label="Siguiente ejemplo" className="grid h-9 w-9 place-items-center rounded-full border border-[#D7E5DF] text-[#294553] transition hover:bg-[#F5F7F4]"><ArrowRight size={15}/></button>
+          <button type="button" onClick={previous} aria-label="Ejemplo anterior" className="grid h-11 w-11 place-items-center rounded-full border border-[#D7E5DF] text-[#294553] transition hover:bg-[#F5F7F4]"><ArrowLeft size={17}/></button>
+          <button type="button" onClick={next} aria-label="Siguiente ejemplo" className="grid h-11 w-11 place-items-center rounded-full border border-[#D7E5DF] text-[#294553] transition hover:bg-[#F5F7F4]"><ArrowRight size={17}/></button>
+          <button type="button" onClick={() => setPaused(value => !value)} aria-label={paused ? 'Reanudar ejemplos automáticos' : 'Pausar ejemplos automáticos'} aria-pressed={paused} className="grid h-11 w-11 place-items-center rounded-full border border-[#D7E5DF] text-[#294553] transition hover:bg-[#F5F7F4]">{paused ? <Play size={17}/> : <Pause size={17}/>}</button>
         </div>
       </div>
-      <p className="mt-2 text-center text-[10px] text-[#718087]">Desliza, usa las flechas o espera para recorrer los nueve rubros.</p>
+      <p className="mt-2 text-center text-[10px] text-[#718087]">Usa las flechas, los indicadores o pausa el recorrido para explorar los nueve rubros.</p>
     </div>
   );
 }

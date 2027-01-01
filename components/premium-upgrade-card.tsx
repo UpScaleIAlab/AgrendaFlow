@@ -30,8 +30,8 @@ const dateTime = (value: string) => new Intl.DateTimeFormat('es-CL', {
 }).format(new Date(value));
 
 const PLAN_DETAILS = {
-  monthly: { label: 'Mensual', amount: 7990, amountLabel: '$7.990', discount: '20% OFF', duration: '30 días' },
-  annual: { label: 'Anual', amount: 90000, amountLabel: '$90.000', discount: '6% OFF', duration: '12 meses' },
+  monthly: { label: 'Mensual', amount: 7990, amountLabel: '$7.990', discount: '20,1% OFF', duration: '30 días' },
+  annual: { label: 'Anual', amount: 90000, amountLabel: '$90.000', discount: '6,2% OFF', duration: '12 meses' },
 } as const;
 
 export function PremiumUpgradeCard() {
@@ -114,18 +114,18 @@ export function PremiumUpgradeCard() {
   const pending = latest?.status === 'pending';
 
   return (
-    <section className="panel premium-offer-panel p-4 sm:p-6">
+    <section className="panel premium-offer-panel premium-upgrade-card p-4 sm:p-6" aria-busy={loading || sending}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[14px] font-semibold text-[#172B3A]">
-            <CreditCard size={17} className="text-[#397D78}"/>
+          <h2 className="flex items-center gap-2 text-[16px] font-semibold text-[#172B3A]">
+            <CreditCard size={18} className="text-[#397D78}"/>
             Elige tu plan Premium
-          </div>
-          <p className="mt-1 text-[11px] leading-5 text-[#718087]">
+          </h2>
+          <p className="mt-1 text-[13px] leading-6 text-[#55676E]">
             Más capacidad para tu negocio, con pago mensual o anual.
           </p>
         </div>
-        <span className="rounded-full bg-[#DCEBE6] px-3 py-1.5 text-[10px] font-semibold text-[#24514E]">
+        <span className="rounded-full bg-[#DCEBE6] px-3 py-2 text-[11px] font-semibold text-[#24514E]">
           Activa cuando lo necesites
         </span>
       </div>
@@ -135,16 +135,16 @@ export function PremiumUpgradeCard() {
           onClick={() => { setSelectedPlan('monthly'); setError(''); }}
           className={'premium-plan-card text-left ' + (selectedPlan === 'monthly' ? 'premium-plan-selected' : '')}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-[#172B3A]">Plan mensual</span>
-            <span className="premium-discount-chip">20% OFF</span>
+            <span className="text-[14px] font-semibold text-[#172B3A]">Plan mensual</span>
+            <span className="premium-discount-chip">20,1% OFF</span>
           </div>
           <div className="mt-4 flex items-baseline gap-2">
-            <span className="text-[13px] text-[#8a9693] line-through">$10.000</span>
+            <span className="text-[14px] text-[#596B70] line-through">$10.000</span>
             <strong className="text-[27px] leading-none tracking-tight text-[#172B3A]">$7.990</strong>
-            <span className="text-[10px] text-[#718087]">/ mes</span>
+            <span className="text-[12px] text-[#55676E]">/ mes</span>
           </div>
-          <p className="mt-2 text-[10px] text-[#718087]">Pagas $7.990 cada mes.</p>
-          <div className="mt-4 text-[10px] font-semibold text-[#397D78]">
+          <p className="mt-2 text-[12px] leading-5 text-[#55676E]">Pagas $7.990 cada mes.</p>
+          <div className="mt-4 text-[12px] font-semibold text-[#286B58]">
             {selectedPlan === 'monthly' ? '✓ Plan seleccionado' : 'Seleccionar plan mensual'}
           </div>
         </button>
@@ -156,31 +156,31 @@ export function PremiumUpgradeCard() {
             <span className="text-[13px] font-semibold text-[#172B3A]">Plan anual</span>
             <div className="flex items-center gap-1.5">
               <span className="premium-recommended-chip">Recomendado</span>
-              <span className="premium-discount-chip">6% OFF</span>
+              <span className="premium-discount-chip">6,2% OFF</span>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-baseline gap-2">
-            <span className="text-[13px] text-[#8a9693] line-through">$95.990</span>
+            <span className="text-[14px] text-[#596B70] line-through">$95.990</span>
             <strong className="text-[27px] leading-none tracking-tight text-[#172B3A]">$90.000</strong>
-            <span className="text-[10px] text-[#718087]">/ año</span>
+            <span className="text-[12px] text-[#55676E]">/ año</span>
           </div>
-          <p className="mt-2 text-[10px] text-[#53666A]">$7.500 al mes equivalente · Ahorras $5.880 frente al mensual.</p>
-          <div className="mt-4 text-[10px] font-semibold text-[#397D78]">
+          <p className="mt-2 text-[12px] leading-5 text-[#53666A]">$7.500 al mes equivalente · Ahorras $5.880 frente al mensual.</p>
+          <div className="mt-4 text-[12px] font-semibold text-[#286B58]">
             {selectedPlan === 'annual' ? '✓ Plan seleccionado' : 'Seleccionar plan anual'}
           </div>
         </button>
       </div>
 
       {loading ? (
-        <div className="mt-5 flex items-center gap-2 text-[11px] text-[#718087]">
+        <div role="status" aria-live="polite" className="mt-5 flex items-center gap-2 text-[13px] text-[#55676E]">
           <LoaderCircle size={14} className="animate-spin"/> Consultando enlaces de pago...
         </div>
       ) : pending ? (
         <div className="mt-5 rounded-xl border border-[#E8DCC4] bg-[#FBF7ED] p-3">
-          <div className="flex items-center gap-2 text-[12px] font-semibold text-[#80653D]">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#80653D]">
             <Clock3 size={15}/> Comprobante en revisión
           </div>
-          <p className="mt-1 text-[11px] leading-5 text-[#786B53]">
+          <p className="mt-1 text-[13px] leading-6 text-[#705B3C]">
             Recibimos tu comprobante del plan {latest.plan_period === 'annual' ? 'anual' : 'mensual'} por ${latest.amount_clp.toLocaleString('es-CL')} el {dateTime(latest.created_at)}. Tu cuenta seguirá en Free hasta que el equipo valide el pago.
           </p>
         </div>
@@ -189,10 +189,10 @@ export function PremiumUpgradeCard() {
           <div className="mt-5 rounded-xl bg-[#F7F9F7] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-[11px] font-semibold text-[#172B3A]">
+                <div className="text-[13px] font-semibold text-[#172B3A]">
                   {selectedDetails.label} · {selectedDetails.duration} de Premium
                 </div>
-                <div className="mt-1 text-[10px] text-[#718087]">
+                <div className="mt-1 text-[12px] text-[#55676E]">
                   Total a pagar: <strong className="text-[#172B3A]">{selectedDetails.amountLabel} CLP</strong>
                 </div>
               </div>
@@ -202,38 +202,38 @@ export function PremiumUpgradeCard() {
 
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <button type="button" onClick={openCheckout} disabled={!selectedUrl}
-              className="btn-primary justify-center disabled:cursor-not-allowed disabled:opacity-45">
-              <ExternalLink size={14}/> Pagar plan {selectedPlan === 'annual' ? 'anual' : 'mensual'} en Mercado Pago
+              className="btn-primary premium-rainbow-cta justify-center disabled:cursor-not-allowed disabled:opacity-45">
+              <ExternalLink size={14}/> Activar Premium · pagar plan {selectedPlan === 'annual' ? 'anual' : 'mensual'}
             </button>
             <button type="button" onClick={() => inputRef.current?.click()} className="btn-secondary justify-center">
               <UploadCloud size={14}/> Adjuntar comprobante
             </button>
           </div>
           {!selectedUrl && (
-            <p className="mt-2 text-[10px] text-[#a45f52]">
+            <p role="status" className="mt-2 text-[12px] text-[#9c5147]">
               El enlace del plan {selectedPlan === 'annual' ? 'anual' : 'mensual'} aún no ha sido configurado por administración.
             </p>
           )}
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="block text-[10px] font-semibold text-[#6d7b7d]">
+            <label className="block text-[12px] font-semibold text-[#596B70]">
               Número de operación (opcional)
               <input className="field mt-1.5" value={paymentReference} onChange={event => setPaymentReference(event.target.value)} maxLength={120} placeholder="ID de la operación"/>
             </label>
-            <label className="block text-[10px] font-semibold text-[#6d7b7d]">
+            <label className="block text-[12px] font-semibold text-[#596B70]">
               Nota (opcional)
               <input className="field mt-1.5" value={customerNote} onChange={event => setCustomerNote(event.target.value)} maxLength={500} placeholder="Nombre del titular, referencia..."/>
             </label>
           </div>
-          <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+          <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Seleccionar comprobante de pago" className="hidden"
             onChange={event => setFile(event.target.files?.[0] || null)}/>
           {file && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DDE7E2] bg-[#F7F9F7] px-3 py-2">
-              <span className="flex min-w-0 items-center gap-2 text-[11px] text-[#53666A]">
+              <span className="flex min-w-0 items-center gap-2 text-[12px] text-[#53666A]">
                 <FileImage size={15}/><span className="truncate">{file.name}</span>
               </span>
               <button type="button" onClick={() => { setFile(null); if (inputRef.current) inputRef.current.value = ''; }}
-                className="text-[10px] font-semibold text-[#a45f52]">Quitar</button>
+                className="min-h-11 rounded-lg px-3 text-[12px] font-semibold text-[#9c5147] underline underline-offset-2">Quitar</button>
             </div>
           )}
           <button type="button" onClick={() => void submitProof()} disabled={!file || sending}
@@ -241,7 +241,7 @@ export function PremiumUpgradeCard() {
             {sending ? <LoaderCircle size={14} className="animate-spin"/> : <UploadCloud size={14}/>}
             {sending ? 'Enviando comprobante...' : 'Enviar comprobante para revisión'}
           </button>
-          <p className="mt-2 text-[10px] leading-5 text-[#8a9693]">
+          <p className="mt-2 text-[12px] leading-5 text-[#596B70]">
             Formatos permitidos: JPG, PNG o WEBP. Máximo 5 MB. La imagen solo será visible para administración.
           </p>
         </>
@@ -249,19 +249,19 @@ export function PremiumUpgradeCard() {
 
       {latest?.status === 'rejected' && (
         <div className="mt-3 rounded-xl border border-[#E8CFC8] bg-[#FBF3F1] p-3">
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-[#9c5147]"><AlertCircle size={14}/> Comprobante rechazado</div>
-          <p className="mt-1 text-[11px] leading-5 text-[#805d56]">{latest.admin_note || 'No fue posible validar el comprobante. Puedes enviar uno nuevo.'}</p>
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#9c5147]"><AlertCircle size={16}/> Comprobante rechazado</div>
+          <p className="mt-1 text-[13px] leading-6 text-[#805d56]">{latest.admin_note || 'No fue posible validar el comprobante. Puedes enviar uno nuevo.'}</p>
         </div>
       )}
       {latest?.status === 'approved' && (
         <div className="mt-3 rounded-xl border border-[#D7E5DF] bg-[#F2F8F5] p-3">
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-[#286B58]"><CheckCircle2 size={14}/> Pago aprobado</div>
-          {latest.approved_period_end && <p className="mt-1 text-[11px] text-[#53666A]">Premium vigente hasta {dateTime(latest.approved_period_end)}.</p>}
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#286B58]"><CheckCircle2 size={16}/> Pago aprobado</div>
+          {latest.approved_period_end && <p className="mt-1 text-[13px] text-[#53666A]">Premium vigente hasta {dateTime(latest.approved_period_end)}.</p>}
         </div>
       )}
-      {success && <p role="status" className="mt-3 text-[11px] text-[#286B58]">{success}</p>}
-      {error && <p role="alert" className="mt-3 text-[11px] text-[#a45f52]">{error}</p>}
-      <p className="mt-4 text-[10px] leading-5 text-[#8a9693]">
+      {success && <p role="status" aria-live="polite" className="mt-3 text-[13px] text-[#286B58]">{success}</p>}
+      {error && <p role="alert" aria-live="assertive" className="mt-3 text-[13px] text-[#9c5147]">{error}</p>}
+      <p className="mt-4 text-[12px] leading-6 text-[#596B70]">
         La activación es manual después de validar el comprobante. El plan mensual concede 30 días; el anual, 12 meses. La renovación de acceso también requiere validación administrativa.
       </p>
     </section>

@@ -190,7 +190,7 @@ export default function DemoPage() {
     setAppointments(items => items.filter(item => item.id !== id));
 
   return (
-    <main className="min-h-screen bg-[#F5F7F4] px-5 py-8 md:py-12">
+    <main className="demo-page min-h-screen bg-[#F5F7F4] px-5 py-8 md:py-12">
       <div className="mx-auto max-w-[1050px]">
         <Link href="/" className="mb-8 inline-flex items-center gap-2 text-xs font-semibold text-[#397D78]">
           <ArrowLeft size={14}/> Volver al inicio
@@ -209,7 +209,7 @@ export default function DemoPage() {
             </p>
           </div>
           <Link href="/registro" className="btn-primary shrink-0">
-            Comenzar demo por 15 días <ArrowUpRight size={14}/>
+            Crear cuenta gratis <ArrowUpRight size={14}/>
           </Link>
         </div>
 
@@ -344,9 +344,9 @@ export default function DemoPage() {
         <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl bg-[#DCEBE6] p-6 sm:flex-row sm:items-center">
           <div>
             <div className="text-sm font-semibold text-[#172B3A]">¿Listo para configurar tu propio negocio?</div>
-            <p className="mt-1 text-xs text-[#4E6C6A]">Crea tu cuenta y comienza tu demo de 15 días.</p>
+            <p className="mt-1 text-xs text-[#4E6C6A]">Crea tu cuenta gratis y comienza con el plan Free desde el primer día.</p>
           </div>
-          <Link href="/registro" className="btn-primary">Comenzar demo por 15 días <ArrowUpRight size={14}/></Link>
+          <Link href="/registro" className="btn-primary">Crear cuenta gratis <ArrowUpRight size={14}/></Link>
         </div>
       </div>
     </main>

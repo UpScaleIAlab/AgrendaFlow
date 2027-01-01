@@ -18,6 +18,22 @@ const PRICING = {
   annual: { amount: 90000, label: 'Anual' },
 } as const;
 
+function safeMercadoPagoSubscriptionUrl(value?: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    const allowedHost =
+      host === 'mercadopago.cl' || host.endsWith('.mercadopago.cl') ||
+      host === 'mercadopago.com' || host.endsWith('.mercadopago.com') ||
+      host === 'mercadopago.com.ar' || host.endsWith('.mercadopago.com.ar') ||
+      host === 'mpago.li';
+    return url.protocol === 'https:' && allowedHost ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -75,8 +91,15 @@ export async function GET() {
       (context.business.subscription_status === 'active' && periodEnd > Date.now());
 
     return NextResponse.json({
-      subscriptionUrl: settings?.mercadopago_subscription_url || null,
-      annualSubscriptionUrl: settings?.mercadopago_annual_subscription_url || null,
+      // Database settings take precedence; the existing production environment
+      // variable remains a fallback so the previously configured monthly link
+      // is reused without copying it into source code.
+      subscriptionUrl: safeMercadoPagoSubscriptionUrl(
+        settings?.mercadopago_subscription_url || process.env.MERCADOPAGO_SUBSCRIPTION_URL
+      ),
+      annualSubscriptionUrl: safeMercadoPagoSubscriptionUrl(
+        settings?.mercadopago_annual_subscription_url || process.env.MERCADOPAGO_ANNUAL_SUBSCRIPTION_URL
+      ),
       latestRequest,
       requests: requests || [],
       premiumActive,
@@ -126,9 +149,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No pudimos consultar los enlaces de pago.' }, { status: 500 });
     }
 
-    const selectedSubscriptionUrl = planPeriod === 'annual'
-      ? settings?.mercadopago_annual_subscription_url
-      : settings?.mercadopago_subscription_url;
+    const selectedSubscriptionUrl = safeMercadoPagoSubscriptionUrl(
+      planPeriod === 'annual'
+        ? settings?.mercadopago_annual_subscription_url || process.env.MERCADOPAGO_ANNUAL_SUBSCRIPTION_URL
+        : settings?.mercadopago_subscription_url || process.env.MERCADOPAGO_SUBSCRIPTION_URL
+    );
 
     if (!selectedSubscriptionUrl) {
       return NextResponse.json({

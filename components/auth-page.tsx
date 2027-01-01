@@ -129,7 +129,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </Link>
         <div className="max-w-md">
           <div className="text-[11px] font-semibold uppercase tracking-[.2em] text-[#A9D1C7]">{t('Simple desde el primer día')}</div>
-          <h1 className="mt-4 text-5xl font-semibold leading-[1.08] tracking-[-.05em]">{t('Menos tiempo coordinando. Más tiempo atendiendo.')}</h1>
+          <p className="mt-4 text-5xl font-semibold leading-[1.08] tracking-[-.05em]">{t('Menos tiempo coordinando. Más tiempo atendiendo.')}</p>
           <p className="mt-5 text-sm leading-7 text-white/65">{t('Agenda para profesionales, negocios, empresas y equipos. Organiza servicios, horarios y reservas en un solo lugar.')}</p>
           <div className="mt-8 grid grid-cols-2 gap-3">
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
@@ -158,7 +158,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <div className="auth-card rounded-[24px] border border-[#DDE7E2] bg-white/90 p-5 shadow-xl shadow-[#172B3A0b] sm:rounded-[28px] sm:p-9">
             <BrandLogo compact className="mb-6 lg:hidden" />
             <div className="eyebrow">{register ? 'Crea tu espacio de trabajo' : 'Qué bueno verte de nuevo'}</div>
-            <h2 className="mt-2 text-[32px] font-semibold tracking-[-.05em]">{register ? 'Comienza gratis con el plan Free' : 'Iniciar sesión'}</h2>
+            <h1 className="mt-2 text-[32px] font-semibold tracking-[-.05em]">{register ? 'Comienza gratis con el plan Free' : 'Iniciar sesión'}</h1>
             <p className="mt-2 text-[13px] leading-6 text-[#718087]">
               {register
                 ? 'Comienza gratis con FM Digital Growth. El plan Free incluye una agenda, hasta 3 servicios activos y 50 reservas nuevas al mes. Activa Premium por $7.990 CLP mensuales cuando necesites más capacidad.'

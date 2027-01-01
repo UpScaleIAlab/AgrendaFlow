@@ -9,7 +9,8 @@ function validateMercadoPagoUrl(value: string) {
     const host = url.hostname.toLowerCase();
     const allowed = host === 'mercadopago.cl' || host.endsWith('.mercadopago.cl') ||
       host === 'mercadopago.com' || host.endsWith('.mercadopago.com') ||
-      host === 'mercadopago.com.ar' || host.endsWith('.mercadopago.com.ar');
+      host === 'mercadopago.com.ar' || host.endsWith('.mercadopago.com.ar') ||
+      host === 'mpago.li';
     return url.protocol === 'https:' && allowed ? url.toString() : null;
   } catch {
     return null;

@@ -106,6 +106,18 @@ export default function BookingPage(){
    // The booking is already saved. WhatsApp is an optional best-effort notification:
    // external provider failures must never undo or block the customer's reservation.
    if (appointmentId && notificationToken) {
+    // Push is attempted before WhatsApp because a successful WhatsApp delivery may clear the shared one-time token.
+    try {
+     await fetch('/api/notifications/push/booking', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ appointmentId, notificationToken }),
+      signal: AbortSignal.timeout(3000),
+     });
+    } catch (pushError) {
+     console.warn('No se pudo confirmar el envío del aviso push. La reserva quedó guardada.', pushError);
+    }
+
     // Retry transient provider/server failures while this booking page remains
     // open. The API and database enforce the retry window and maximum attempts.
     void (async()=>{
