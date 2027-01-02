@@ -9,7 +9,7 @@ const Ctx = createContext<ContextValue | null>(null);
 
 type ServiceRow={id:string;name:string;duration_minutes:number;price_clp:number;active:boolean;created_at?:string};
 type HoursRow={weekday:number;enabled:boolean;opens_at:string;closes_at:string};
-type AppointmentRow={id:string;starts_at:string;ends_at:string;service_id:string|null;professional_id:string;created_at:string;notes:string|null;status:Appointment['status'];customers:{full_name:string;phone:string;rut:string|null}|null};
+type AppointmentRow={id:string;starts_at:string;ends_at:string;service_id:string|null;professional_id:string;created_at:string;notes:string|null;status:Appointment['status'];customers:{full_name:string;phone:string;rut:string|null}|{full_name:string;phone:string;rut:string|null}[]|null};
 type BlockedRow={id:string;starts_at:string;ends_at:string;reason:string};
 type WeeklyBlockedRow={id:string;weekdays:number[];starts_at:string;ends_at:string;reason:string};
 const dayNames=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -82,7 +82,8 @@ export function AgendaProvider({children,initialBusiness}:{children:React.ReactN
     const appointmentRows=appointmentResult.data||[];
     const appointments:Appointment[]=appointmentRows.map(appointment=>{
      const slot=fromIso(appointment.starts_at);
-     return{id:appointment.id,date:slot.date,time:slot.time,durationMinutes:Math.max(5,Math.round((new Date(appointment.ends_at).getTime()-new Date(appointment.starts_at).getTime())/60000)),customer:appointment.customers?.full_name||'Cliente',phone:appointment.customers?.phone||'',customerRut:appointment.customers?.rut||'',serviceId:appointment.service_id||'',professionalId:appointment.professional_id,notes:business.sector==='health'?'':(appointment.notes||''),status:appointment.status};
+     const customer=Array.isArray(appointment.customers)?appointment.customers[0]:appointment.customers;
+     return{id:appointment.id,date:slot.date,time:slot.time,durationMinutes:Math.max(5,Math.round((new Date(appointment.ends_at).getTime()-new Date(appointment.starts_at).getTime())/60000)),customer:customer?.full_name||'Cliente',phone:customer?.phone||'',customerRut:customer?.rut||'',serviceId:appointment.service_id||'',professionalId:appointment.professional_id,notes:business.sector==='health'?'':(appointment.notes||''),status:appointment.status};
     });
     const blocked:BlockedTime[]=((blockedResult.data||[]) as BlockedRow[]).map(item=>{
      const start=fromIso(item.starts_at),end=fromIso(item.ends_at);
@@ -124,10 +125,10 @@ export function AgendaProvider({children,initialBusiness}:{children:React.ReactN
   let active=true;
   const supabase=createClient();
   const refreshAppointments=async()=>{
-   const {data:rows,error}=await supabase.from('appointments').select('id,starts_at,ends_at,service_id,professional_id,notes,status,customers(full_name,phone,rut)').eq('business_id',businessId).order('starts_at');
+   const {data:rows,error}=await supabase.from('appointments').select('id,starts_at,ends_at,service_id,professional_id,created_at,notes,status,customers(full_name,phone,rut)').eq('business_id',businessId).order('starts_at');
    if(error){console.error('No se pudieron actualizar las reservas',error);return}
    if(!active)return;
-   const appointments:Appointment[]=((rows||[]) as AppointmentRow[]).map((a:AppointmentRow)=>{const d=new Date(a.starts_at);return{id:a.id,date:String(d.getFullYear())+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),durationMinutes:Math.max(5,Math.round((new Date(a.ends_at).getTime()-new Date(a.starts_at).getTime())/60000)),customer:a.customers?.full_name||'Cliente',phone:a.customers?.phone||'',customerRut:a.customers?.rut||'',serviceId:a.service_id||'',professionalId:a.professional_id,notes:data.sector==='health'?'':(a.notes||''),status:a.status}});
+   const appointments:Appointment[]=((rows||[]) as AppointmentRow[]).map((a:AppointmentRow)=>{const d=new Date(a.starts_at);const customer=Array.isArray(a.customers)?a.customers[0]:a.customers;return{id:a.id,date:String(d.getFullYear())+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),durationMinutes:Math.max(5,Math.round((new Date(a.ends_at).getTime()-new Date(a.starts_at).getTime())/60000)),customer:customer?.full_name||'Cliente',phone:customer?.phone||'',customerRut:customer?.rut||'',serviceId:a.service_id||'',professionalId:a.professional_id,notes:data.sector==='health'?'':(a.notes||''),status:a.status}});
    setData(d=>({...d,appointments}));
   };
   const channel=supabase.channel('agenda-appointments-'+businessId).on('postgres_changes',{event:'*',schema:'public',table:'appointments',filter:'business_id=eq.'+businessId},()=>void refreshAppointments()).subscribe();
