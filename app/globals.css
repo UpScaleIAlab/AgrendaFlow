@@ -1186,3 +1186,27 @@ img,video,canvas{max-width:100%;height:auto}
 .theme-dark .dashboard-loading p{color:#C1CDD3}
 .theme-dark .dashboard-loading-card{background:#293E49;border-color:#4A606B}
 .theme-dark .dashboard-loading-card span{background:#506773}
+
+
+/* FM Digital Growth PWA startup screen */
+.dashboard-loading{
+  background:
+    radial-gradient(ellipse at 50% 18%,rgba(220,235,230,.72),transparent 42%),
+    linear-gradient(180deg,#F8FAF8 0%,#F2F6F3 100%);
+}
+.dashboard-loading-spinner{animation:dashboard-loading-spin .9s linear infinite}
+@keyframes dashboard-loading-spin{to{transform:rotate(360deg)}}
+.theme-dark .dashboard-loading{
+  background:radial-gradient(ellipse at 50% 18%,rgba(57,125,120,.20),transparent 42%),#101C25;
+}
+.theme-dark .dashboard-loading-shell{
+  background:rgba(27,43,54,.96);
+  border-color:#30434D;
+}
+.theme-dark .dashboard-loading-shell h1{color:#F0F4F6}
+.theme-dark .dashboard-loading-shell p{color:#C1CDD3}
+.theme-dark .dashboard-loading-card{background:#293E49;border-color:#4A606B}
+.theme-dark .dashboard-loading-card span{background:#506773}
+@media(prefers-reduced-motion:reduce){
+  .dashboard-loading-spinner,.dashboard-loading-progress{animation:none}
+}
