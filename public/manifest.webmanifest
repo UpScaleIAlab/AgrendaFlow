@@ -4,7 +4,7 @@
   "short_name": "FM Growth",
   "description": "Gestiona tus reservas, servicios y horarios desde un solo lugar.",
   "lang": "es-CL",
-  "start_url": "/dashboard",
+  "start_url": "/pwa-launch.html",
   "scope": "/",
   "display": "standalone",
   "background_color": "#F5F7F4",
