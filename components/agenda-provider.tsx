@@ -34,6 +34,7 @@ export function AgendaProvider({children,initialBusiness}:{children:React.ReactN
  useEffect(()=>{
   let active=true;
   const business=initialBusinessRef.current;
+  setBusinessId(business.id);
   const load=async()=>{
    try{
     if(active)setLoadError(null);
