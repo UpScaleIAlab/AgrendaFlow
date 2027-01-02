@@ -13,33 +13,17 @@ export default function AppleIcon() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#F4F8F5',
-          borderRadius: 42,
+          background: '#F5F7F4',
         }}
       >
-        <div
-          style={{
-            position: 'relative',
-            width: 116,
-            height: 104,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: '#FFFFFF',
-            border: '11px solid #07534D',
-            borderRadius: 23,
-          }}
-        >
-          <div style={{ position: 'absolute', top: -22, left: 20, width: 12, height: 27, background: '#07534D', borderRadius: 8 }} />
-          <div style={{ position: 'absolute', top: -22, right: 20, width: 12, height: 27, background: '#07534D', borderRadius: 8 }} />
-          <div style={{ position: 'absolute', left: 28, top: 42, width: 14, height: 39, background: '#079B55', borderRadius: 8, transform: 'rotate(-45deg)' }} />
-          <div style={{ position: 'absolute', left: 53, top: 27, width: 14, height: 68, background: '#079B55', borderRadius: 8, transform: 'rotate(45deg)' }} />
-          <div style={{ position: 'absolute', right: 7, bottom: 8, display: 'flex', alignItems: 'flex-end', gap: 4 }}>
-            <div style={{ width: 9, height: 12, background: '#83D9A7', borderRadius: 3 }} />
-            <div style={{ width: 9, height: 22, background: '#55C98A', borderRadius: 3 }} />
-            <div style={{ width: 9, height: 34, background: '#079B55', borderRadius: 3 }} />
-          </div>
-        </div>
+        <svg width="132" height="132" viewBox="0 0 160 160" fill="none">
+          <rect width="160" height="160" rx="38" fill="#F5F7F4"/>
+          <rect x="35" y="39" width="90" height="84" rx="18" fill="#FFFFFF" stroke="#174A4B" strokeWidth="7"/>
+          <path d="M57 30V48M103 30V48" stroke="#174A4B" strokeWidth="9" strokeLinecap="round"/>
+          <path d="M49 64H111" stroke="#DCEBE6" strokeWidth="6" strokeLinecap="round"/>
+          <path d="M54 87L70 103L108 65" stroke="#079B55" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M51 113H109" stroke="#DCEBE6" strokeWidth="5" strokeLinecap="round"/>
+        </svg>
       </div>
     ),
     { ...size },
