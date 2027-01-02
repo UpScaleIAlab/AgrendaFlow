@@ -1,11 +1,10 @@
 'use client';
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { initialData } from '@/lib/initial-data';
 import { createClient } from '@/lib/supabase/client';
 import type { AgendaData, Appointment, Professional, Service, WorkingDay, BlockedTime } from '@/lib/types';
 
-type ContextValue = { data: AgendaData; ready: boolean; loadError:string|null; selectedProfessionalId:string; selectProfessional:(id:string)=>Promise<{ok:boolean;message?:string}>; saveProfessional:(name:string)=>Promise<{ok:boolean;message?:string}>; setProfessionalActive:(id:string,active:boolean)=>Promise<{ok:boolean;message?:string}>; addAppointment:(a:Omit<Appointment,'id'>)=>Promise<{ok:boolean;message?:string}>; addWeeklyBlocked:(b:{weekdays:number[];start:string;end:string;reason:string})=>Promise<{ok:boolean;message?:string}>; updateAppointment:(id:string, patch:Partial<Appointment>)=>Promise<{ok:boolean;message?:string}>; deleteAppointment:(id:string)=>Promise<{ok:boolean;message?:string}>; saveService:(s:Service)=>Promise<{ok:boolean;message?:string}>; deleteService:(id:string)=>Promise<{ok:boolean;message?:string}>; saveHours:(h:WorkingDay[])=>Promise<{ok:boolean;message?:string}>; addBlocked:(b:Omit<BlockedTime,'id'>)=>Promise<{ok:boolean;message?:string}>; updateBlocked:(id:string,b:Omit<BlockedTime,'id'>)=>Promise<{ok:boolean;message?:string}>; removeBlocked:(id:string)=>Promise<{ok:boolean;message?:string}>; updateBusiness:(patch:Partial<Pick<AgendaData,'businessName'|'phone'|'slug'>>)=>Promise<{ok:boolean;message?:string}> };
+type ContextValue = { data: AgendaData; businessId:string|null; setLogoUrl:(url:string|null)=>void; ready: boolean; loadError:string|null; selectedProfessionalId:string; selectProfessional:(id:string)=>Promise<{ok:boolean;message?:string}>; saveProfessional:(name:string)=>Promise<{ok:boolean;message?:string}>; setProfessionalActive:(id:string,active:boolean)=>Promise<{ok:boolean;message?:string}>; addAppointment:(a:Omit<Appointment,'id'>)=>Promise<{ok:boolean;message?:string}>; addWeeklyBlocked:(b:{weekdays:number[];start:string;end:string;reason:string})=>Promise<{ok:boolean;message?:string}>; updateAppointment:(id:string, patch:Partial<Appointment>)=>Promise<{ok:boolean;message?:string}>; deleteAppointment:(id:string)=>Promise<{ok:boolean;message?:string}>; saveService:(s:Service)=>Promise<{ok:boolean;message?:string}>; deleteService:(id:string)=>Promise<{ok:boolean;message?:string}>; saveHours:(h:WorkingDay[])=>Promise<{ok:boolean;message?:string}>; addBlocked:(b:Omit<BlockedTime,'id'>)=>Promise<{ok:boolean;message?:string}>; updateBlocked:(id:string,b:Omit<BlockedTime,'id'>)=>Promise<{ok:boolean;message?:string}>; removeBlocked:(id:string)=>Promise<{ok:boolean;message?:string}>; updateBusiness:(patch:Partial<Pick<AgendaData,'businessName'|'phone'|'slug'>>)=>Promise<{ok:boolean;message?:string}> };
 const Ctx = createContext<ContextValue | null>(null);
 
 type ServiceRow={id:string;name:string;duration_minutes:number;price_clp:number;active:boolean;created_at?:string};
@@ -19,88 +18,97 @@ function notifyTutorialParent(reason:'service'|'hours'|'blocking'){
  if(typeof window!=='undefined'&&window.parent!==window){window.parent.postMessage({type:'fmdg-agenda-updated',reason},window.location.origin)}
 }
 const fromIso=(value:string)=>{const d=new Date(value);return {date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,time:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}};
-export function AgendaProvider({children}:{children:React.ReactNode}) {
- const pathname = usePathname();
- const [data,setData]=useState<AgendaData>({businessName:'Mi negocio',slug:'',phone:'',sector:'independent',plan:'free',bookingCount:0,professionals:[],selectedProfessionalId:'',services:[],hours:[],appointments:[],blocked:[]});
+type InitialBusiness = { id:string; name:string; slug:string; phone:string|null; logo_url:string|null; sector:string|null; subscription_status:string|null; subscription_period_end:string|null; };
+
+export function AgendaProvider({children,initialBusiness}:{children:React.ReactNode;initialBusiness:InitialBusiness}) {
+ const initialBusinessRef=useRef(initialBusiness);
+ const initialStatus=String(initialBusiness.subscription_status||'free');
+ const initialPaidEnd=initialBusiness.subscription_period_end?new Date(initialBusiness.subscription_period_end).getTime():0;
+ const initialPlan:AgendaData['plan']=initialStatus==='expired'?'blocked':initialStatus==='internal'||((initialStatus==='active'||initialStatus==='cancelled')&&initialPaidEnd>Date.now())?'premium':'free';
+ const [data,setData]=useState<AgendaData>({businessName:initialBusiness.name,slug:initialBusiness.slug,phone:initialBusiness.phone||'',logoUrl:initialBusiness.logo_url||null,sector:initialBusiness.sector||'independent',plan:initialPlan,bookingCount:0,professionals:[],selectedProfessionalId:'',services:[],hours:[],appointments:[],blocked:[]});
  const [selectedProfessionalId,setSelectedProfessionalId]=useState('');
  const [ready,setReady]=useState(false);
  const [loadError,setLoadError]=useState<string|null>(null);
  const [businessId,setBusinessId]=useState<string|null>(null);
 
  useEffect(()=>{
-  if(pathname==='/login'||pathname==='/registro'||pathname==='/recuperar-clave'||pathname==='/restablecer-clave')return;
   let active=true;
+  const business=initialBusinessRef.current;
   const load=async()=>{
    try{
     if(active)setLoadError(null);
     const supabase=createClient();
-    const {data:{user}}=await supabase.auth.getUser();
-    if(!user){if(active){setBusinessId(null);setData({businessName:'Mi negocio',slug:'',phone:'',sector:'independent',plan:'free',bookingCount:0,professionals:[],selectedProfessionalId:'',services:[],hours:[],appointments:[],blocked:[]});setLoadError(null);setReady(true)}return}
-    const {data:foundBusiness,error:businessError}=await supabase.from('businesses').select('id,name,slug,phone,sector,subscription_status,trial_ends_at,subscription_period_end').eq('owner_id',user.id).maybeSingle();
-    let business=foundBusiness;
-    if(businessError)throw new Error(`No se pudo consultar el negocio (${businessError.code||'Supabase'}): ${businessError.message}`);
-    if(!business){
-      const businessName=String(user.user_metadata?.business_name||'Mi negocio').trim()||'Mi negocio';
-      const sector=String(user.user_metadata?.sector||'independent');
-      const slugBase=businessName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'negocio';
-      const businessPayload={owner_id:user.id,name:businessName,slug:slugBase,sector};
-      let creation=await supabase.from('businesses').upsert(businessPayload,{onConflict:'owner_id'}).select('id,name,slug,phone,sector,subscription_status,trial_ends_at,subscription_period_end').single();
-      // Si el nombre ya está ocupado, agregamos un sufijo corto para conservar unicidad.
-      if(creation.error?.code==='23505'){
-        creation=await supabase.from('businesses').upsert({...businessPayload,slug:`${slugBase}-${user.id.replace(/-/g,'').slice(0,4)}`},{onConflict:'owner_id'}).select('id,name,slug,phone,sector,subscription_status,trial_ends_at,subscription_period_end').single();
-      }
-      if(creation.error)throw new Error(`No se pudo crear el espacio de trabajo (${creation.error.code||'Supabase'}): ${creation.error.message}`);
-      business=creation.data;
-    }
-    if(active)setBusinessId(business.id);
-    const status=String((business as any).subscription_status||'free');
-    const paidEnd=(business as any).subscription_period_end?new Date((business as any).subscription_period_end).getTime():0;
+    const status=String(business.subscription_status||'free');
+    const paidEnd=business.subscription_period_end?new Date(business.subscription_period_end).getTime():0;
     const plan:AgendaData['plan']=status==='expired'?'blocked':status==='internal'||((status==='active'||status==='cancelled')&&paidEnd>Date.now())?'premium':'free';
-    const {data:professionalRows,error:professionalsError}=await supabase.from('professionals').select('id,name,active,is_default,created_at').eq('business_id',business.id).order('created_at');
-    if(professionalsError)throw new Error(`Error al cargar profesionales (${professionalsError.code||'Supabase'}): ${professionalsError.message}`);
-    const professionals:Professional[]=((professionalRows||[]) as any[]).map(p=>({id:p.id,name:p.name,active:p.active,isDefault:p.is_default,createdAt:p.created_at}));
+
+    const [professionalResult,serviceResult]=await Promise.all([
+     supabase.from('professionals').select('id,name,active,is_default,created_at').eq('business_id',business.id).order('created_at'),
+     supabase.from('services').select('id,name,duration_minutes,price_clp,active,created_at').eq('business_id',business.id).order('created_at')
+    ]);
+    if(professionalResult.error)throw new Error(`Error al cargar profesionales (${professionalResult.error.code||'Supabase'}): ${professionalResult.error.message}`);
+    if(serviceResult.error)throw new Error(`Error al cargar servicios (${serviceResult.error.code||'Supabase'}): ${serviceResult.error.message}`);
+
+    const professionals:Professional[]=((professionalResult.data||[]) as any[]).map(p=>({id:p.id,name:p.name,active:p.active,isDefault:p.is_default,createdAt:p.created_at}));
     const currentProfessional=professionals.find(p=>p.isDefault&&p.active)||professionals.find(p=>p.active);
     if(!currentProfessional)throw new Error('El negocio no tiene un profesional activo. Contacta a soporte.');
     const currentProfessionalId=currentProfessional.id;
-    if(active)setSelectedProfessionalId(currentProfessionalId);
 
-    const {data:serviceRows,error:servicesError}=await supabase.from('services').select('*').eq('business_id',business.id).order('created_at');if(servicesError)throw new Error(`Error al cargar servicios (${servicesError.code||'Supabase'}): ${servicesError.message}`);
-    // No insertamos servicios de ejemplo automáticamente: evita duplicados en el montaje doble de React Strict Mode.
-    const {data:loadedHourRows,error:hoursError}=await supabase.from('working_hours').select('*').eq('business_id',business.id).eq('professional_id',currentProfessionalId).order('weekday');let hourRows=loadedHourRows;if(hoursError)throw new Error(`Error al cargar horarios (${hoursError.code||'Supabase'}): ${hoursError.message}`);
-    if(!hourRows?.length){
-      const seed=initialData.hours.map(h=>({business_id:business.id,professional_id:currentProfessionalId,weekday:dayNames.indexOf(h.day.toLowerCase()),opens_at:h.open,closes_at:h.close,enabled:h.enabled}));
-      const inserted=await supabase.from('working_hours').upsert(seed,{onConflict:'business_id,professional_id,weekday'});if(inserted.error)throw new Error(`No se pudieron inicializar los horarios (${inserted.error.code||'Supabase'}): ${inserted.error.message}`);
-      const q=await supabase.from('working_hours').select('*').eq('business_id',business.id).eq('professional_id',currentProfessionalId).order('weekday');if(q.error)throw new Error(`No se pudieron recuperar los horarios (${q.error.code||'Supabase'}): ${q.error.message}`);hourRows=q.data
-    }
-    const [{data:appointmentRows,error:appointmentsError},{data:blockedRows,error:blockedError},{data:weeklyRows,error:weeklyError}]=await Promise.all([
-      supabase.from('appointments').select('*,customers(full_name,phone,rut)').eq('business_id',business.id).order('starts_at'),
-      supabase.from('blocked_times').select('*').eq('business_id',business.id).eq('professional_id',currentProfessionalId).order('starts_at'),
-      supabase.from('weekly_blocked_times').select('*').eq('business_id',business.id).eq('professional_id',currentProfessionalId)
+    const [hoursResult,appointmentResult,blockedResult,weeklyResult]=await Promise.all([
+     supabase.from('working_hours').select('weekday,enabled,opens_at,closes_at').eq('business_id',business.id).eq('professional_id',currentProfessionalId).order('weekday'),
+     supabase.from('appointments').select('id,starts_at,ends_at,service_id,professional_id,created_at,notes,status,customers(full_name,phone,rut)').eq('business_id',business.id).order('starts_at'),
+     supabase.from('blocked_times').select('id,starts_at,ends_at,reason').eq('business_id',business.id).eq('professional_id',currentProfessionalId).order('starts_at'),
+     supabase.from('weekly_blocked_times').select('id,weekdays,starts_at,ends_at,reason').eq('business_id',business.id).eq('professional_id',currentProfessionalId)
     ]);
-    if(appointmentsError)throw new Error(`Error al cargar reservas (${appointmentsError.code||'Supabase'}): ${appointmentsError.message}`);if(blockedError)throw new Error(`Error al cargar bloqueos (${blockedError.code||'Supabase'}): ${blockedError.message}`);if(weeklyError)throw new Error(`Error al cargar bloqueos semanales (${weeklyError.code||'Supabase'}): ${weeklyError.message}`);
-    const orderedServices=((serviceRows||[]) as ServiceRow[]).slice().sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||'')));
-    const freeActiveServiceIds=new Set(orderedServices.filter(s=>s.active).slice(0,3).map(s=>s.id));
-    const services:Service[]=orderedServices.map((s:ServiceRow)=>({id:s.id,name:s.name,duration:s.duration_minutes,price:s.price_clp,active:s.active,allowed:plan==='premium'||!s.active||freeActiveServiceIds.has(s.id)}));
-    const hours:WorkingDay[]=((hourRows||[]) as HoursRow[]).map((h:HoursRow)=>({day:['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][h.weekday],enabled:h.enabled,open:String(h.opens_at).slice(0,5),close:String(h.closes_at).slice(0,5)}));
-    const appointments:Appointment[]=((appointmentRows||[]) as AppointmentRow[]).map((a:AppointmentRow)=>{const slot=fromIso(a.starts_at);return{id:a.id,date:slot.date,time:slot.time,durationMinutes:Math.max(5,Math.round((new Date(a.ends_at).getTime()-new Date(a.starts_at).getTime())/60000)),customer:a.customers?.full_name||'Cliente',phone:a.customers?.phone||'',customerRut:a.customers?.rut||'',serviceId:a.service_id||'',professionalId:a.professional_id,notes:business.sector==='health'?'':(a.notes||''),status:a.status}});
-    const blocked:BlockedTime[]=((blockedRows||[]) as BlockedRow[]).map((b:BlockedRow)=>{const start=fromIso(b.starts_at),end=fromIso(b.ends_at);return{id:b.id,date:start.date,start:start.time,end:end.time,reason:b.reason}}).concat(((weeklyRows||[]) as WeeklyBlockedRow[]).map((b:WeeklyBlockedRow)=>({id:`weekly-${b.id}`,date:'',start:String(b.starts_at).slice(0,5),end:String(b.ends_at).slice(0,5),reason:b.reason,weekdays:b.weekdays,recurring:true})));
-    if(active){
-      const monthStart=new Date();monthStart.setDate(1);monthStart.setHours(0,0,0,0);
-      const bookingCount=((appointmentRows||[]) as any[]).filter(a=>new Date(a.created_at).getTime()>=monthStart.getTime()).length;
-      setData({businessName:business.name,slug:business.slug,phone:business.phone||'',sector:business.sector||'independent',plan,bookingCount,professionals,selectedProfessionalId:currentProfessionalId,services,hours,appointments,blocked});
-      setReady(true);
+    let hourRows=hoursResult.data;
+    if(hoursResult.error)throw new Error(`Error al cargar horarios (${hoursResult.error.code||'Supabase'}): ${hoursResult.error.message}`);
+    if(appointmentResult.error)throw new Error(`Error al cargar reservas (${appointmentResult.error.code||'Supabase'}): ${appointmentResult.error.message}`);
+    if(blockedResult.error)throw new Error(`Error al cargar bloqueos (${blockedResult.error.code||'Supabase'}): ${blockedResult.error.message}`);
+    if(weeklyResult.error)throw new Error(`Error al cargar bloqueos semanales (${weeklyResult.error.code||'Supabase'}): ${weeklyResult.error.message}`);
+
+    if(!hourRows?.length){
+     const seed=initialData.hours.map(h=>({business_id:business.id,professional_id:currentProfessionalId,weekday:dayNames.indexOf(h.day.toLowerCase()),opens_at:h.open,closes_at:h.close,enabled:h.enabled}));
+     const inserted=await supabase.from('working_hours').upsert(seed,{onConflict:'business_id,professional_id,weekday'});
+     if(inserted.error)throw new Error(`No se pudieron inicializar los horarios (${inserted.error.code||'Supabase'}): ${inserted.error.message}`);
+     const retry=await supabase.from('working_hours').select('weekday,enabled,opens_at,closes_at').eq('business_id',business.id).eq('professional_id',currentProfessionalId).order('weekday');
+     if(retry.error)throw new Error(`No se pudieron recuperar los horarios (${retry.error.code||'Supabase'}): ${retry.error.message}`);
+     hourRows=retry.data;
     }
-   }catch(error){console.error('AgendaFlow: no se pudo cargar la agenda desde Supabase',error);if(active){setLoadError(error instanceof Error?error.message:'Error desconocido al cargar datos.');setData(d=>({...d}));setReady(true)}}
+
+    const orderedServices=((serviceResult.data||[]) as ServiceRow[]).slice().sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||'')));
+    const freeActiveServiceIds=new Set(orderedServices.filter(service=>service.active).slice(0,3).map(service=>service.id));
+    const services:Service[]=orderedServices.map(service=>({id:service.id,name:service.name,duration:service.duration_minutes,price:service.price_clp,active:service.active,allowed:plan==='premium'||!service.active||freeActiveServiceIds.has(service.id)}));
+    const hours:WorkingDay[]=((hourRows||[]) as HoursRow[]).map(hour=>({day:['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][hour.weekday],enabled:hour.enabled,open:String(hour.opens_at).slice(0,5),close:String(hour.closes_at).slice(0,5)}));
+    const appointmentRows=appointmentResult.data||[];
+    const appointments:Appointment[]=appointmentRows.map(appointment=>{
+     const slot=fromIso(appointment.starts_at);
+     return{id:appointment.id,date:slot.date,time:slot.time,durationMinutes:Math.max(5,Math.round((new Date(appointment.ends_at).getTime()-new Date(appointment.starts_at).getTime())/60000)),customer:appointment.customers?.full_name||'Cliente',phone:appointment.customers?.phone||'',customerRut:appointment.customers?.rut||'',serviceId:appointment.service_id||'',professionalId:appointment.professional_id,notes:business.sector==='health'?'':(appointment.notes||''),status:appointment.status};
+    });
+    const blocked:BlockedTime[]=((blockedResult.data||[]) as BlockedRow[]).map(item=>{
+     const start=fromIso(item.starts_at),end=fromIso(item.ends_at);
+     return{id:item.id,date:start.date,start:start.time,end:end.time,reason:item.reason};
+    }).concat(((weeklyResult.data||[]) as WeeklyBlockedRow[]).map(item=>({id:`weekly-${item.id}`,date:'',start:String(item.starts_at).slice(0,5),end:String(item.ends_at).slice(0,5),reason:item.reason,weekdays:item.weekdays,recurring:true})));
+
+    if(active){
+     const monthStart=new Date();monthStart.setDate(1);monthStart.setHours(0,0,0,0);
+     const bookingCount=appointmentRows.filter(appointment=>new Date(appointment.created_at).getTime()>=monthStart.getTime()).length;
+     setSelectedProfessionalId(currentProfessionalId);
+     setData({businessName:business.name,slug:business.slug,phone:business.phone||'',logoUrl:business.logo_url||null,sector:business.sector||'independent',plan,bookingCount,professionals,selectedProfessionalId:currentProfessionalId,services,hours,appointments,blocked});
+     setReady(true);
+    }
+   }catch(error){
+    console.error('AgendaFlow: no se pudo cargar la agenda desde Supabase',error);
+    if(active){setLoadError(error instanceof Error?error.message:'Error desconocido al cargar datos.');setReady(true)}
+   }
   };
+
   const authClient=createClient();
   const {data:{subscription}}=authClient.auth.onAuthStateChange((event,session)=>{
-   if(event==='SIGNED_IN'&&session?.user){
-    setReady(false);
-    window.setTimeout(()=>{void load()},0);
-   }
+   if(event==='SIGNED_IN'&&session?.user){setReady(false);window.setTimeout(()=>{void load()},0)}
    if(event==='SIGNED_OUT'){
-    setBusinessId(null);setSelectedProfessionalId('');
-    setData({businessName:'Mi negocio',slug:'',phone:'',sector:'independent',plan:'free',bookingCount:0,professionals:[],selectedProfessionalId:'',services:[],hours:[],appointments:[],blocked:[]});
+    setBusinessId(null);
+    setSelectedProfessionalId('');
+    setData({businessName:'Mi negocio',slug:'',phone:'',logoUrl:null,sector:'independent',plan:'free',bookingCount:0,professionals:[],selectedProfessionalId:'',services:[],hours:[],appointments:[],blocked:[]});
     setLoadError(null);
     setReady(true);
    }
@@ -109,29 +117,30 @@ export function AgendaProvider({children}:{children:React.ReactNode}) {
   window.addEventListener('fmdg:refresh-agenda',refreshFromEmbeddedTutorial);
   void load();
   return()=>{active=false;subscription.unsubscribe();window.removeEventListener('fmdg:refresh-agenda',refreshFromEmbeddedTutorial)};
- },[pathname]);
+ },[]);
 
  useEffect(()=>{
-  if(!businessId)return;
+  if(!businessId||!ready)return;
   let active=true;
   const supabase=createClient();
   const refreshAppointments=async()=>{
-   const {data:rows,error}=await supabase.from('appointments').select('*,customers(full_name,phone,rut)').eq('business_id',businessId).order('starts_at');
+   const {data:rows,error}=await supabase.from('appointments').select('id,starts_at,ends_at,service_id,professional_id,notes,status,customers(full_name,phone,rut)').eq('business_id',businessId).order('starts_at');
    if(error){console.error('No se pudieron actualizar las reservas',error);return}
    if(!active)return;
    const appointments:Appointment[]=((rows||[]) as AppointmentRow[]).map((a:AppointmentRow)=>{const d=new Date(a.starts_at);return{id:a.id,date:String(d.getFullYear())+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),durationMinutes:Math.max(5,Math.round((new Date(a.ends_at).getTime()-new Date(a.starts_at).getTime())/60000)),customer:a.customers?.full_name||'Cliente',phone:a.customers?.phone||'',customerRut:a.customers?.rut||'',serviceId:a.service_id||'',professionalId:a.professional_id,notes:data.sector==='health'?'':(a.notes||''),status:a.status}});
    setData(d=>({...d,appointments}));
   };
   const channel=supabase.channel('agenda-appointments-'+businessId).on('postgres_changes',{event:'*',schema:'public',table:'appointments',filter:'business_id=eq.'+businessId},()=>void refreshAppointments()).subscribe();
-  const timer=window.setInterval(()=>void refreshAppointments(),12000);
+  const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void refreshAppointments()},60000);
   const refreshWhenVisible=()=>{if(document.visibilityState==='visible')void refreshAppointments()};
   window.addEventListener('focus',refreshAppointments);
   document.addEventListener('visibilitychange',refreshWhenVisible);
   return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',refreshAppointments);document.removeEventListener('visibilitychange',refreshWhenVisible);void supabase.removeChannel(channel)};
- },[businessId]);
+ },[businessId,ready]);
 
  const value=useMemo<ContextValue>(()=>({
-  data,ready,loadError,selectedProfessionalId,
+  data,ready,loadError,selectedProfessionalId,businessId,
+  setLogoUrl:(url)=>setData(current=>({...current,logoUrl:url})),
   selectProfessional:async(id)=>{
    const pro=data.professionals.find(p=>p.id===id&&p.active);
    if(!pro)return {ok:false,message:'Selecciona un profesional activo.'};

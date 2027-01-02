@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import './globals.css';
-import { AgendaProvider } from '@/components/agenda-provider';
 import { LanguageProvider } from '@/components/language-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 export const metadata: Metadata = {
@@ -12,4 +11,4 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'FM Digital Growth' },
   other: { 'mobile-web-app-capable': 'yes', 'theme-color': '#172B3A' },
 };
-export default async function RootLayout({children}:{children:React.ReactNode}){await connection();return <html lang="es"><body><ThemeProvider><LanguageProvider><AgendaProvider>{children}</AgendaProvider></LanguageProvider></ThemeProvider></body></html>}
+export default async function RootLayout({children}:{children:React.ReactNode}){await connection();return <html lang="es"><body><ThemeProvider><LanguageProvider>{children}</LanguageProvider></ThemeProvider></body></html>}

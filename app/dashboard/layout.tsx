@@ -1,22 +1,34 @@
+import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { AgendaProvider } from '@/components/agenda-provider';
 import { BusinessInitializer } from '@/components/business-initializer';
+import { DashboardLoading } from '@/components/dashboard-loading';
 import { LEGAL_VERSIONS } from '@/lib/legal-versions';
 
-export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<DashboardLoading message="Comprobando tu acceso y preparando tu espacio..." />}>
+      <ProtectedDashboard>{children}</ProtectedDashboard>
+    </Suspense>
+  );
+}
+
+async function ProtectedDashboard({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
+
+  // The proxy already refreshes/verifies the session. getClaims verifies the JWT
+  // without an additional Auth user lookup for every protected navigation.
+  const { data: claimData, error: claimsError } = await supabase.auth.getClaims();
+  const userId = typeof claimData?.claims?.sub === 'string' ? claimData.claims.sub : null;
+  if (claimsError || !userId) redirect('/login');
 
   const { data: business, error: businessError } = await supabase
     .from('businesses')
-    .select('id,name,slug,phone,trial_ends_at,subscription_status,subscription_period_end')
-    .eq('owner_id', user.id)
+    .select('id,name,slug,phone,logo_url,sector,subscription_status,trial_ends_at,subscription_period_end')
+    .eq('owner_id', userId)
     .maybeSingle();
 
-  // Fail closed: an unreadable or missing tenant must never fall through to
-  // protected dashboard content. Access state is read from the owner-scoped row;
-  // the tenant authorization helper itself is kept outside the exposed API.
   if (businessError || !business) redirect('/cuenta-expirada');
   if (business.subscription_status === 'expired') redirect('/cuenta-expirada');
 
@@ -31,5 +43,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   if (legalAcceptanceError || !legalAcceptance) redirect('/aceptar-condiciones');
 
-  return <>{business && <BusinessInitializer business={business} />}{children}</>;
+  return (
+    <AgendaProvider initialBusiness={business}>
+      <BusinessInitializer business={business} />
+      {children}
+    </AgendaProvider>
+  );
 }
