@@ -8,7 +8,7 @@ type ContextValue = { data: AgendaData; businessId:string|null; setLogoUrl:(url:
 const Ctx = createContext<ContextValue | null>(null);
 
 type ServiceRow={id:string;name:string;duration_minutes:number;price_clp:number;active:boolean;created_at?:string};
-type HoursRow={weekday:number;enabled:boolean;opens_at:string;closes_at:string};
+type HoursRow={professional_id:string;weekday:number;enabled:boolean;opens_at:string;closes_at:string};
 type AppointmentRow={id:string;starts_at:string;ends_at:string;service_id:string|null;professional_id:string;created_at:string;notes:string|null;status:Appointment['status'];customers:{full_name:string;phone:string;rut:string|null}|{full_name:string;phone:string;rut:string|null}[]|null};
 type BlockedRow={id:string;starts_at:string;ends_at:string;reason:string};
 type WeeklyBlockedRow={id:string;weekdays:number[];starts_at:string;ends_at:string;reason:string};
@@ -43,12 +43,19 @@ export function AgendaProvider({children,initialBusiness}:{children:React.ReactN
     const paidEnd=business.subscription_period_end?new Date(business.subscription_period_end).getTime():0;
     const plan:AgendaData['plan']=status==='expired'?'blocked':status==='internal'||((status==='active'||status==='cancelled')&&paidEnd>Date.now())?'premium':'free';
 
-    const [professionalResult,serviceResult]=await Promise.all([
+    // Fetch all calendar essentials in one round trip. Hours are filtered
+    // locally after the default professional is selected, avoiding a second
+    // sequential Supabase request during cold app startup.
+    const [professionalResult,serviceResult,hoursResult,appointmentResult]=await Promise.all([
      supabase.from('professionals').select('id,name,active,is_default,created_at').eq('business_id',business.id).order('created_at'),
-     supabase.from('services').select('id,name,duration_minutes,price_clp,active,created_at').eq('business_id',business.id).order('created_at')
+     supabase.from('services').select('id,name,duration_minutes,price_clp,active,created_at').eq('business_id',business.id).order('created_at'),
+     supabase.from('working_hours').select('professional_id,weekday,enabled,opens_at,closes_at').eq('business_id',business.id).order('weekday'),
+     supabase.from('appointments').select('id,starts_at,ends_at,service_id,professional_id,created_at,notes,status,customers(full_name,phone,rut)').eq('business_id',business.id).order('starts_at')
     ]);
     if(professionalResult.error)throw new Error(`Error al cargar profesionales (${professionalResult.error.code||'Supabase'}): ${professionalResult.error.message}`);
     if(serviceResult.error)throw new Error(`Error al cargar servicios (${serviceResult.error.code||'Supabase'}): ${serviceResult.error.message}`);
+    if(hoursResult.error)throw new Error(`Error al cargar horarios (${hoursResult.error.code||'Supabase'}): ${hoursResult.error.message}`);
+    if(appointmentResult.error)throw new Error(`Error al cargar reservas (${appointmentResult.error.code||'Supabase'}): ${appointmentResult.error.message}`);
 
     const professionals:Professional[]=((professionalResult.data||[]) as any[]).map(p=>({id:p.id,name:p.name,active:p.active,isDefault:p.is_default,createdAt:p.created_at}));
     const currentProfessional=professionals.find(p=>p.isDefault&&p.active)||professionals.find(p=>p.active);
@@ -57,19 +64,13 @@ export function AgendaProvider({children,initialBusiness}:{children:React.ReactN
 
     // The first screen only needs the calendar data. Blocking rules are
     // loaded just after the agenda is visible, without holding up app startup.
-    const [hoursResult,appointmentResult]=await Promise.all([
-     supabase.from('working_hours').select('weekday,enabled,opens_at,closes_at').eq('business_id',business.id).eq('professional_id',currentProfessionalId).order('weekday'),
-     supabase.from('appointments').select('id,starts_at,ends_at,service_id,professional_id,created_at,notes,status,customers(full_name,phone,rut)').eq('business_id',business.id).order('starts_at')
-    ]);
-    let hourRows=hoursResult.data;
-    if(hoursResult.error)throw new Error(`Error al cargar horarios (${hoursResult.error.code||'Supabase'}): ${hoursResult.error.message}`);
-    if(appointmentResult.error)throw new Error(`Error al cargar reservas (${appointmentResult.error.code||'Supabase'}): ${appointmentResult.error.message}`);
+    let hourRows:HoursRow[]|null=((hoursResult.data||[]) as HoursRow[]).filter(row=>row.professional_id===currentProfessionalId);
 
     if(!hourRows?.length){
      const seed=initialData.hours.map(h=>({business_id:business.id,professional_id:currentProfessionalId,weekday:dayNames.indexOf(h.day.toLowerCase()),opens_at:h.open,closes_at:h.close,enabled:h.enabled}));
      const inserted=await supabase.from('working_hours').upsert(seed,{onConflict:'business_id,professional_id,weekday'});
      if(inserted.error)throw new Error(`No se pudieron inicializar los horarios (${inserted.error.code||'Supabase'}): ${inserted.error.message}`);
-     const retry=await supabase.from('working_hours').select('weekday,enabled,opens_at,closes_at').eq('business_id',business.id).eq('professional_id',currentProfessionalId).order('weekday');
+     const retry=await supabase.from('working_hours').select('professional_id,weekday,enabled,opens_at,closes_at').eq('business_id',business.id).eq('professional_id',currentProfessionalId).order('weekday');
      if(retry.error)throw new Error(`No se pudieron recuperar los horarios (${retry.error.code||'Supabase'}): ${retry.error.message}`);
      hourRows=retry.data;
     }
